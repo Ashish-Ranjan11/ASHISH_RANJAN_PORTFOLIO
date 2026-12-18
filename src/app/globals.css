@@ -813,3 +813,13 @@ html[data-theme="dark"] .hud { mix-blend-mode: normal; color: var(--cream); }
 @media (max-width: 760px) { .qc { top: auto; bottom: 16px; } }
 .ft-statement { font-size: clamp(26px, 2.9vw, 48px); max-width: 980px; } .ft-dim { color: rgba(241,236,225,.5); }
 .hello { font-size: 15px; } .hello-w { animation-duration: .15s; }
+/* experience: flex layout so the window always fits the screen (no transform centring) */
+.ab-stage { display: flex; flex-direction: column; gap: 3vh; padding: 7vh 5vw 5vh; box-sizing: border-box; }
+.ab-head { position: relative; top: auto; left: auto; flex: none; }
+.ab-window { position: relative; left: auto; top: auto; transform: none; align-self: center; width: min(1080px, 100%); height: auto; flex: 1 1 auto; min-height: 0; max-height: 680px; }
+.ab-body { height: calc(100% - 44px); }
+.ab-hello { font-size: clamp(24px, min(4vw, 6.5vh), 60px); }
+.ab-bio { font-size: clamp(12px, min(1.1vw, 2vh), 16px); }
+.ab-exp-text { font-size: clamp(11px, min(.95vw, 1.8vh), 14px); }
+@media (max-height: 640px) { .ab-head h2 { font-size: clamp(30px, 4vw, 56px); } .ab-when { display: none; } }
+.ab-exp { align-self: start; }
