@@ -128,10 +128,11 @@ export default function CaseFile({ p, onClose, onNav, onClosing }: { p: Project 
     if (!p) return;
     const el = ref.current!, content = inner.current!;
     el.scrollTop = 0;
-    const lenis = new Lenis({ wrapper: el, content, lerp: 0.08, wheelMultiplier: 0.9 });
-    const raf = (t: number) => lenis.raf(t * 1000);
+    const touch = window.matchMedia("(pointer: coarse)").matches;
+    const lenis = touch ? null : new Lenis({ wrapper: el, content, lerp: 0.08, wheelMultiplier: 0.9 });
+    const raf = (t: number) => lenis?.raf(t * 1000);
     gsap.ticker.add(raf);
-    lenis.on("scroll", () => { ScrollTrigger.update(); });
+    lenis?.on("scroll", () => { ScrollTrigger.update(); });
 
     const ctx = gsap.context(() => {
       gsap.fromTo(el, { clipPath: "inset(48% 48% 48% 48% round 40px)" }, { clipPath: "inset(0% 0% 0% 0% round 0px)", duration: 0.9, ease: "expo.inOut" });
@@ -195,7 +196,7 @@ export default function CaseFile({ p, onClose, onNav, onClosing }: { p: Project 
 
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") shutRef.current(); };
     window.addEventListener("keydown", onKey);
-    return () => { window.removeEventListener("keydown", onKey); ctx.revert(); gsap.ticker.remove(raf); lenis.destroy(); };
+    return () => { window.removeEventListener("keydown", onKey); ctx.revert(); gsap.ticker.remove(raf); lenis?.destroy(); };
   }, [p]);
 
   if (!p) return null;

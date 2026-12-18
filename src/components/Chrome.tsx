@@ -80,7 +80,7 @@ export function HUD({ scene, progress }: { scene: { label: string; color?: strin
   }, [m]);
   return (
     <div className="hud mono">
-      <div className="hud-tl"><Hello /></div>
+      <div className="hud-tl"><span className="hud-hello"><Hello /></span><span className="hud-name">ASHISH RANJAN</span></div>
       <button className="hud-tr" onClick={async () => { await startAudio(); toggleMute(); sfx.click(); }} aria-label={m ? "Turn sound on" : "Mute sound"}>
         <span className="eq">{[0, 1, 2, 3, 4].map((i) => <span key={i} ref={(e) => { if (e) bars.current[i] = e; }} />)}</span>
         {m ? "SOUND OFF" : "SOUND ON"}

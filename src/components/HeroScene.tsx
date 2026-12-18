@@ -84,10 +84,15 @@ function Name({ intro, scroll }: { intro: MutableRefObject<number>; scroll: Muta
   const u = useMemo(() => ({ uMouse: { value: new THREE.Vector2(99, 99) }, uRad: { value: 1.1 }, uTime: { value: 0 }, uIntro: { value: 0 }, uScroll: { value: 0 }, uPx: { value: 40 } }), []);
   const target = useMemo(() => new THREE.Vector2(99, 99), []);
   const last = useRef(new THREE.Vector2()), lastSfx = useRef(0);
+  const pts = useRef<THREE.Points>(null);
   useFrame(({ pointer, viewport, clock }, dt) => {
     const m = mat.current; if (!m) return;
     const vp = viewport.getCurrentViewport(undefined, new THREE.Vector3(0, 0, 0));
-    target.set((pointer.x * vp.width) / 2, (pointer.y * vp.height) / 2);
+    // portrait phones: shrink the name to fit the width (landscape/desktop stays at 1)
+    const k = vp.aspect < 1 ? Math.min(1, (vp.width * 0.94) / NAME_W) : 1;
+    if (pts.current) pts.current.scale.setScalar(k);
+    m.uniforms.uPx.value = 40 * Math.max(0.5, k);
+    target.set((pointer.x * vp.width) / 2 / k, (pointer.y * vp.height) / 2 / k);
     const speed = target.distanceTo(last.current) / Math.max(dt, 1e-3);
     last.current.copy(target);
     m.uniforms.uMouse.value.lerp(target, 0.25);
@@ -99,7 +104,7 @@ function Name({ intro, scroll }: { intro: MutableRefObject<number>; scroll: Muta
     if (speed > 6 && now - lastSfx.current > 160) { sfx.drip(); lastSfx.current = now; }
   });
   return (
-    <points geometry={geo} position={[0, 0.3, 0]} frustumCulled={false}>
+    <points ref={pts} geometry={geo} position={[0, 0.3, 0]} frustumCulled={false}>
       <shaderMaterial ref={mat} vertexShader={VERT} fragmentShader={FRAG} uniforms={u} transparent depthWrite={false} />
     </points>
   );
@@ -122,8 +127,10 @@ function Panel({ src, i, n, R }: { src: string; i: number; n: number; R: number 
 function Cylinder({ scroll }: { scroll: MutableRefObject<number> }) {
   const g = useRef<THREE.Group>(null);
   const R = 10.5;
-  useFrame(({ pointer }, dt) => {
+  useFrame(({ pointer, viewport }, dt) => {
     if (!g.current) return;
+    const vp = viewport.getCurrentViewport(undefined, new THREE.Vector3(0, 0, 0));
+    g.current.scale.setScalar(vp.aspect < 1 ? Math.min(1, (vp.width * 0.94) / NAME_W) : 1);
     g.current.rotation.y += dt * (0.06 + scroll.current * 0.8);
     g.current.rotation.x = THREE.MathUtils.lerp(g.current.rotation.x, 0.2 + pointer.y * 0.06, 0.05);
     g.current.position.z = -17 - scroll.current * 22;

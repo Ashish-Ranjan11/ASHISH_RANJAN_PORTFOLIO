@@ -823,3 +823,68 @@ html[data-theme="dark"] .hud { mix-blend-mode: normal; color: var(--cream); }
 .ab-exp-text { font-size: clamp(11px, min(.95vw, 1.8vh), 14px); }
 @media (max-height: 640px) { .ab-head h2 { font-size: clamp(30px, 4vw, 56px); } .ab-when { display: none; } }
 .ab-exp { align-self: start; }
+
+/* ================= PHONES & TABLETS (touch only; desktop untouched) ================= */
+@media (pointer: coarse) {
+  html, body { overflow-x: clip; }
+  html.locked { overflow: hidden; }
+  .casefile { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  .sticky, .ab-stage, .wi-stage, .by-stage, .bp-stage, .lb-stage, .ag-stage, .cf-walkstick { height: 100svh; }
+}
+@media (pointer: coarse) and (max-width: 760px) {
+  .sec-hero { height: 160vh; }
+  .about { height: 340vh; }
+  .work-intro { height: 200vh; }
+  .sec-work { height: 900vh; }
+  .sec-stack { height: 160vh; }
+  .beyond { height: 380vh; }
+  .lb { height: 240vh; }
+}
+
+/* opening-screen-only elements */
+.hud-name { display: none; }
+html.past-hero .hud-hello { display: none; }
+html.past-hero .hud-name { display: inline; }
+.qc { transition: opacity .4s, translate .5s cubic-bezier(.2,.9,.2,1); }
+html.past-hero .qc { opacity: 0; translate: -50% -24px; pointer-events: none; }
+
+/* phones: compact top bar, contact panel at the bottom of the opening screen */
+@media (max-width: 760px) {
+  .ts-label { display: none; }
+  .theme-switch { top: 14px; bottom: auto; right: 66px; padding: 7px 9px; }
+  .h-bl { right: 16px; }
+  .hud-tr { top: 14px; right: 14px; padding: 8px 10px; font-size: 0; gap: 0; }
+  .hud-tr .eq { font-size: 11px; }
+  .hud-tl { top: 22px; left: 16px; }
+  .qc { top: auto; bottom: 18px; }
+  html.past-hero .qc { translate: -50% 24px; }
+  .h-bl { bottom: 84px; left: 16px; }
+  .h-tl { left: 16px; top: 58px; }
+  .h-hint { display: none; }
+  .dock { bottom: 18px; }
+  .orbit { height: 560px; }
+  .orbit-core { transform: translate(-50%, -50%) scale(.6); }
+  .orbit-card { width: 118px; height: 160px; left: -59px; top: -80px; padding: 10px; border-radius: 12px; }
+  .orbit-t { font-size: 13px; } .orbit-s { font-size: 10px; } .orbit-glyph { font-size: 48px; }
+  .orbit-hint { display: none; }
+}
+.qc { animation-fill-mode: backwards; }
+/* case file on phones */
+@media (max-width: 760px) {
+  .cf-hero { grid-template-columns: 1fr; min-height: auto; padding-top: 4vh; gap: 28px; }
+  .cf-grid, .cf-sys { grid-template-columns: 1fr; }
+  .cf-card { padding: 20px; }
+  .pl-track { grid-template-columns: 1fr 1fr; gap: 14px 22px; }
+  .pl-stage { min-height: 92px; padding: 12px; }
+  .pl-stage:not(:last-child)::after { right: -17px; font-size: 12px; }
+  .pl-name { font-size: clamp(30px, 10vw, 44px); }
+  .cf-walkstep { width: 78vw; min-height: 0; padding: 22px; }
+  .cf-wn { font-size: 72px; }
+  .cf-walkstep h4 { font-size: 20px; }
+  .cf-walkcard { width: 82vw; }
+  .cf-walktitle { font-size: clamp(30px, 9vw, 44px); }
+  .cf-results { grid-template-columns: 1fr 1fr; }
+  .cf-close { top: 12px; right: 12px; }
+  .cf-diagram { min-width: 760px; }
+  .cf-wide:has(.cf-diagram) { overflow-x: auto; }
+}

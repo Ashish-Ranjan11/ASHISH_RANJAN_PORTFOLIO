@@ -49,30 +49,44 @@ export default function Home() {
   const stackNear = useNear(".sec-stack");
 
   useEffect(() => {
-    const l = new Lenis({ lerp: 0.075, wheelMultiplier: 0.85, touchMultiplier: 1.4 });
+    // Phones/tablets keep native scrolling (smooth-scroll libraries fight iOS momentum and skip sections).
+    const touch = window.matchMedia("(pointer: coarse)").matches;
+    ScrollTrigger.config({ ignoreMobileResize: true });
+    const l = touch ? null : new Lenis({ lerp: 0.075, wheelMultiplier: 0.85 });
     lenis.current = l;
-    l.stop();
-    l.on("scroll", (e: Lenis) => { ScrollTrigger.update(); sfx.wind(Math.abs(e.velocity) / 45); });
-    const tick = (t: number) => l.raf(t * 1000);
+    l?.stop();
+    l?.on("scroll", (e: Lenis) => { ScrollTrigger.update(); sfx.wind(Math.abs(e.velocity) / 45); });
+    const tick = (t: number) => l?.raf(t * 1000);
     gsap.ticker.add(tick);
     gsap.ticker.lagSmoothing(0);
     window.scrollTo(0, 0);
-    const goTop = () => l.scrollTo(0, { duration: 3.2, easing: (t: number) => 1 - Math.pow(1 - t, 4) });
+    const goTop = () => (l ? l.scrollTo(0, { duration: 3.2, easing: (t: number) => 1 - Math.pow(1 - t, 4) }) : window.scrollTo({ top: 0, behavior: "smooth" }));
     window.addEventListener("go-top", goTop);
-    const goTo = (e: Event) => { const el = document.querySelector((e as CustomEvent<string>).detail); if (el) l.scrollTo(el as HTMLElement, { duration: 2.4 }); };
+    const goTo = (e: Event) => {
+      const el = document.querySelector<HTMLElement>((e as CustomEvent<string>).detail);
+      if (!el) return;
+      if (l) l.scrollTo(el, { duration: 2.4 }); else window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY, behavior: "smooth" });
+    };
     window.addEventListener("go-to", goTo);
 
     const hero = ScrollTrigger.create({ trigger: ".sec-hero", start: "top top", end: "bottom bottom", onUpdate: (s) => { heroP.current = s.progress; } });
+    // the hello ticker and the contact panel belong to the opening screen only
+    const heroEl = document.querySelector<HTMLElement>(".sec-hero")!;
+    const onScroll = () => document.documentElement.classList.toggle("past-hero", window.scrollY > heroEl.offsetHeight - window.innerHeight * 0.6);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
     const work = ScrollTrigger.create({ trigger: ".sec-work", start: "top top", end: "bottom bottom", onUpdate: (s) => { workP.current = s.progress; }, onToggle: (s) => { inWork.current = s.isActive; if (!s.isActive) setChapter(-1); } });
     const zones: [string, number, string][] = [[".sec-hero", 0.1, "INTRO"], [".statement", 0.3, "INTRODUCTION"], [".about", 0.55, "EXPERIENCE"], [".beyond", 0.45, "BEYOND THE CODE"], [".work-intro", 0.7, "SELECTED WORK"], [".sec-stack", 0.6, "STACK"], [".lb", 0.3, "CONTACT"], [".ft", 0.2, "FIN"]];
     const zs = zones.map(([sel, v, label]) => ScrollTrigger.create({ trigger: sel, start: "top 50%", end: "bottom 50%", onToggle: (s) => { if (s.isActive) { setIntensity(v); setScene({ label }); sfx.whoosh(); } } }));
     const page = ScrollTrigger.create({ start: 0, end: "max", onUpdate: (s) => setProg(s.progress) });
-    return () => { [hero, work, page, ...zs].forEach((s) => s.kill()); gsap.ticker.remove(tick); window.removeEventListener("go-top", goTop); window.removeEventListener("go-to", goTo); l.destroy(); };
+    return () => { window.removeEventListener("scroll", onScroll); [hero, work, page, ...zs].forEach((s) => s.kill()); gsap.ticker.remove(tick); window.removeEventListener("go-top", goTop); window.removeEventListener("go-to", goTo); l?.destroy(); };
   }, []);
 
   useEffect(() => {
+    const run = entered && (!open || closing);
+    document.documentElement.classList.toggle("locked", !run);
     if (!lenis.current) return;
-    if (entered && (!open || closing)) lenis.current.start(); else lenis.current.stop();
+    if (run) lenis.current.start(); else lenis.current.stop();
   }, [entered, open, closing]);
 
   const onChapter = useCallback((i: number) => {

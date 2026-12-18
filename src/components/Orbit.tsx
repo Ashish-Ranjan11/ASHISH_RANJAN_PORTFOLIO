@@ -29,7 +29,7 @@ export default function Orbit() {
     const cards = Array.from(rg.children) as HTMLElement[];
     const n = cards.length;
     let rot = 0, vel = 0.09, target = 0.09, raf = 0, visible = false, drag = false, lastX = 0, moved = 0, lastTick = 0;
-    const R = () => Math.min(520, Math.max(260, window.innerWidth * 0.33));
+    const R = () => (window.innerWidth < 700 ? window.innerWidth * 0.4 : Math.min(520, Math.max(260, window.innerWidth * 0.33)));
     const layout = () => {
       const r = R();
       cards.forEach((c, i) => { c.dataset.base = String((i / n) * 360); c.style.setProperty("--r", `${r}px`); });
