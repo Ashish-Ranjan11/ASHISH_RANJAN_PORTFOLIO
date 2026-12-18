@@ -1,0 +1,512 @@
+/**
+ * Project content. Every architecture uses the same five lanes and every system design
+ * the same five headings, so the case files read consistently. All facts are taken from
+ * each repository's README (and the live sites where they exist).
+ */
+export const LANES = ["SOURCE", "INGEST", "INTELLIGENCE", "DECISION", "DELIVERY"] as const;
+export const SYSTEM_KEYS = ["Data", "Models", "Backend", "Interface", "Reliability"] as const;
+
+export type Node = { id: string; label: string; sub?: string; lane: number; row: number };
+export type Edge = [string, string, string?, boolean?]; // from, to, label, feedback (dashed back-edge)
+
+export type Project = {
+  id: string;
+  floor: string;
+  title: string;
+  kicker: string;
+  tagline: string;
+  color: string;
+  image: string;
+  imageNote: string;
+  context: string;
+  problem: string;
+  solution: string[];
+  arch: { nodes: Node[]; edges: Edge[] };
+  system: Record<(typeof SYSTEM_KEYS)[number], string>;
+  results: { k: string; v: string }[];
+  stack: string[];
+  github: string;
+  live?: { label: string; href: string }[];
+  note?: string;
+  /** a second image for the hero cylinder / let's-build mosaic, so the runway card isn't repeated */
+  alt?: string;
+};
+
+/** One-line bridges that connect each project to the one before it. */
+export const BRIDGES: Record<string, string> = {
+  forge: "It started at C-DAC with one question: can a machine prove a video is fake, and show its reasoning?",
+  aneye: "Then the same question, pointed at the retina: what can a model honestly read from one photograph of the eye?",
+  netraai: "ANEYE asks what a model can see. NetraAI asks whether a rural district can act on it.",
+  ashaconnect: "Clinics need the people in the field too, so the next build talks back.",
+  atlas: "From people to physics: reconstructing the sky from scattered satellite signals.",
+  pulse: "From the ionosphere to a game server: keeping state fresh when the network isn't.",
+  wematch: "Recommendations share the same flaw as models: understanding isn't enforcing.",
+  digidarshan: "And crowds: seeing the rush at a temple before it forms.",
+  hackpath: "Last, a tool for the start of every project: choosing which problem to build at all.",
+};
+
+const GH = "https://github.com/Ashish-Ranjan11/";
+
+export const PROJECTS: Project[] = [
+  {
+    id: "forge",
+    floor: "#2f3cff",
+    title: "F.O.R.G.E.",
+    kicker: "deepfake forensics · C-DAC (MeitY)",
+    tagline: "Detect. Explain. Authenticate.",
+    color: "#ff5d73",
+    image: "/work/forge.jpg",
+    imageNote: "Interface illustration of the text, image and audio modules",
+    context: "Forensic Observation and Recognition Gateway for Emerging Generative Exploits. Designed and built end to end during my AI Research & Development internship at C-DAC, Centre in NorthEast (IIT Guwahati Research Park), May – Jul 2026, for India's National Cyber Crime Reporting Portal.",
+    problem:
+      "Investigators now receive AI-generated text, synthetic images, cloned voices and deepfake video as evidence. A detector that only answers \"real\" or \"fake\" is useless to them: they need to know why, with evidence that hasn't been tampered with.",
+    solution: [
+      "One upload, routed by media type to dedicated text, image, audio and video pipelines.",
+      "Every verdict carries its reasons: sentence-level SHAP, Grad-CAM heatmaps, and acoustic-parameter contributions.",
+      "Evidence is hashed on ingest and the whole investigation is exported as a forensic PDF report.",
+    ],
+    arch: {
+      nodes: [
+        { id: "up", label: "Evidence upload", sub: "txt · docx · pdf · img · audio · video", lane: 0, row: 1 },
+        { id: "hash", label: "Integrity + OCR", sub: "SHA-256 · metadata", lane: 1, row: 0 },
+        { id: "route", label: "Media router", sub: "FastAPI services", lane: 1, row: 2 },
+        { id: "t", label: "Text", sub: "stylometry · TF-IDF · SBERT", lane: 2, row: 0 },
+        { id: "i", label: "Image", sub: "EfficientNetB0 + RF", lane: 2, row: 1 },
+        { id: "a", label: "Audio", sub: "LFCC → CNN-BiLSTM", lane: 2, row: 2 },
+        { id: "v", label: "Video", sub: "RetinaFace · in development", lane: 2, row: 3 },
+        { id: "x", label: "Explainability", sub: "SHAP · Grad-CAM · 27 params", lane: 3, row: 1 },
+        { id: "r", label: "Forensic report", sub: "PDF · evidence trail", lane: 4, row: 1 },
+        { id: "c", label: "Investigator console", sub: "React", lane: 4, row: 2 },
+      ],
+      edges: [["up", "hash"], ["up", "route"], ["hash", "route"], ["route", "t"], ["route", "i"], ["route", "a"], ["route", "v"], ["t", "x"], ["i", "x"], ["a", "x"], ["v", "x"], ["x", "r"], ["x", "c"]],
+    },
+    system: {
+      Data: "Text (TXT, DOCX, PDF or pasted), images with OCR and metadata, speech audio, and video, which is in development.",
+      Models: "Stylometric, TF-IDF, n-gram and Sentence-BERT features for text; EfficientNetB0 features with a Random Forest head for images; LFCC into a CNN + BiLSTM hybrid for audio.",
+      Backend: "FastAPI inference services organised as routes, services, models and an XAI layer, containerised with Docker.",
+      Interface: "React investigation console (Framer Motion, GSAP); reports rendered with html2canvas and jsPDF.",
+      Reliability: "SHA-256 hashing on ingest so evidence can be re-verified; no verdict without an explanation an investigator can check.",
+    },
+    results: [
+      { k: "accuracy", v: "95%+" },
+      { k: "cross-dataset", v: "60K+ media" },
+      { k: "modalities", v: "4" },
+      { k: "acoustic params", v: "27" },
+    ],
+    stack: ["Python", "FastAPI", "PyTorch", "TensorFlow", "SBERT", "SHAP", "OpenCV", "Librosa", "RetinaFace", "React", "Docker"],
+    github: GH + "F.O.R.G.E",
+  },
+  {
+    id: "aneye",
+    floor: "#3f6b00",
+    title: "ANEYE",
+    kicker: "retinal research platform · multi-disease",
+    tagline: "Eight diseases. One photograph.",
+    color: "#c6ff5d",
+    image: "/work/aneye.jpg",
+    imageNote: "ODIR-5K fundus and the model's actual confusion matrix",
+    context: "The broader retinal-AI research platform behind my eye-health work: multi-disease fundus classification, image quality, anatomy and explainability, built as a reusable FastAPI + React foundation.",
+    problem:
+      "A single fundus photograph can show cataract, glaucoma, AMD, hypertensive changes, myopia or diabetic retinopathy, but labelled data is small, unbalanced and comes from different cameras. A model trained on one clinic's images quietly fails on the next.",
+    solution: [
+      "Domain handling first: a CycleGAN stage translates fundus images across camera and illumination styles, alongside CLAHE and photometric augmentation.",
+      "An EfficientNet-B0 backbone trained as an eight-class classifier with inverse-frequency class weights, so rare diseases still count.",
+      "Calibrated operating points and a disease-information layer turn raw logits into something a clinician can read.",
+    ],
+    arch: {
+      nodes: [
+        { id: "od", label: "ODIR-5K fundus", sub: "left + right eye", lane: 0, row: 0 },
+        { id: "ext", label: "Other cameras", sub: "APTOS · IDRiD", lane: 0, row: 2 },
+        { id: "sp", label: "Splitter", sub: "stratified · metadata", lane: 1, row: 0 },
+        { id: "cg", label: "CycleGAN", sub: "cross-camera translation", lane: 1, row: 2 },
+        { id: "aug", label: "Augmentation", sub: "CLAHE · rotate · noise", lane: 2, row: 0 },
+        { id: "en", label: "EfficientNet-B0", sub: "8 classes · weighted CE", lane: 2, row: 1 },
+        { id: "cal", label: "Calibration", sub: "operating points", lane: 3, row: 1 },
+        { id: "pr", label: "Predictor", sub: "+ disease info", lane: 4, row: 0 },
+        { id: "ws", label: "Workstation", sub: "FastAPI · React", lane: 4, row: 2 },
+      ],
+      edges: [["od", "sp"], ["ext", "cg"], ["cg", "aug", "style-mapped"], ["sp", "aug"], ["aug", "en"], ["en", "cal"], ["cal", "pr"], ["pr", "ws"]],
+    },
+    system: {
+      Data: "ODIR-5K (Normal, Diabetic Retinopathy, Glaucoma, Cataract, AMD, Hypertensive Retinopathy, Myopia, Other) with APTOS 2019 and IDRiD for cross-camera work.",
+      Models: "EfficientNet-B0 (timm) fine-tuned for eight classes; CycleGAN for unpaired style translation between fundus domains; class-weighted cross-entropy.",
+      Backend: "Modular Python package: datasets, preprocessing, training, evaluation, inference (preprocess → predictor → postprocess) behind FastAPI.",
+      Interface: "React + Vite clinical workstation shared with NetraAI.",
+      Reliability: "Stratified splits, a held-out confusion matrix per class, and locked operating points instead of a single argmax.",
+    },
+    results: [
+      { k: "accuracy", v: "90%+" },
+      { k: "retinal images", v: "40K+" },
+      { k: "disease classes", v: "8" },
+      { k: "datasets", v: "3" },
+    ],
+    stack: ["PyTorch", "timm", "EfficientNet", "CycleGAN", "Albumentations", "OpenCV", "FastAPI", "React"],
+    github: GH + "ANEYE",
+    note: "Research platform. Multi-disease results are development results on held-out splits.",
+  },
+  {
+    id: "netraai",
+    floor: "#0f8f6a",
+    title: "NetraAI",
+    kicker: "DR screening · MATLAB digital twin",
+    tagline: "A prediction is not enough.",
+    color: "#5dffb0",
+    image: "/work/netraai.jpg",
+    imageNote: "Live site · netraai-two.vercel.app",
+    context: "Explainable diabetic-retinopathy screening for rural workflows, built on the ANEYE foundation, plus a MATLAB Simulink / SimEvents digital twin of a whole district's screening operation.",
+    problem:
+      "Diabetic retinopathy causes preventable blindness, and rural India has too few ophthalmologists. Most screening AI maps an image straight to a grade, even when the photo is unusable or the evidence disagrees, and nobody checks whether the district can carry the load.",
+    solution: [
+      "Global context and local evidence are inferred independently, then compared: a whole-retina grader and a high-resolution lesion branch.",
+      "TRACE-DR turns explainability into a gate: quality, pathology concordance and explanation integrity decide whether to route, review or refer.",
+      "A Simulink / SimEvents digital twin runs 147 district scenarios to prove the workflow survives real cameras, bandwidth and recaptures.",
+    ],
+    arch: {
+      nodes: [
+        { id: "f", label: "Fundus image", sub: "rural camera", lane: 0, row: 1 },
+        { id: "q", label: "Quality gate", sub: "focus · light · FOV", lane: 1, row: 1 },
+        { id: "rc", label: "Recapture", sub: "ungradeable", lane: 1, row: 3 },
+        { id: "g", label: "Global retina", sub: "EfficientNet-B0 · ICDR · RDR", lane: 2, row: 0 },
+        { id: "l", label: "Local tiles", sub: "512² · U-Net · MA HE EX SE", lane: 2, row: 2 },
+        { id: "t", label: "TRACE-DR", sub: "P-Score · concordance · T-Score", lane: 3, row: 1 },
+        { id: "rt", label: "Routine", sub: "80.11%", lane: 4, row: 0 },
+        { id: "hr", label: "Human review", sub: "9.94%", lane: 4, row: 1 },
+        { id: "op", label: "Ophthalmology", sub: "9.95%", lane: 4, row: 2 },
+        { id: "dt", label: "Digital twin", sub: "Simulink · SimEvents", lane: 4, row: 3 },
+      ],
+      edges: [["f", "q"], ["q", "rc", "ungradeable"], ["q", "g"], ["q", "l"], ["g", "t", "Grad-CAM"], ["l", "t", "lesions"], ["t", "rt"], ["t", "hr"], ["t", "op"], ["t", "dt", "routing contract"]],
+    },
+    system: {
+      Data: "APTOS 2019 for global grading, IDRiD for lesion-level evidence; the twin uses a 100,000-screenings-a-year district profile.",
+      Models: "EfficientNet-B0 for ICDR 0–4 and referable-DR probability; U-Net with an EfficientNet-B0 encoder for MA, HE, EX and SE on 512×512 tiles; Grad-CAM; anatomy for disc, fovea and vessels.",
+      Backend: "FastAPI orchestrates independent quality, grading, lesion, anatomy and XAI engines, then hands their outputs to TRACE-DR. MATLAB R2026a Simulink / SimEvents for the district model.",
+      Interface: "React + Vite clinical workstation (acquire → quality → global → local → anatomy → explain → TRACE-DR → decision → report). Deployed on Vercel.",
+      Reliability: "Fail-closed quality gate, an explicit defer state, a locked referral threshold, and a twin that came back STABLE across all 147 scenarios.",
+    },
+    results: [
+      { k: "referable-DR sensitivity", v: "95.97%" },
+      { k: "ICDR 5-class accuracy", v: "83.77%" },
+      { k: "IDRiD macro Dice", v: "0.5699" },
+      { k: "twin scenarios", v: "147" },
+    ],
+    stack: ["PyTorch", "EfficientNet", "U-Net", "Grad-CAM", "FastAPI", "React", "MATLAB", "Simulink", "SimEvents"],
+    github: GH + "ANEYE",
+    live: [
+      { label: "Live site", href: "https://netraai-two.vercel.app" },
+      { label: "Digital twin", href: "https://netraai-two.vercel.app/digital-twin" },
+      { label: "Demo video", href: "https://youtu.be/jr4Tkohdplc" },
+    ],
+    note: "Screening support, not autonomous diagnosis. Development results from a research prototype.",
+  },
+  {
+    id: "ashaconnect",
+    floor: "#ff5b1f",
+    title: "ASHACONNECT",
+    kicker: "voice-first health operations",
+    tagline: "Less time on registers. More time for people.",
+    color: "#ffb454",
+    image: "/work/ashaconnect.jpg",
+    imageNote: "Interface illustration of the staff workspace and voice dock",
+    context: "A workflow platform for India's Accredited Social Health Activists (ASHAs), the community health workers who connect villages to the public health system.",
+    problem:
+      "ASHA workers juggle household visits, maternal care, immunisation follow-ups and reports across fragmented paper registers. Data entry is repetitive, and follow-ups get missed.",
+    solution: [
+      "ASHA AI, a live voice agent: workers speak in Hindi, Hinglish, English or Nepali, and it carries out real, authenticated actions on the records.",
+      "An allow-listed action gateway: the agent can only call declared tools, resolves spoken names against the database, and asks when a match is ambiguous.",
+      "Care automation scans appointments, immunisations and pregnancies every hour, queues reminders and generates PDF reports.",
+    ],
+    arch: {
+      nodes: [
+        { id: "m", label: "ASHA worker", sub: "voice · 4 languages", lane: 0, row: 0 },
+        { id: "ws", label: "Staff workspace", sub: "React + Vite", lane: 0, row: 2 },
+        { id: "vs", label: "Voice service", sub: "FastAPI · WebSocket · PCM", lane: 1, row: 0 },
+        { id: "gl", label: "Gemini Live", sub: "native audio · function calls", lane: 2, row: 0 },
+        { id: "gw", label: "Action gateway", sub: "allow-list · name resolution", lane: 3, row: 0 },
+        { id: "api", label: "AWAMS API", sub: "JWT · RBAC · audit", lane: 3, row: 2 },
+        { id: "db", label: "Health records", sub: "SQLAlchemy", lane: 4, row: 1 },
+        { id: "ca", label: "Care automation", sub: "hourly scan · PDF", lane: 4, row: 2 },
+      ],
+      edges: [["m", "vs"], ["vs", "gl"], ["gl", "gw", "tool call"], ["gw", "api"], ["ws", "api", "REST"], ["api", "db"], ["api", "ca"]],
+    },
+    system: {
+      Data: "Beneficiaries, pregnancies, immunisations and appointments through the SQLAlchemy ORM (SQLite by default, configurable database URL).",
+      Models: "Gemini Live native audio with function calling; normalised name matching grounds spoken names in real records.",
+      Backend: "Three independently runnable layers: voice service, healthcare API and staff workspace. FastAPI, Pydantic, HTTPX, an in-process hourly scheduler and ReportLab PDFs.",
+      Interface: "React 18 + Vite staff workspace with a voice dock that shows transcripts, session state and operation receipts.",
+      Reliability: "The socket validates the staff token; destructive actions need confirmation; the agent can't claim success before the API confirms; every action is audit-logged.",
+    },
+    results: [
+      { k: "languages", v: "4" },
+      { k: "voice workflows", v: "6" },
+      { k: "reminder scan", v: "hourly" },
+      { k: "access", v: "RBAC" },
+    ],
+    stack: ["Gemini Live", "Google GenAI SDK", "FastAPI", "WebSockets", "Web Audio", "React", "SQLAlchemy", "JWT", "ReportLab"],
+    github: GH + "ASHACONNECT",
+  },
+  {
+    id: "atlas",
+    floor: "#6a2cff",
+    title: "ATLAS",
+    kicker: "scientific ML · ionosphere",
+    tagline: "Continuous fields from scattered signals.",
+    color: "#b48cff",
+    image: "/work/atlas.jpg",
+    imageNote: "Actual reconstruction · 10 Oct 2024, 12:00 UTC · 3,500 observations",
+    context: "Independent research on reconstructing ionospheric electron content (VTEC) from sparse, irregular GNSS observations, and on saying honestly where the map can be trusted.",
+    problem:
+      "GNSS signals are delayed by the ionosphere, but measurements only exist where satellites and receivers happen to line up. Turning scattered points into a continuous global map, with honest uncertainty, is hard.",
+    solution: [
+      "Compared geostatistics, neural fields (MLP / SIREN) and graph neural fields on real archived GNSS data.",
+      "The winner: a regularised spherical trend plus calibrated local residual Kriging. Graph fusion is reported as the minor extension it is.",
+      "Empirical, distance-conditioned prediction intervals show where the map can and can't be trusted.",
+    ],
+    arch: {
+      nodes: [
+        { id: "o", label: "GNSS LOS TEC", sub: "MIT Madrigal archive", lane: 0, row: 1 },
+        { id: "qf", label: "Quality filter", sub: "350 km shell · pierce points", lane: 1, row: 0 },
+        { id: "sp", label: "Context / targets", sub: "withheld for evaluation", lane: 1, row: 2 },
+        { id: "bg", label: "Spherical trend", sub: "regularised · solar-relative", lane: 2, row: 0 },
+        { id: "k", label: "Residual Kriging", sub: "calibrated", lane: 2, row: 1 },
+        { id: "gf", label: "Graph fusion", sub: "optional extension", lane: 2, row: 2 },
+        { id: "est", label: "VTEC estimate", lane: 3, row: 0 },
+        { id: "pi", label: "Prediction intervals", sub: "distance-conditioned", lane: 3, row: 2 },
+        { id: "map", label: "Global map", sub: "+ diagnostics", lane: 4, row: 0 },
+        { id: "ex", label: "Explorer", sub: "15 recorded snapshots", lane: 4, row: 2 },
+      ],
+      edges: [["o", "qf"], ["o", "sp"], ["qf", "bg"], ["sp", "k"], ["bg", "k", "residual"], ["k", "est"], ["gf", "est"], ["est", "pi"], ["est", "map"], ["pi", "ex"]],
+    },
+    system: {
+      Data: "MIT Haystack Madrigal GNSS TEC (instrument 8000, kindat 3505), JPL IONEX maps, IGS-inspired sampling, and Copernicus DEM for terrain experiments.",
+      Models: "Degree-two spherical trend on unit-sphere, solar-relative coordinates plus calibrated residual Kriging; MLP, SIREN and graph neural fields as baselines.",
+      Backend: "Reproducible Python research pipeline: trained on 10 May 2024, developed on 11 May, then frozen and evaluated on four held-out dates.",
+      Interface: "Interactive preview explorer with 15 archived reconstruction snapshots and selectable scientific layers.",
+      Reliability: "At 3,500 observations the nominal 95% distance-conditioned interval reached 95.0% coverage; regional limits are stated openly.",
+    },
+    results: [
+      { k: "RMSE vs Kriging", v: "−16.6%" },
+      { k: "@ 3,500 obs", v: "2.430 TECU" },
+      { k: "held-out cases", v: "83" },
+      { k: "95% interval coverage", v: "95.0%" },
+    ],
+    stack: ["Python", "NumPy", "PyTorch", "GNNs", "Kriging", "SIREN"],
+    github: GH + "ATLAS-NeuralTerrain",
+    note: "Experimental research prototype, not an operational space-weather service.",
+  },
+  {
+    id: "pulse",
+    floor: "#0b6fd6",
+    title: "PULSE",
+    kicker: "ML netcode · multiplayer",
+    tagline: "Fresh state, half the bandwidth.",
+    color: "#4de1ff",
+    image: "/work/pulse.jpg",
+    imageNote: "Actual network observatory · bot run 20261213_234028",
+    context: "Predictive Update Latency Scheduling Engine: research on adaptive state synchronisation for real-time multiplayer games.",
+    problem:
+      "Multiplayer servers usually send snapshots at a fixed rate. On a bad network that wastes bandwidth, overflows queues and leaves players looking at stale positions.",
+    solution: [
+      "A per-client scheduler chooses a snapshot rate (15–90 Hz) from delayed receiver telemetry.",
+      "Counterfactual learning: the simulator forks candidate actions, learns their 500 ms outcomes, and native LightGBM models score the options.",
+      "Compact snapshots, local prediction and remote interpolation, measured over real UDP with synthetic impairments.",
+    ],
+    arch: {
+      nodes: [
+        { id: "w", label: "Authoritative world", sub: "180 Hz", lane: 0, row: 1 },
+        { id: "e", label: "Snapshot encoder", sub: "256 → 35 B payload", lane: 1, row: 1 },
+        { id: "ml", label: "LightGBM controller", sub: "counterfactual-trained", lane: 2, row: 2 },
+        { id: "s", label: "Per-client scheduler", sub: "15–90 Hz", lane: 3, row: 1 },
+        { id: "u", label: "UDP + impairments", sub: "loss · delay · collapse", lane: 4, row: 0 },
+        { id: "c", label: "Game clients", sub: "prediction · interpolation", lane: 4, row: 1 },
+        { id: "obs", label: "Observatory", sub: "browser", lane: 4, row: 2 },
+      ],
+      edges: [["w", "e"], ["e", "s"], ["ml", "s", "rate"], ["s", "u"], ["u", "c"], ["c", "obs"], ["c", "ml", "telemetry", true]],
+    },
+    system: {
+      Data: "Stage 6G: 69,000 counterfactual examples, 18 causal features, 100 training sessions and five wire sizes.",
+      Models: "Native LightGBM (240 boosting iterations) scoring candidate snapshot rates; rule and fixed-rate controllers as baselines.",
+      Backend: "Authoritative 180 Hz world, binary UDP transport and an impairment queue for loss, delay, jitter and capacity collapse.",
+      Interface: "Playable arena (WASD) and a live browser observatory showing AoI, bandwidth and controller decisions.",
+      Reliability: "Paired seeds across controllers; limitations (local UDP, no shared bottleneck yet) are documented alongside the results.",
+    },
+    results: [
+      { k: "mean AoI", v: "156 → 93 ms" },
+      { k: "P95 AoI", v: "932 → 294 ms" },
+      { k: "bandwidth", v: "136 → 68 kbps" },
+      { k: "queue drops", v: "49 → 0" },
+    ],
+    stack: ["Python", "LightGBM", "UDP", "NumPy"],
+    github: GH + "PULSE",
+    note: "Measured development results on local UDP with synthetic impairments, not Internet latency.",
+  },
+  {
+    id: "wematch",
+    floor: "#ff3d9a",
+    title: "WEMATCH",
+    kicker: "recommendation reliability",
+    tagline: "Job matches, backed by evidence.",
+    color: "#ff8fc4",
+    image: "/work/wematch.jpg",
+    imageNote: "Live site · wematch-3cpm.onrender.com",
+    context: "An independent prototype: a decision layer that sits after any career-recommendation engine and makes its delivery decisions explainable.",
+    problem:
+      "A career agent can understand \"I need at least ₹20k for SWE roles\" or \"stop showing me this company\", and still recommend the wrong job next week. Preferences get forgotten, listings change, and the same vacancy reappears under another alias.",
+    solution: [
+      "Approved conversational preferences become persistent, versioned policies. An LLM may propose; only approval writes.",
+      "A deterministic reliability gate decides send, verify, exclude or suppress for every pick, with linked evidence.",
+      "Vacancy identity is tracked across aliases, listings are versioned over time, and stale evidence is invalidated.",
+    ],
+    arch: {
+      nodes: [
+        { id: "c", label: "Candidate chat", sub: "intent · feedback", lane: 0, row: 0 },
+        { id: "ev", label: "Listing evidence", sub: "reviewed captures", lane: 0, row: 1 },
+        { id: "h", label: "Host ranking", sub: "order preserved", lane: 0, row: 2 },
+        { id: "p", label: "Interpretation", sub: "parser · Qwen2.5-3B", lane: 1, row: 0 },
+        { id: "reg", label: "Versioned registry", sub: "canonical vacancy", lane: 1, row: 1 },
+        { id: "led", label: "Policy ledger", sub: "approved · SQLite", lane: 2, row: 0 },
+        { id: "facts", label: "Structured facts", sub: "conflicts preserved", lane: 2, row: 1 },
+        { id: "g", label: "Reliability gate", sub: "deterministic", lane: 3, row: 1 },
+        { id: "out", label: "send · verify", sub: "exclude · suppress", lane: 4, row: 0 },
+        { id: "au", label: "Audit + advice", sub: "evidence-linked", lane: 4, row: 2 },
+      ],
+      edges: [["c", "p"], ["p", "led", "approval"], ["ev", "reg"], ["reg", "facts"], ["led", "g"], ["facts", "g"], ["h", "g"], ["g", "out"], ["g", "au"]],
+    },
+    system: {
+      Data: "Recorded candidate conversations and reviewed posting captures; versioned listings with change detection and a review inbox.",
+      Models: "Lexical baseline (0.55 × cosine + 0.45 × required-skill overlap); local Qwen2.5-3B and MiniLM experiments for interpretation.",
+      Backend: "FastAPI + Pydantic deterministic policy engine with a SQLite policy and feedback ledger.",
+      Interface: "Public demo with decision replay and a case study of seven recorded scenarios.",
+      Reliability: "Language understanding is separated from enforcement; missing mandatory evidence routes to verify, never send.",
+    },
+    results: [
+      { k: "automated tests", v: "220" },
+      { k: "valid LLM outputs", v: "16 → 23 / 24" },
+      { k: "exact semantic cases", v: "4 → 13 / 24" },
+      { k: "false eligibility (stress)", v: "4 → 0" },
+    ],
+    stack: ["Python", "FastAPI", "Pydantic", "SQLite", "Qwen2.5", "MiniLM"],
+    github: GH + "WEMATCH",
+    live: [
+      { label: "Live demo", href: "https://wematch-3cpm.onrender.com" },
+      { label: "Case study", href: "https://wematch-3cpm.onrender.com/case-study" },
+    ],
+    note: "Synthetic, developer-reported evaluations. Independent prototype.",
+  },
+  {
+    id: "digidarshan",
+    floor: "#c48a00",
+    title: "Digi-Darshan",
+    kicker: "real-time crowd intelligence",
+    tagline: "Predict the crowd before it forms.",
+    color: "#ffd166",
+    image: "/work/digidarshan.jpg",
+    imageNote: "Interface illustration of the command centre",
+    context: "A crowd-management and booking platform for pilgrimage sites, with portals for pilgrims, temple administrators and a command centre.",
+    problem:
+      "Large religious gatherings face overcrowding, stampede risk, manual visitor management and long waits, with no forecasting and no single view of what's happening.",
+    solution: [
+      "A crowd engine estimates congestion and forecasts build-up from historical and live data.",
+      "Smart slot booking validates capacity so visitors are spread across the day.",
+      "A command centre with live analytics, AI recommendations and emergency controls.",
+    ],
+    arch: {
+      nodes: [
+        { id: "pp", label: "Pilgrim portal", lane: 0, row: 0 },
+        { id: "ad", label: "Temple admin", lane: 0, row: 1 },
+        { id: "occ", label: "Live occupancy", sub: "visitor tracking", lane: 0, row: 2 },
+        { id: "fe", label: "Next.js frontend", lane: 1, row: 0 },
+        { id: "be", label: "FastAPI backend", sub: "JWT · roles", lane: 1, row: 2 },
+        { id: "pr", label: "Prediction engine", sub: "forecasting", lane: 2, row: 1 },
+        { id: "an", label: "Analytics engine", sub: "trends · peaks", lane: 2, row: 2 },
+        { id: "bk", label: "Booking engine", sub: "capacity validation", lane: 3, row: 0 },
+        { id: "cc", label: "Command centre", sub: "alerts · controls", lane: 3, row: 2 },
+        { id: "db", label: "PostgreSQL", lane: 4, row: 1 },
+      ],
+      edges: [["pp", "fe"], ["ad", "fe"], ["fe", "be"], ["occ", "be"], ["be", "pr"], ["be", "an"], ["pr", "bk"], ["pr", "cc"], ["an", "cc"], ["bk", "db"], ["cc", "db", "WebSockets"]],
+    },
+    system: {
+      Data: "Temple capacity and schedules, bookings, live occupancy and historical visitor data in PostgreSQL.",
+      Models: "Crowd prediction, risk estimation and statistical forecasting of peak inflow.",
+      Backend: "FastAPI with crowd, analytics and booking engines; WebSocket updates; Docker.",
+      Interface: "Next.js pilgrim portal, temple admin portal and a command-centre dashboard.",
+      Reliability: "Capacity validation before any booking is confirmed, plus JWT auth with role separation.",
+    },
+    results: [
+      { k: "portals", v: "3" },
+      { k: "engines", v: "3" },
+      { k: "updates", v: "live" },
+    ],
+    stack: ["Next.js", "FastAPI", "PostgreSQL", "WebSockets", "Docker"],
+    github: GH + "Digi_Darshan",
+  },
+  {
+    id: "hackpath",
+    floor: "#d9481b",
+    title: "HackPath AI",
+    kicker: "hackathon decision intelligence",
+    tagline: "Find the problem you can actually ship.",
+    color: "#ff7a45",
+    image: "/work/hackpath.jpg",
+    imageNote: "Running locally · Discover view, 226 SIH 2026 statements ranked",
+    context: "A full-stack decision-support platform built around the Smart India Hackathon 2026 catalogue: it maps a team's profile to every problem statement, ranks them by fit and shows exactly what's missing.",
+    problem:
+      "Picking the problem statement decides a hackathon as much as the build does. Teams scroll through hundreds of statements and choose on instinct, without weighing their real skills, the hardware involved or the hours left.",
+    solution: [
+      "Team DNA: each member's role, level, skills and interests, kept separate so an interest never becomes a fake skill.",
+      "A transparent, deterministic ranker scores all 226 statements on skill coverage, feasibility and a beginner signal, and returns the gaps.",
+      "A dossier per statement: crux, MVP scope, hidden requirements, architecture, risks and data direction; plus resume and GitHub skill extraction APIs.",
+    ],
+    arch: {
+      nodes: [
+        { id: "team", label: "Team DNA", sub: "roles · levels · skills", lane: 0, row: 0 },
+        { id: "cat", label: "SIH 2026 catalogue", sub: "226 statements · JSON", lane: 0, row: 1 },
+        { id: "cv", label: "Resume / GitHub", sub: "PDF · DOCX · repos", lane: 0, row: 2 },
+        { id: "fe", label: "React + Vite", sub: "discover · team · dossier", lane: 1, row: 0 },
+        { id: "api", label: "FastAPI", sub: "REST · Uvicorn", lane: 1, row: 1 },
+        { id: "ex", label: "Skill extraction", sub: "PyPDF2 · docx · GitHub API", lane: 2, row: 2 },
+        { id: "rk", label: "Ranker", sub: "52 / 33 / 15 weights", lane: 2, row: 1 },
+        { id: "gap", label: "Fit + gaps", sub: "covered · missing", lane: 3, row: 1 },
+        { id: "dos", label: "Problem dossier", sub: "MVP · risks · architecture", lane: 4, row: 0 },
+        { id: "list", label: "Ranked discovery", sub: "searchable", lane: 4, row: 1 },
+      ],
+      edges: [["team", "fe"], ["fe", "api", "REST"], ["cat", "rk"], ["api", "rk"], ["cv", "ex"], ["ex", "api", "skill signals"], ["rk", "gap"], ["gap", "list"], ["gap", "dos"]],
+    },
+    system: {
+      Data: "The full SIH 2026 catalogue (226 statements: 172 software, 54 hardware) with identifiers, themes, organisations and HackPath-derived requirements.",
+      Models: "A deliberately transparent scorer instead of a black box: Fit = 0.52 × skill coverage + 0.33 × feasibility + 0.15 × beginner signal.",
+      Backend: "FastAPI + Uvicorn with search, recommendation, resume-extraction and GitHub-analysis endpoints; PostgreSQL + SQLAlchemy ready via Docker Compose.",
+      Interface: "React + Vite workspace: Discover, Team DNA, Build room and Pitch lab, with an hours-available slider that re-ranks everything.",
+      Reliability: "Every score is explainable down to matched and missing requirements; derived requirements are labelled as interpretations, not official SIH text.",
+    },
+    results: [
+      { k: "statements ranked", v: "226" },
+      { k: "software / hardware", v: "172 / 54" },
+      { k: "API endpoints", v: "6" },
+      { k: "scoring", v: "explainable" },
+    ],
+    stack: ["Python", "FastAPI", "React", "Vite", "PyPDF2", "python-docx", "GitHub API", "PostgreSQL", "Docker"],
+    github: GH + "HACKPATH_AI",
+    note: "Local prototype. Fit scores are heuristic estimates, not predictions of hackathon success.",
+  },
+];
+
+export const STACK: { key: string; label: string }[] = [
+  { key: "python", label: "Python" }, { key: "cplusplus", label: "C++" }, { key: "javascript", label: "JavaScript" },
+  { key: "typescript", label: "TypeScript" }, { key: "pytorch", label: "PyTorch" }, { key: "tensorflow", label: "TensorFlow" },
+  { key: "huggingface", label: "Transformers" }, { key: "scikitlearn", label: "scikit-learn" }, { key: "opencv", label: "OpenCV" },
+  { key: "ultralytics", label: "YOLO" }, { key: "langchain", label: "LangChain" }, { key: "langgraph", label: "LangGraph" },
+  { key: "googlegemini", label: "Gemini" }, { key: "fastapi", label: "FastAPI" }, { key: "flask", label: "Flask" },
+  { key: "nodedotjs", label: "Node.js" }, { key: "socketdotio", label: "WebSockets" }, { key: "jsonwebtokens", label: "JWT" },
+  { key: "react", label: "React" }, { key: "nextdotjs", label: "Next.js" }, { key: "tailwindcss", label: "Tailwind" },
+  { key: "figma", label: "Figma" }, { key: "postgresql", label: "PostgreSQL" }, { key: "mongodb", label: "MongoDB" },
+  { key: "sqlite", label: "SQLite" }, { key: "sqlalchemy", label: "SQLAlchemy" }, { key: "pandas", label: "Pandas" },
+  { key: "numpy", label: "NumPy" }, { key: "docker", label: "Docker" }, { key: "git", label: "Git" },
+  { key: "linux", label: "Linux" }, { key: "googlecolab", label: "Colab" },
+];
+
+export const CONTACT = {
+  email: "ashishranjan1109@gmail.com",
+  linkedin: "https://www.linkedin.com/in/ashish-ranjan-77a422371",
+  github: "https://github.com/Ashish-Ranjan11",
+  resume: "https://drive.google.com/file/d/1UWJXhJ_u6I-sxrCFIDI6RLMnxLoXxlIh/view?usp=sharing",
+};

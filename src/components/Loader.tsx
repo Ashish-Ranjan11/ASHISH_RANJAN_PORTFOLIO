@@ -1,0 +1,64 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import gsap from "gsap";
+import { PROJECTS } from "@/data/projects";
+
+/**
+ * Entrance: no clicks, no waiting around.
+ * While assets load (about 2 s), four words flash on four colours:
+ * DATA → MODELS → SYSTEMS → PEOPLE. Then the curtain lifts by itself and the site is there.
+ */
+const WORDS = [
+  { w: "DATA", bg: "#0b0b0f", fg: "#f1ece1", s: "the raw material" },
+  { w: "MODELS", bg: "#2f3cff", fg: "#f1ece1", s: "that show their work" },
+  { w: "SYSTEMS", bg: "#ff3d9a", fg: "#0c0b10", s: "that hold up outside a notebook" },
+  { w: "PEOPLE.", bg: "#d4ff3a", fg: "#0c0b10", s: "who rely on them" },
+];
+
+export default function Loader({ onEnter }: { onEnter: () => void }) {
+  const [pct, setPct] = useState(0);
+  const [i, setI] = useState(0);
+  const [gone, setGone] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const left = useRef(false);
+  const enter = useRef(onEnter);
+  useEffect(() => { enter.current = onEnter; }, [onEnter]);
+
+  useEffect(() => {
+    let loaded = 0, fontsOk = false;
+    PROJECTS.forEach((p) => { const im = new Image(); im.onload = im.onerror = () => { loaded++; }; im.src = p.image; });
+    document.fonts.ready.then(() => { fontsOk = true; });
+    const t0 = performance.now();
+    const id = setInterval(() => {
+      const real = (loaded / PROJECTS.length) * 0.75 + (fontsOk ? 0.25 : 0);
+      const time = Math.min(1, (performance.now() - t0) / 2200);
+      const v = Math.floor(100 * Math.min(real, time));
+      setPct(v);
+      setI(Math.min(WORDS.length - 1, Math.floor(time * WORDS.length)));
+      if (v >= 100 && !left.current) {
+        left.current = true; clearInterval(id);
+        gsap.timeline({ delay: 0.35, onComplete: () => setGone(true) })
+          .call(() => enter.current())
+          .to(".ld2-word, .ld2-sub, .ld2-foot", { yPercent: -40, opacity: 0, duration: 0.45, ease: "power2.in" }, 0)
+          .to(root.current, { clipPath: "inset(0 0 100% 0)", duration: 0.9, ease: "expo.inOut" }, 0.15);
+      }
+    }, 40);
+    return () => clearInterval(id);
+  }, []);
+
+  if (gone) return null;
+  const W = WORDS[i];
+  return (
+    <div className="loader ld2" ref={root} style={{ background: W.bg, color: W.fg }} aria-label="Loading">
+      <div className="ld2-top mono"><span>ASHISH RANJAN</span><span>PORTFOLIO</span><span>2024 — PRESENT</span></div>
+      <div className="ld2-mid">
+        <div key={W.w} className="ld2-word display">{W.w}</div>
+        <div key={W.s} className="ld2-sub serif">{W.s}</div>
+      </div>
+      <div className="ld2-foot mono">
+        <span className="ld2-line"><i style={{ transform: `scaleX(${pct / 100})`, background: W.fg }} /></span>
+        <span>{String(pct).padStart(3, "0")}</span>
+      </div>
+    </div>
+  );
+}
