@@ -888,3 +888,25 @@ html.past-hero .qc { opacity: 0; translate: -50% -24px; pointer-events: none; }
   .cf-diagram { min-width: 760px; }
   .cf-wide:has(.cf-diagram) { overflow-x: auto; }
 }
+/* beyond posters on phones: word across the top, text underneath, nothing overlapping */
+@media (max-width: 760px) {
+  .bp-intro { width: 86vw; }
+  .bp-poster { width: 84vw; height: 76svh; padding: 22px; }
+  .bp-giant { writing-mode: horizontal-tb; transform: none; font-size: clamp(54px, 17vw, 84px); line-height: .9; margin-top: 10px; }
+  .bp-pbottom { margin-left: 0; }
+  .bp-org { font-size: 30px; }
+  .bp-ptop { font-size: 9px; gap: 10px; }
+}
+/* footer on phones */
+@media (max-width: 760px) {
+  .lb-words { font-size: 12vw; }
+  .lb-media { width: 30vw; height: 20vw; }
+  .lb-links { grid-template-columns: 1fr 1fr; }
+  .ft-name { font-size: 9.2vw; margin: 3vh 0 0; }
+}
+@media (max-width: 760px) {
+  .lb-words { font-size: 17vw; }
+  .lb-words .lb-l { right: auto; left: 50%; top: calc(50% - 21vw); translate: -50% -50%; }
+  .lb-words .lb-r { left: 50%; top: calc(50% + 21vw); translate: -50% -50%; }
+  .lb-media { width: 44vw; height: 26vw; }
+}

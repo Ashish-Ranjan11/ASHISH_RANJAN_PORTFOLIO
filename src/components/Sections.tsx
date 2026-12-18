@@ -62,7 +62,7 @@ export function WorkIntro() {
         .fromTo(".wi-sub", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6 }, "-=0.4")
         .fromTo(".wi-marquee", { xPercent: 0 }, { xPercent: -45, duration: 2.4, ease: "none" }, 0)
         .to(".wi-title", { scale: 90, duration: 1.6, ease: "power3.in", transformOrigin: () => origin() }, "+=0.3")
-        .to(".wi-sub, .wi-marquee", { opacity: 0, duration: 0.4 }, "<")
+        .to(".wi-sub, .wi-marquee, .wi-k", { opacity: 0, duration: 0.4 }, "<")
         .to(".wi-stage", { backgroundColor: "#05060f", duration: 0.6 }, "-=0.6");
     }, root);
     return () => ctx.revert();

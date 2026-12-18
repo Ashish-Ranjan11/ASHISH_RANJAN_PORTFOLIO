@@ -3,87 +3,26 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import * as THREE from "three";
 import { BRIDGES, PROJECTS, type Project } from "@/data/projects";
-import { canvasTexture, fontsReady, roundRect, wrap, type Ctx } from "@/lib/texture";
+import { canvasTexture, fontsReady, roundRect, type Ctx } from "@/lib/texture";
 import { sfx } from "@/lib/audio";
 
 /**
- * Selected work as a page laid out in 3D: every project is a chapter of a long runway.
- * The camera glides over it with the scroll; each chapter ends in a standing card
- * that opens the case file, and breaks into particles as you pass through it.
+ * Selected work as one long tilted plane, seen from above at an angle.
+ * Each project is a segment of the plane: its title, story and numbers are printed on
+ * the surface, and its screen floats just above it, tilted up toward you.
+ * The camera glides over the plane and pauses over every project.
+ * The dark ground on both sides is a technical drawing (grid, scale marks, turning
+ * wireframes) so the space reads as 3D rather than as empty margins.
+ * Phones get a steeper, almost top-down view so the whole width of the plane fits.
  */
-export const CH = 46;          // chapter length (world units)
-const FW = 16;                 // floor width
-export const START_Z = 14;
-export const END_Z = -CH * PROJECTS.length - 10;
-const chapterZ = (i: number) => -i * CH; // near edge of chapter i
+const SEG = 40;                 // length of one project segment (world units)
+const FW = 16;                  // plane width
+const N = PROJECTS.length;
+const segNear = (i: number) => -i * SEG; // z of the near edge of segment i
+const FOCUS_U = 21;             // where in a segment the camera rests
 
-/* ---------- floor page texture ---------- */
-function floorTexture(p: Project, i: number) {
-  const W = 900, H = Math.round(900 * (CH / FW));
-  return canvasTexture(W, H, (g: Ctx) => {
-    // paper: chapter colour with a soft grain gradient
-    const grd = g.createLinearGradient(0, 0, 0, H);
-    grd.addColorStop(0, p.floor); grd.addColorStop(1, shade(p.floor, -0.35));
-    g.fillStyle = grd; g.fillRect(0, 0, W, H);
-    g.fillStyle = "rgba(255,255,255,.06)";
-    for (let y = 0; y < H; y += 48) g.fillRect(0, y, W, 1);
-    const ink = "#f1ece1", pad = 56;
-    // the page is read from the bottom (near the camera) to the top (far)
-    let y = H - 70;
-    g.fillStyle = "rgba(241,236,225,.75)"; g.font = 'italic 400 46px "Instrument Serif"';
-    const bridge = BRIDGES[p.id] ?? "";
-    const bLines = Math.ceil(g.measureText(bridge).width / (W - pad * 2)) + 1;
-    wrap(g, bridge, pad, y - bLines * 52, W - pad * 2, 52);
-    y -= bLines * 52 + 150;
-    g.fillStyle = ink; g.font = '700 30px "JetBrains Mono"';
-    g.fillText(`${String(i + 1).padStart(2, "0")} / ${String(PROJECTS.length).padStart(2, "0")} — ${p.kicker.toUpperCase()}`, pad, y);
-    y -= 40;
-    // giant title
-    g.fontStretch = "ultra-expanded";
-    let s = 230; g.font = `900 ${s}px Archivo`;
-    const m = g.measureText(p.title).width; if (m > W - pad * 2) { s *= (W - pad * 2) / m; g.font = `900 ${s}px Archivo`; }
-    g.fillText(p.title, pad - 6, y);
-    g.fontStretch = "normal";
-    y -= s * 0.9 + 30;
-    g.font = 'italic 400 74px "Instrument Serif"'; g.fillStyle = ink;
-    g.fillText(p.tagline, pad, y);
-    y -= 120;
-    // problem paragraph (written upward: compute height first)
-    g.font = '500 30px "JetBrains Mono"';
-    const lines = wrapLines(g, p.problem, W - pad * 2);
-    g.fillStyle = "rgba(241,236,225,.55)"; g.font = '700 24px "JetBrains Mono"';
-    g.fillText("THE PROBLEM", pad, y - lines.length * 42 - 18);
-    g.fillStyle = "rgba(241,236,225,.92)"; g.font = '500 30px "JetBrains Mono"';
-    lines.forEach((l, k) => g.fillText(l, pad, y - (lines.length - 1 - k) * 42));
-    y -= lines.length * 42 + 130;
-    // stats
-    p.results.slice(0, 4).forEach((r, k) => {
-      const x = pad + (k % 2) * ((W - pad * 2) / 2), yy = y - Math.floor(k / 2) * 150;
-      g.fillStyle = ink; g.fontStretch = "condensed";
-      let fs = 78; g.font = `800 ${fs}px Bricolage`;
-      const cw = (W - pad * 2) / 2 - 30, mw = g.measureText(r.v).width;
-      if (mw > cw) { fs *= cw / mw; g.font = `800 ${fs}px Bricolage`; }
-      g.fillText(r.v, x, yy);
-      g.fontStretch = "normal";
-      g.fillStyle = "rgba(241,236,225,.6)"; g.font = '500 24px "JetBrains Mono"'; g.fillText(r.k.toUpperCase(), x, yy + 36);
-    });
-    y -= 360;
-    // stack chips
-    g.font = '700 24px "JetBrains Mono"';
-    let x = pad;
-    for (const st of p.stack) {
-      const w = g.measureText(st).width + 34;
-      if (x + w > W - pad) { x = pad; y -= 58; }
-      roundRect(g, x, y - 34, w, 46, 23); g.strokeStyle = "rgba(241,236,225,.6)"; g.lineWidth = 2; g.stroke();
-      g.fillStyle = ink; g.fillText(st, x + 17, y - 3);
-      x += w + 12;
-    }
-    y -= 110;
-    g.fillStyle = ink; g.font = '700 28px "JetBrains Mono"';
-    g.fillText("↑  THE CASE FILE IS AHEAD · GITHUB + LIVE LINKS BELOW", pad, Math.max(120, y));
-  });
-}
-function wrapLines(g: Ctx, text: string, maxW: number) {
+/* ---------- printing on the plane ---------- */
+function lines(g: Ctx, text: string, maxW: number) {
   const out: string[] = []; let line = "";
   for (const w of text.split(" ")) { const t = line ? line + " " + w : w; if (g.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t; }
   if (line) out.push(line);
@@ -94,211 +33,244 @@ function shade(hex: string, k: number) {
   c.setHSL(hsl.h, hsl.s, Math.max(0, Math.min(1, hsl.l + k * hsl.l)));
   return "#" + c.getHexString();
 }
+// canvas covers the whole segment: canvas bottom = near edge (u = 0), canvas top = far edge (u = SEG)
+const TW = 1000, TH = Math.round(TW * (SEG / FW));
+const uy = (u: number) => TH - (u / SEG) * TH;
+const PX = TH / SEG; // canvas pixels per world unit
 
-/* ---------- standing card: the real screenshot in a browser frame ---------- */
-function loadImg(src: string) {
-  return new Promise<HTMLImageElement>((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = src; });
+function floorTexture(p: Project, i: number) {
+  const t = canvasTexture(TW, TH, (g: Ctx) => {
+    const grd = g.createLinearGradient(0, TH, 0, 0);
+    grd.addColorStop(0, shade(p.floor, -0.2)); grd.addColorStop(1, p.floor);
+    g.fillStyle = grd; g.fillRect(0, 0, TW, TH);
+    g.strokeStyle = "rgba(255,255,255,.07)"; g.lineWidth = 1;
+    for (let x = 0; x <= TW; x += PX) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, TH); g.stroke(); }
+    for (let y = 0; y <= TH; y += PX) { g.beginPath(); g.moveTo(0, y); g.lineTo(TW, y); g.stroke(); }
+    g.fillStyle = "rgba(255,255,255,.4)"; g.fillRect(0, 0, TW, 4);
+    const ink = "#f6f1e7", dim = "rgba(246,241,231,.72)", pad = 64, cw = TW - pad * 2;
+
+    // far end, read first: bridge sentence, index, giant title, tagline
+    g.fillStyle = dim; g.font = 'italic 400 46px "Instrument Serif"';
+    lines(g, BRIDGES[p.id] ?? "", cw).slice(0, 2).forEach((l, k) => g.fillText(l, pad, uy(39.4) + 40 + k * 52));
+    g.fillStyle = ink; g.font = '700 30px "JetBrains Mono"';
+    g.fillText(`${String(i + 1).padStart(2, "0")} / ${String(N).padStart(2, "0")}   ${p.kicker.toUpperCase()}`, pad, uy(36.4));
+    g.fontStretch = "ultra-expanded";
+    let s = 250; g.font = `900 ${s}px Archivo`;
+    const m = g.measureText(p.title).width; if (m > cw) { s *= cw / m; g.font = `900 ${s}px Archivo`; }
+    g.fillText(p.title, pad - 6, uy(36.4) + 40 + s * 0.76);
+    g.fontStretch = "normal";
+    g.font = 'italic 400 76px "Instrument Serif"';
+    g.fillText(p.tagline, pad, uy(36.4) + 40 + s * 0.76 + 96);
+
+    // near end: results, problem, stack, call to action
+    const ry = uy(16.8);
+    p.results.slice(0, 4).forEach((r, k) => {
+      const x = pad + k * (cw / 4), colW = cw / 4 - 24;
+      g.fillStyle = ink; g.fontStretch = "condensed";
+      let fs = 74; g.font = `800 ${fs}px Bricolage`;
+      const mw = g.measureText(r.v).width; if (mw > colW) { fs *= colW / mw; g.font = `800 ${fs}px Bricolage`; }
+      g.fillText(r.v, x, ry); g.fontStretch = "normal";
+      g.fillStyle = dim; g.font = '500 20px "JetBrains Mono"';
+      lines(g, r.k.toUpperCase(), colW).slice(0, 2).forEach((l, j) => g.fillText(l, x, ry + 32 + j * 24));
+    });
+    g.fillStyle = "rgba(246,241,231,.25)"; g.fillRect(pad, uy(15.3), cw, 2);
+    g.fillStyle = dim; g.font = '700 22px "JetBrains Mono"'; g.fillText("THE PROBLEM", pad, uy(14.5));
+    g.fillStyle = ink; g.font = '500 29px "JetBrains Mono"';
+    lines(g, p.problem, cw).slice(0, 4).forEach((l, k) => g.fillText(l, pad, uy(14.5) + 44 + k * 40));
+    g.font = '700 22px "JetBrains Mono"';
+    const y = uy(10.2); let x = pad;
+    for (const st of p.stack.slice(0, 8)) {
+      const w = g.measureText(st).width + 30;
+      if (x + w > TW - pad) break;
+      roundRect(g, x, y - 30, w, 42, 21); g.strokeStyle = "rgba(246,241,231,.6)"; g.lineWidth = 2; g.stroke();
+      g.fillStyle = ink; g.fillText(st, x + 15, y - 2);
+      x += w + 10;
+    }
+    g.fillStyle = ink; g.font = '700 26px "JetBrains Mono"';
+    g.fillText("↑ TAP THE SCREEN FOR THE FULL CASE FILE", pad, uy(8.6));
+  });
+  t.tex.anisotropy = 16;
+  return t.tex;
 }
-async function cardCanvas(p: Project) {
-  const img = await loadImg(p.image);
-  const w = 1280, bar = 54, ih = 800, h = bar + ih;
-  const c = document.createElement("canvas"); c.width = w; c.height = h;
-  const g = c.getContext("2d")! as Ctx;
-  roundRect(g, 0, 0, w, h, 28); g.save(); g.clip();
-  g.fillStyle = "#16161d"; g.fillRect(0, 0, w, bar);
-  ["#ff5f57", "#febc2e", "#28c840"].forEach((col, i) => { g.fillStyle = col; g.beginPath(); g.arc(30 + i * 24, bar / 2, 7, 0, Math.PI * 2); g.fill(); });
-  roundRect(g, 130, 12, w - 260, bar - 24, 15); g.fillStyle = "#24242d"; g.fill();
-  g.fillStyle = "rgba(241,236,225,.7)"; g.font = '500 20px "JetBrains Mono"'; g.textAlign = "center";
-  g.fillText((p.live?.[0]?.href ?? p.github).replace("https://", ""), w / 2, bar / 2 + 7); g.textAlign = "left";
-  const r = Math.max(w / img.width, ih / img.height), dw = img.width * r, dh = img.height * r;
-  g.drawImage(img, (w - dw) / 2, bar + (ih - dh) / 2 * 0, dw, dh);
-  g.restore();
-  roundRect(g, 1, 1, w - 2, h - 2, 28); g.lineWidth = 3; g.strokeStyle = "rgba(241,236,225,.25)"; g.stroke();
-  return c;
-}
-function plateTexture(p: Project, i: number) {
-  return canvasTexture(1280, 300, (g: Ctx, w) => {
-    g.fillStyle = p.color; g.font = '700 30px "JetBrains Mono"';
-    g.fillText(`${String(i + 1).padStart(2, "0")}  ${p.kicker.toUpperCase()}`, 6, 44);
-    g.fillStyle = "#f1ece1"; g.fontStretch = "ultra-expanded";
-    let s = 150; g.font = `900 ${s}px Archivo`;
-    const m = g.measureText(p.title).width; if (m > w * 0.62) { s *= (w * 0.62) / m; g.font = `900 ${s}px Archivo`; }
-    g.fillText(p.title, 0, 60 + s * 0.85); g.fontStretch = "normal";
-    g.textAlign = "right"; g.fillStyle = "rgba(241,236,225,.85)"; g.font = 'italic 400 52px "Instrument Serif"';
-    g.fillText("open the case file ↗", w - 6, 60 + s * 0.8); g.textAlign = "left";
+
+/* ---------- side annotations: scale marks like a technical drawing ---------- */
+function sideTexture(p: Project, i: number, right: boolean) {
+  return canvasTexture(256, 1280, (g: Ctx, w, h) => {
+    const ppu = h / SEG;
+    g.strokeStyle = "rgba(241,236,225,.28)"; g.fillStyle = "rgba(241,236,225,.4)"; g.lineWidth = 2;
+    const edge = right ? 4 : w - 4;
+    g.beginPath(); g.moveTo(edge, 0); g.lineTo(edge, h); g.stroke();
+    g.font = '500 18px "JetBrains Mono"'; g.textAlign = right ? "left" : "right";
+    for (let u = 0; u <= SEG; u += 2) {
+      const y = h - u * ppu, big = u % 10 === 0;
+      g.beginPath(); g.moveTo(edge, y); g.lineTo(edge + (right ? 1 : -1) * (big ? 40 : 16), y); g.stroke();
+      if (big) g.fillText(String((i * SEG + u) * 25), edge + (right ? 52 : -52), y + 6);
+    }
+    g.save(); g.translate(w / 2, h * 0.55); g.rotate(right ? Math.PI / 2 : -Math.PI / 2);
+    g.textAlign = "center"; g.fillStyle = p.color; g.font = '700 30px "JetBrains Mono"';
+    g.fillText(`${String(i + 1).padStart(2, "0")} · ${p.title.toUpperCase()}`, 0, 0);
+    g.restore();
   }).tex;
 }
 
-const P_VERT = /* glsl */ `
-attribute vec3 aDir; attribute float aRand;
-uniform float uBreak; uniform float uTime; uniform float uSize;
-varying vec3 vCol; varying float vA;
-void main(){
-  vA = 0.;
-  vec3 p = position;
-  float b = smoothstep(aRand*.5, aRand*.5 + .5, uBreak);
-  p += aDir * b * (5. + aRand*12.);
-  p.y += sin(uTime*2. + aRand*30.) * b * .5;
-  vA = (1. - b*.9) * step(.001, uBreak);
-  vec4 mv = modelViewMatrix * vec4(p, 1.);
-  gl_Position = projectionMatrix * mv;
-  gl_PointSize = clamp(uSize * (1. + b) / -mv.z, 0., 7.);
-  vA *= smoothstep(1.5, 5., -mv.z);
-  vCol = color * 1.3;
-}`;
-const P_FRAG = /* glsl */ `
-varying vec3 vCol; varying float vA;
-void main(){ float d = length(gl_PointCoord - .5); if(d>.5) discard; gl_FragColor = vec4(vCol, vA * (1. - smoothstep(0., .5, d))); }`;
-
-function sample(canvas: HTMLCanvasElement, pw: number, ph: number) {
-  const g = canvas.getContext("2d")!; const { width: w, height: h } = canvas;
-  const d = g.getImageData(0, 0, w, h).data;
-  const pos: number[] = [], col: number[] = [], dir: number[] = [], rnd: number[] = [];
-  let seed = 11; const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  for (let y = 0; y < h; y += 8) for (let x = 0; x < w; x += 8) {
-    const i = (y * w + x) * 4; if (d[i + 3] < 120) continue;
-    pos.push((x / w - 0.5) * pw, (0.5 - y / h) * ph, 0);
-    col.push(Math.max(d[i] / 255, 0.15), Math.max(d[i + 1] / 255, 0.15), Math.max(d[i + 2] / 255, 0.18));
-    const a = r() * Math.PI * 2, u = r() * 2 - 1;
-    dir.push(Math.cos(a) * Math.sqrt(1 - u * u), Math.sin(a) * Math.sqrt(1 - u * u), u * 0.5 + 0.7);
-    rnd.push(r());
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
-  geo.setAttribute("aDir", new THREE.Float32BufferAttribute(dir, 3));
-  geo.setAttribute("aRand", new THREE.Float32BufferAttribute(rnd, 1));
-  return geo;
+/* ---------- the floating screen ---------- */
+function loadImg(src: string) {
+  return new Promise<HTMLImageElement>((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = src; });
+}
+async function screenCanvas(p: Project) {
+  const img = await loadImg(p.image);
+  const w = 1600, bar = 60, ih = 1000, h = bar + ih;
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  const g = c.getContext("2d")! as Ctx;
+  roundRect(g, 0, 0, w, h, 30); g.save(); g.clip();
+  g.fillStyle = "#15151c"; g.fillRect(0, 0, w, bar);
+  ["#ff5f57", "#febc2e", "#28c840"].forEach((col, k) => { g.fillStyle = col; g.beginPath(); g.arc(34 + k * 26, bar / 2, 8, 0, Math.PI * 2); g.fill(); });
+  roundRect(g, 150, 13, w - 300, bar - 26, 17); g.fillStyle = "#24242d"; g.fill();
+  g.fillStyle = "rgba(241,236,225,.7)"; g.font = '500 22px "JetBrains Mono"'; g.textAlign = "center";
+  g.fillText((p.live?.[0]?.href ?? p.github).replace("https://", ""), w / 2, bar / 2 + 8); g.textAlign = "left";
+  const r = Math.max(w / img.width, ih / img.height);
+  g.drawImage(img, (w - img.width * r) / 2, bar, img.width * r, img.height * r);
+  g.restore();
+  roundRect(g, 1.5, 1.5, w - 3, h - 3, 30); g.lineWidth = 3; g.strokeStyle = "rgba(241,236,225,.3)"; g.stroke();
+  return c;
 }
 
-function Card({ p, i, onOpen }: { p: Project; i: number; onOpen: (p: Project) => void }) {
-  const W = 8.6, H = W * (854 / 1280);
-  const z = chapterZ(i) - CH + 7, x = i % 2 ? 3.6 : -3.6;
-  const [art, setArt] = useState<{ tex: THREE.Texture; geo: THREE.BufferGeometry } | null>(null);
-  const plate = useMemo(() => plateTexture(p, i), [p, i]);
+const SW = 11.6, SH = SW * (1060 / 1600);
+const TILT = 0.42; // radians the screen is tilted up toward the camera
+function Screen({ p, i, onOpen }: { p: Project; i: number; onOpen: (p: Project) => void }) {
+  const [tex, setTex] = useState<THREE.Texture | null>(null);
   useEffect(() => {
     let alive = true;
-    cardCanvas(p).then((c) => {
+    screenCanvas(p).then((c) => {
       if (!alive) return;
-      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
-      setArt({ tex, geo: sample(c, W, H) });
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16;
+      setTex(t);
     });
     return () => { alive = false; };
-  }, [p, H]);
-  const mesh = useRef<THREE.Mesh>(null), mat = useRef<THREE.ShaderMaterial>(null), grp = useRef<THREE.Group>(null), plateM = useRef<THREE.Mesh>(null), glowM = useRef<THREE.Mesh>(null);
+  }, [p]);
+  const grp = useRef<THREE.Group>(null);
   const [hover, setHover] = useState(false);
-  const broke = useRef(false);
-  const uniforms = useMemo(() => ({ uBreak: { value: 0 }, uTime: { value: 0 }, uSize: { value: 80 } }), []);
-  useFrame(({ camera, clock }) => {
+  const z = segNear(i) - 23.2;
+  useFrame(({ clock }) => {
     if (!grp.current) return;
-    const d = camera.position.z - z;
-    const br = THREE.MathUtils.clamp(1 - (d - 1.5) / 11, 0, 1);
-    if (br > 0.05 && !broke.current) { broke.current = true; sfx.dust(); }
-    if (br < 0.01) broke.current = false;
-    if (mat.current) { mat.current.uniforms.uBreak.value = br; mat.current.uniforms.uTime.value = clock.elapsedTime; }
-    const op = THREE.MathUtils.clamp(1 - br * 2, 0, 1);
-    if (mesh.current) { (mesh.current.material as THREE.MeshBasicMaterial).opacity = op; mesh.current.visible = op > 0.01; }
-    if (plateM.current) (plateM.current.material as THREE.MeshBasicMaterial).opacity = op;
-    if (glowM.current) (glowM.current.material as THREE.MeshBasicMaterial).opacity = op * (hover ? 0.55 : 0.25);
-    const s = hover ? 1.05 : 1;
-    grp.current.scale.lerp(new THREE.Vector3(s, s, s), 0.15);
-    grp.current.position.y = 3.9 + Math.sin(clock.elapsedTime * 1.1 + i) * 0.1;
-    grp.current.rotation.y = THREE.MathUtils.lerp(grp.current.rotation.y, (x > 0 ? -0.2 : 0.2) * (hover ? 0.4 : 1), 0.08);
+    const lift = (SH / 2) * Math.sin(TILT) + (hover ? 0.9 : 0.45);
+    grp.current.position.y += (lift + Math.sin(clock.elapsedTime * 1.2 + i) * 0.08 - grp.current.position.y) * 0.12;
+    const s = hover ? 1.04 : 1; grp.current.scale.lerp(new THREE.Vector3(s, s, s), 0.12);
   });
   return (
-    <group ref={grp} position={[x, 3.9, z]} rotation={[-0.06, x > 0 ? -0.2 : 0.2, 0]}>
-      {art && (
-        <mesh ref={mesh}
-          onPointerOver={(e) => { e.stopPropagation(); setHover(true); sfx.hover(); document.body.dataset.cursor = "open"; }}
-          onPointerOut={() => { setHover(false); delete document.body.dataset.cursor; }}
-          onClick={(e) => { e.stopPropagation(); sfx.open(); onOpen(p); }}>
-          <planeGeometry args={[W, H]} />
-          <meshBasicMaterial map={art.tex} transparent toneMapped={false} />
+    <>
+      {/* soft shadow on the plane */}
+      <mesh position={[0, 0.02, z]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[SW * 1.02, SH * 0.82]} />
+        <meshBasicMaterial color="#000" transparent opacity={0.35} depthWrite={false} />
+      </mesh>
+      <group ref={grp} position={[0, 2, z]} rotation={[-Math.PI / 2 + TILT, 0, 0]}>
+        <mesh position={[0, 0, -0.03]} scale={[1.025, 1.035, 1]}>
+          <planeGeometry args={[SW, SH]} />
+          <meshBasicMaterial color={p.color} transparent opacity={hover ? 0.85 : 0.45} toneMapped={false} />
         </mesh>
-      )}
-      {art && (
-        <points geometry={art.geo} renderOrder={2} frustumCulled={false}>
-          <shaderMaterial ref={mat} vertexShader={P_VERT} fragmentShader={P_FRAG} uniforms={uniforms} transparent depthWrite={false} blending={THREE.AdditiveBlending} vertexColors />
-        </points>
-      )}
-      {/* glow behind the screen in the project colour */}
-      <mesh ref={glowM} position={[0, 0, -0.05]} scale={hover ? 1.08 : 1.03}>
-        <planeGeometry args={[W, H]} />
-        <meshBasicMaterial color={p.color} transparent opacity={0.25} toneMapped={false} />
+        {tex && (
+          <mesh
+            onPointerOver={(e) => { e.stopPropagation(); setHover(true); sfx.hover(); document.body.dataset.cursor = "open"; }}
+            onPointerOut={() => { setHover(false); delete document.body.dataset.cursor; }}
+            onClick={(e) => { e.stopPropagation(); sfx.open(); onOpen(p); }}>
+            <planeGeometry args={[SW, SH]} />
+            <meshBasicMaterial map={tex} toneMapped={false} />
+          </mesh>
+        )}
+      </group>
+    </>
+  );
+}
+
+function Segment({ p, i }: { p: Project; i: number }) {
+  const floor = useMemo(() => floorTexture(p, i), [p, i]);
+  const left = useMemo(() => sideTexture(p, i, false), [p, i]);
+  const right = useMemo(() => sideTexture(p, i, true), [p, i]);
+  const zc = segNear(i) - SEG / 2;
+  return (
+    <group>
+      <mesh position={[0, 0, zc]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[FW, SEG]} />
+        <meshBasicMaterial map={floor} toneMapped={false} />
       </mesh>
-      <mesh ref={plateM} position={[0, -H / 2 - 0.95, 0]}>
-        <planeGeometry args={[W, W * (300 / 1280)]} />
-        <meshBasicMaterial map={plate} transparent toneMapped={false} />
+      {[-1, 1].map((s) => (
+        <mesh key={s} position={[s * (FW / 2 + 0.06), 0.03, zc]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[0.12, SEG]} />
+          <meshBasicMaterial color={p.color} toneMapped={false} />
+        </mesh>
+      ))}
+      <mesh position={[-(FW / 2 + 3.2), -0.35, zc]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[6, SEG]} />
+        <meshBasicMaterial map={left} transparent toneMapped={false} depthWrite={false} />
       </mesh>
-      <mesh position={[0, -3.85, 0.6]} rotation={[-Math.PI / 2 + 0.06, 0, 0]}>
-        <circleGeometry args={[4, 40]} />
-        <meshBasicMaterial color="#000" transparent opacity={0.3} depthWrite={false} />
+      <mesh position={[FW / 2 + 3.2, -0.35, zc]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[6, SEG]} />
+        <meshBasicMaterial map={right} transparent toneMapped={false} depthWrite={false} />
       </mesh>
     </group>
   );
 }
 
-function Chapter({ p, i }: { p: Project; i: number }) {
-  const tex = useMemo(() => { const t = floorTexture(p, i).tex; t.anisotropy = 8; return t; }, [p, i]);
-  const z0 = chapterZ(i);
+/* ---------- ground: a dark drafting table with turning wireframes ---------- */
+function Ground() {
+  const len = N * SEG + 200;
+  const tex = useMemo(() => {
+    const t = canvasTexture(128, 128, (g: Ctx) => {
+      g.strokeStyle = "rgba(241,236,225,.09)"; g.lineWidth = 2;
+      g.strokeRect(0, 0, 128, 128);
+      g.fillStyle = "rgba(241,236,225,.16)"; g.fillRect(62, 62, 4, 4);
+    }).tex;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(160 / 4, len / 4);
+    return t;
+  }, [len]);
+  const shapes = useMemo(() => PROJECTS.map((_, i) => ({
+    geo: [new THREE.TorusGeometry(3, 1.1, 10, 28), new THREE.IcosahedronGeometry(3.2, 1), new THREE.TorusKnotGeometry(2.2, 0.6, 64, 8)][i % 3],
+    x: (i % 2 ? 1 : -1) * (FW / 2 + 11), z: segNear(i) - 14,
+  })), []);
+  const refs = useRef<(THREE.Mesh | null)[]>([]);
+  useFrame((_, dt) => refs.current.forEach((m, k) => { if (m) { m.rotation.y += dt * (0.15 + k * 0.01); m.rotation.x += dt * 0.07; } }));
   return (
     <group>
-      <mesh position={[0, 0, z0 - CH / 2]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[FW, CH - 2]} />
-        <meshBasicMaterial map={tex} toneMapped={false} />
+      <mesh position={[0, -0.4, -len / 2 + 60]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[160, len]} />
+        <meshBasicMaterial map={tex} transparent toneMapped={false} depthWrite={false} />
       </mesh>
-      {/* glowing rails in the chapter colour */}
-      {[-1, 1].map((s) => (
-        <mesh key={s} position={[s * (FW / 2 + 0.25), 0.02, z0 - CH / 2]} rotation={[-Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[0.08, CH - 2]} />
-          <meshBasicMaterial color={p.color} toneMapped={false} />
+      {shapes.map((s, k) => (
+        <mesh key={k} ref={(m) => { refs.current[k] = m; }} geometry={s.geo} position={[s.x, 3, s.z]}>
+          <meshBasicMaterial color="#f1ece1" wireframe transparent opacity={0.22} toneMapped={false} />
         </mesh>
       ))}
     </group>
   );
 }
 
-/* the path that runs through every chapter: pulses travel forward along it */
-const PATH_FRAG = /* glsl */ `
-varying vec2 vUv; uniform float uTime; uniform vec3 uCol;
-void main(){
-  float pulse = fract(vUv.y * 22. - uTime * .9);
-  float a = smoothstep(.0, .08, pulse) * (1. - smoothstep(.12, .3, pulse));
-  float edge = 1. - smoothstep(.2, .5, abs(vUv.x - .5));
-  gl_FragColor = vec4(uCol, (.25 + a * .9) * edge);
-}`;
-function Path() {
-  const mat = useRef<THREE.ShaderMaterial>(null);
-  const len = START_Z - END_Z + 40;
-  const u = useMemo(() => ({ uTime: { value: 0 }, uCol: { value: new THREE.Color("#d4ff3a") } }), []);
-  useFrame(({ clock }) => { if (mat.current) mat.current.uniforms.uTime.value = clock.elapsedTime; });
-  return (
-    <mesh position={[FW / 2 + 1.4, 0.03, START_Z - len / 2]} rotation={[-Math.PI / 2, 0, 0]}>
-      <planeGeometry args={[0.5, len]} />
-      <shaderMaterial ref={mat} uniforms={u} transparent depthWrite={false}
-        vertexShader={`varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }`}
-        fragmentShader={PATH_FRAG} />
-    </mesh>
-  );
-}
-
+/* ---------- camera: pause over every project, glide between them ---------- */
 const cA = new THREE.Color(), cB = new THREE.Color();
+const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 function Rig({ progress, onChapter }: { progress: MutableRefObject<number>; onChapter: (i: number) => void }) {
   const cur = useRef(0), ch = useRef(-1);
-  const look = useMemo(() => new THREE.Vector3(), []);
-  useFrame(({ camera, pointer, scene }, dt) => {
-    cur.current += (progress.current - cur.current) * Math.min(1, dt * 5);
-    const z = START_Z + (END_Z - START_Z) * cur.current;
-    camera.position.set(pointer.x * 1.4, 6.6 + pointer.y * 0.5, z);
-    look.set(pointer.x * 2.4, 0.4, z - 17);
-    camera.lookAt(look);
-    camera.rotation.z = -pointer.x * 0.03;
-    const f = THREE.MathUtils.clamp((-z + 6) / CH, 0, PROJECTS.length - 0.001);
-    const i = Math.floor(f);
-    if (i !== ch.current) { ch.current = i; onChapter(i); }
-    // fog + sky take the colour of the chapter you're over
-    cA.set(shade(PROJECTS[i].floor, -0.82)); cB.set(shade(PROJECTS[Math.min(PROJECTS.length - 1, i + 1)].floor, -0.82));
-    cA.lerp(cB, THREE.MathUtils.smoothstep(f - i, 0.6, 1));
+  const focus = useMemo(() => new THREE.Vector3(), []);
+  useFrame(({ camera, pointer, scene, size }, dt) => {
+    cur.current += (progress.current - cur.current) * Math.min(1, dt * 6);
+    const f = Math.min(N - 1, Math.max(0, cur.current * (N - 1)));
+    const i = Math.min(N - 2, Math.floor(f));
+    const e = f >= N - 1 ? N - 1 : i + smooth(0.28, 0.72, f - i); // dwell on each project
+    const zf = segNear(e) - FOCUS_U;
+    const aspect = size.width / size.height, portrait = aspect < 1;
+    const pitch = portrait ? 1.22 : 0.98;                              // ~70° on phones, ~46° on desktop
+    const pc = camera as THREE.PerspectiveCamera;
+    const halfTan = Math.tan(THREE.MathUtils.degToRad(pc.fov / 2));
+    const D = THREE.MathUtils.clamp((FW / 2) * (portrait ? 1.04 : 1.5) / (halfTan * aspect), 11, 50);
+    focus.set(pointer.x * 0.6, 0, zf - (portrait ? 0 : 3));
+    camera.position.set(focus.x + pointer.x * 1.2, Math.sin(pitch) * D + pointer.y * 0.4, zf + Math.cos(pitch) * D);
+    camera.lookAt(focus);
+    if (scene.fog instanceof THREE.Fog) { scene.fog.near = D * 0.9 + 6; scene.fog.far = D + 70; }
+    pc.far = D + 140; pc.updateProjectionMatrix();
+    const c = Math.round(e);
+    if (c !== ch.current) { ch.current = c; onChapter(c); }
+    cA.set(shade(PROJECTS[i].floor, -0.95)); cB.set(shade(PROJECTS[Math.min(N - 1, i + 1)].floor, -0.95));
+    cA.lerp(cB, e - i);
     (scene.background as THREE.Color).copy(cA); scene.fog!.color.copy(cA);
   });
   return null;
@@ -308,13 +280,13 @@ export default function Runway({ progress, onOpen, onChapter, active }: { progre
   const [ready, setReady] = useState(false);
   useEffect(() => { fontsReady().then(() => setReady(true)); }, []);
   return (
-    <Canvas frameloop={active ? "always" : "never"} dpr={[1, 1.5]} gl={{ antialias: true, powerPreference: "high-performance" }} camera={{ fov: 52, near: 0.1, far: 120, position: [0, 6.6, START_Z] }}>
+    <Canvas frameloop={active ? "always" : "never"} dpr={[1, 1.75]} gl={{ antialias: true, powerPreference: "high-performance" }} camera={{ fov: 45, near: 0.5, far: 160, position: [0, 9, 10] }}>
       <color attach="background" args={["#05060f"]} />
-      <fog attach="fog" args={["#05060f", 26, 80]} />
+      <fog attach="fog" args={["#05060f", 20, 90]} />
       <Rig progress={progress} onChapter={onChapter} />
-      {ready && PROJECTS.map((p, i) => <Chapter key={p.id} p={p} i={i} />)}
-      {ready && PROJECTS.map((p, i) => <Card key={p.id} p={p} i={i} onOpen={onOpen} />)}
-      <Path />
+      <Ground />
+      {ready && PROJECTS.map((p, i) => <Segment key={p.id} p={p} i={i} />)}
+      {ready && PROJECTS.map((p, i) => <Screen key={p.id} p={p} i={i} onOpen={onOpen} />)}
     </Canvas>
   );
 }
