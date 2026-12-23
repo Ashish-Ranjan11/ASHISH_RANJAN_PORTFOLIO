@@ -1,0 +1,548 @@
+"use client";
+import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
+import { Environment, Lightformer, RoundedBox } from "@react-three/drei";
+import { useEffect, useMemo, useRef, useState } from "react";
+import * as THREE from "three";
+import { FACE_H, FACE_SCALE, FACE_W, LINKS, drawBack, drawFront, drawStrap, linkAt, loadFaceAssets } from "@/lib/badgeFace";
+import { sfx } from "@/lib/audio";
+
+// card, in world units (camera sees roughly 2.8 x 4.2 at z = 0)
+const CARD_W = 1.5;
+const CARD_H = 2.4;
+const CARD_D = 0.05;
+const FACE_PLANE_H = CARD_H - 0.1;
+const FACE_PLANE_W = (FACE_PLANE_H * FACE_W) / FACE_H;
+
+// lanyard
+const LINKS_N = 12;
+const SEG = 0.145;
+const CLIP = 0.26; // strap end to the top edge of the card
+const STRAP_W = 0.12;
+const STRAP_TILE = STRAP_W * 8; // the print tile is 1:8
+const SAMPLES = 48;
+const ANCHOR_Y = 2.55; // just above the top of the frame
+
+// physics, fixed 60 Hz
+const DT = 1 / 60;
+const GRAVITY = 30;
+const DAMPING = 0.991;
+const ITERATIONS = 10;
+const CARD_INV_MASS = 0.18;
+const DROP_HEIGHT = 4.2;
+
+type Faces = { front: THREE.CanvasTexture; back: THREE.CanvasTexture; strap: THREE.CanvasTexture };
+
+type Grab = { t: number; z: number; x: number; y: number; moved: number; at: number; link: string | null; back: boolean };
+
+function createSim() {
+  const count = LINKS_N + 2; // strap points, then the card's top and bottom
+  const p = Array.from({ length: count }, () => new THREE.Vector3());
+  const q = Array.from({ length: count }, () => new THREE.Vector3());
+
+  // strap geometry: two vertices per sample, rewritten every frame
+  const geo = new THREE.BufferGeometry();
+  const index: number[] = [];
+  for (let s = 0; s < SAMPLES - 1; s++) {
+    const a = s * 2;
+    index.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+  }
+  const attr = (size: number) => new THREE.BufferAttribute(new Float32Array(SAMPLES * 2 * size), size).setUsage(THREE.DynamicDrawUsage);
+  geo.setAttribute("position", attr(3));
+  geo.setAttribute("normal", attr(3));
+  geo.setAttribute("uv", attr(2));
+  geo.setIndex(index);
+
+  return {
+    p, q,
+    inv: p.map((_, i) => (i === 0 ? 0 : i >= LINKS_N ? CARD_INV_MASS : 1)),
+    rest: p.map((_, i) => (i === LINKS_N - 1 ? CLIP : i === LINKS_N ? CARD_H : SEG)),
+    anchor: new THREE.Vector3(0, ANCHOR_Y, 0),
+    anchorVel: 0,
+    dropping: false,
+    started: false,
+    yaw: 0, yawVel: 0, yawTarget: 0,
+    time: 0, acc: 0,
+    grab: null as Grab | null,
+    pointer: new THREE.Vector2(),
+    target: new THREE.Vector3(),
+    geo,
+    ctrl: Array.from({ length: LINKS_N }, () => new THREE.Vector3()),
+    line: Array.from({ length: SAMPLES }, () => new THREE.Vector3()),
+  };
+}
+type Sim = ReturnType<typeof createSim>;
+
+// scratch objects, so a frame allocates nothing
+const _d = new THREE.Vector3();
+const _t = new THREE.Vector3();
+const _up = new THREE.Vector3();
+const _fwd = new THREE.Vector3();
+const _x = new THREE.Vector3();
+const _z = new THREE.Vector3();
+const _side = new THREE.Vector3();
+const _n = new THREE.Vector3();
+const _ring = new THREE.Vector3();
+const _m = new THREE.Matrix4();
+const _ray = new THREE.Raycaster();
+const _plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+const Z = new THREE.Vector3(0, 0, 1);
+
+/** Hang everything straight down from the anchor. With slack, the strap starts bunched up. */
+function layRest(sim: Sim, slack = 0) {
+  const { p, q, anchor, rest } = sim;
+  let y = anchor.y;
+  for (let i = 0; i < p.length; i++) {
+    if (i > 0) y -= rest[i - 1] * (i < LINKS_N ? 1 - slack : 1);
+    const wiggle = i > 0 && i < LINKS_N ? Math.sin(i * 1.7) * slack * 0.6 : 0;
+    p[i].set(anchor.x + wiggle, y, 0);
+    q[i].copy(p[i]);
+  }
+}
+
+/** One fixed 1/60 s step: integrate, satisfy the links, pin the grabbed point, turn the card. */
+function step(sim: Sim, camera: THREE.Camera, still: boolean) {
+  const { p, q, inv, rest, anchor, grab } = sim;
+  sim.time += DT;
+
+  if (sim.dropping) {
+    sim.anchorVel += GRAVITY * 1.4 * DT;
+    anchor.y -= sim.anchorVel * DT;
+    anchor.x *= 0.9;
+    if (anchor.y <= ANCHOR_Y) {
+      anchor.set(0, ANCHOR_Y, 0);
+      sim.dropping = false;
+    }
+  }
+
+  const idle = !grab && !still;
+  const g = GRAVITY * DT * DT;
+  const last = p.length - 1;
+  for (let i = 1; i < p.length; i++) {
+    const a = p[i], b = q[i];
+    let vx = (a.x - b.x) * DAMPING, vy = (a.y - b.y) * DAMPING, vz = (a.z - b.z) * DAMPING;
+    // keep a hard throw from tunnelling through the solver
+    const v = Math.hypot(vx, vy, vz);
+    if (v > 0.35) { vx *= 0.35 / v; vy *= 0.35 / v; vz *= 0.35 / v; }
+    b.copy(a);
+    a.x += vx;
+    a.y += vy - g;
+    a.z += vz - a.z * 0.002; // drift back toward the wall
+    if (idle && i === last) {
+      // the faintest breeze
+      a.x += Math.sin(sim.time * 0.9) * 0.00018 + Math.sin(sim.time * 2.3) * 0.00007;
+      a.z += Math.sin(sim.time * 0.6 + 1) * 0.00012;
+    }
+  }
+
+  if (grab) {
+    _ray.setFromCamera(sim.pointer, camera);
+    _plane.constant = -grab.z;
+    if (_ray.ray.intersectPlane(_plane, sim.target)) {
+      // keep the card inside the frame
+      sim.target.x = THREE.MathUtils.clamp(sim.target.x, -1.25, 1.25);
+      sim.target.y = THREE.MathUtils.clamp(sim.target.y, -1.2, 1.6);
+    }
+  }
+
+  for (let k = 0; k < ITERATIONS; k++) {
+    p[0].copy(anchor);
+    for (let i = 0; i < last; i++) {
+      const a = p[i], b = p[i + 1];
+      _d.subVectors(b, a);
+      const dist = _d.length() || 1e-6;
+      const wa = inv[i], wb = inv[i + 1], sum = wa + wb;
+      if (!sum) continue;
+      const diff = (dist - rest[i]) / (dist * sum);
+      a.addScaledVector(_d, diff * wa);
+      b.addScaledVector(_d, -diff * wb);
+    }
+    if (grab) {
+      // pin the point that was grabbed to the pointer and let the rest of the card hang off it
+      const top = p[LINKS_N], bottom = p[LINKS_N + 1];
+      _t.lerpVectors(top, bottom, grab.t);
+      _d.subVectors(sim.target, _t).multiplyScalar(0.5);
+      top.add(_d);
+      bottom.add(_d);
+    }
+  }
+
+  // turning about the vertical axis: a soft spring toward the face we want to show
+  const sway = idle ? Math.sin(sim.time * 0.7) * 0.12 + Math.sin(sim.time * 1.9) * 0.03 : 0;
+  const swing = (p[last].x - q[last].x) * 9; // sideways motion twists the card a little
+  sim.yawVel += ((sim.yawTarget + sway - sim.yaw) * 62 - sim.yawVel * 8.5 + swing * 6) * DT;
+  sim.yaw += sim.yawVel * DT;
+}
+
+/** Place the card from its two points and yaw, then rebuild the strap ribbon up to the clip ring. */
+function pose(sim: Sim, card: THREE.Object3D) {
+  const top = sim.p[LINKS_N], bottom = sim.p[LINKS_N + 1];
+  _up.subVectors(top, bottom).normalize();
+  _fwd.set(Math.sin(sim.yaw), 0, Math.cos(sim.yaw));
+  _x.crossVectors(_up, _fwd).normalize();
+  _z.crossVectors(_x, _up);
+  _m.makeBasis(_x, _up, _z);
+  card.quaternion.setFromRotationMatrix(_m);
+  card.position.lerpVectors(top, bottom, 0.5);
+  card.updateMatrix();
+
+  _ring.set(0, CARD_H / 2 + CLIP - 0.03, 0).applyMatrix4(card.matrix);
+  for (let i = 0; i < LINKS_N - 1; i++) sim.ctrl[i].copy(sim.p[i]);
+  sim.ctrl[LINKS_N - 1].copy(_ring);
+  sampleCurve(sim.ctrl, sim.line);
+
+  const { line, geo } = sim;
+  const pos = geo.attributes.position.array as Float32Array;
+  const nor = geo.attributes.normal.array as Float32Array;
+  const uv = geo.attributes.uv.array as Float32Array;
+  const half = STRAP_W * 0.5;
+  let along = 0;
+  for (let s = 0; s < SAMPLES; s++) {
+    const c = line[s];
+    if (s > 0) along += c.distanceTo(line[s - 1]);
+    _t.subVectors(line[Math.min(SAMPLES - 1, s + 1)], line[Math.max(0, s - 1)]).normalize();
+    // face the camera along most of the strap, then turn to meet the clip square-on
+    _side.crossVectors(_t, Z).normalize();
+    const blend = THREE.MathUtils.smoothstep(s / (SAMPLES - 1), 0.75, 1);
+    if (blend > 0) {
+      // whichever way the card faces, meet it without a half twist
+      _d.copy(_x).negate();
+      if (_d.dot(_side) < 0) _d.negate();
+      _side.lerp(_d, blend).normalize();
+    }
+    _n.crossVectors(_side, _t).normalize();
+    const o = s * 6;
+    pos[o] = c.x + _side.x * half;
+    pos[o + 1] = c.y + _side.y * half;
+    pos[o + 2] = c.z + _side.z * half;
+    pos[o + 3] = c.x - _side.x * half;
+    pos[o + 4] = c.y - _side.y * half;
+    pos[o + 5] = c.z - _side.z * half;
+    nor[o] = nor[o + 3] = _n.x;
+    nor[o + 1] = nor[o + 4] = _n.y;
+    nor[o + 2] = nor[o + 5] = _n.z;
+    const u = s * 4;
+    uv[u] = 0; uv[u + 1] = along / STRAP_TILE;
+    uv[u + 2] = 1; uv[u + 3] = along / STRAP_TILE;
+  }
+  geo.attributes.position.needsUpdate = true;
+  geo.attributes.normal.needsUpdate = true;
+  geo.attributes.uv.needsUpdate = true;
+}
+
+/** True while a released card is still moving or turning (used to stop frames under reduced motion). */
+function moving(sim: Sim) {
+  const b = sim.p[LINKS_N + 1];
+  return Math.abs(sim.yawTarget - sim.yaw) > 1e-4 || b.distanceToSquared(sim.q[LINKS_N + 1]) > 1e-10;
+}
+
+const setCursor = (el: HTMLElement, c: string) => { el.style.cursor = c; };
+
+const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function makeTexture(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void, maxAniso: number) {
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  draw(c.getContext("2d")!);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = maxAniso;
+  return tex;
+}
+
+/** Uniform Catmull-Rom through pts, written into out (length SAMPLES). */
+function sampleCurve(pts: THREE.Vector3[], out: THREE.Vector3[]) {
+  const n = pts.length - 1;
+  for (let s = 0; s < SAMPLES; s++) {
+    const f = (s / (SAMPLES - 1)) * n;
+    const i = Math.min(n - 1, Math.floor(f));
+    const t = f - i, t2 = t * t, t3 = t2 * t;
+    const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(n, i + 2)];
+    const a = -0.5 * t3 + t2 - 0.5 * t;
+    const b = 1.5 * t3 - 2.5 * t2 + 1;
+    const c = -1.5 * t3 + 2 * t2 + 0.5 * t;
+    const d = 0.5 * t3 - 0.5 * t2;
+    out[s].set(
+      a * p0.x + b * p1.x + c * p2.x + d * p3.x,
+      a * p0.y + b * p1.y + c * p2.y + d * p3.y,
+      a * p0.z + b * p1.z + c * p2.z + d * p3.z,
+    );
+  }
+}
+
+/** Draws the card faces and the strap print once the fonts and the photo are in. */
+function useFaces() {
+  const gl = useThree((s) => s.gl);
+  const [faces, setFaces] = useState<Faces | null>(null);
+  useEffect(() => {
+    let dead = false;
+    let made: Faces | null = null;
+    const aniso = Math.min(8, gl.capabilities.getMaxAnisotropy());
+    loadFaceAssets().then((avatar) => {
+      if (dead) return;
+      const fw = FACE_W * FACE_SCALE, fh = FACE_H * FACE_SCALE;
+      const face = (draw: (g: CanvasRenderingContext2D) => void) =>
+        makeTexture(fw, fh, (g) => { g.scale(FACE_SCALE, FACE_SCALE); draw(g); }, aniso);
+      const strap = makeTexture(128, 1024, (g) => drawStrap(g, 128, 1024), aniso);
+      strap.wrapT = THREE.RepeatWrapping;
+      strap.flipY = false;
+      made = { front: face((g) => drawFront(g, avatar)), back: face(drawBack), strap };
+      setFaces(made);
+    });
+    return () => {
+      dead = true;
+      if (made) { made.front.dispose(); made.back.dispose(); made.strap.dispose(); }
+    };
+  }, [gl]);
+  return faces;
+}
+
+function Badge3D({ live, still }: { live: boolean; still: boolean }) {
+  const faces = useFaces();
+  return faces ? <Lanyard faces={faces} live={live} still={still} /> : null;
+}
+
+function Lanyard({ faces, live, still }: { faces: Faces; live: boolean; still: boolean }) {
+  const { camera, gl, invalidate } = useThree();
+  // the canvas is wider than the badge's box and ignores the mouse; events come from the box
+  const events = useThree((st) => st.events);
+  const card = useRef<THREE.Group>(null);
+  const strapMesh = useRef<THREE.Mesh>(null);
+  // everything the simulation touches lives in here, outside React
+  const simRef = useRef<Sim | null>(null);
+  const getSim = () => (simRef.current ??= createSim());
+
+  useEffect(() => {
+    const sim = (simRef.current ??= createSim());
+    strapMesh.current!.geometry = sim.geo;
+    layRest(sim);
+    if (still) {
+      sim.started = true;
+      invalidate();
+    }
+  }, [still, invalidate]);
+
+  useEffect(() => () => simRef.current?.geo.dispose(), []);
+
+  // start the drop the first time the badge is properly in view
+  useEffect(() => {
+    const sim = (simRef.current ??= createSim());
+    if (!live || sim.started) return;
+    sim.started = true;
+    sim.dropping = true;
+    sim.anchorVel = 0;
+    sim.anchor.set(0.3, ANCHOR_Y + DROP_HEIGHT, 0);
+    layRest(sim, 0.45);
+  }, [live]);
+
+  // pointer: grab on the card, follow and release on the window so a fast drag never slips off
+  useEffect(() => {
+    const sim = (simRef.current ??= createSim());
+    const el = (events.connected as HTMLElement | undefined) ?? gl.domElement;
+    const toNdc = (e: PointerEvent) => {
+      const r = gl.domElement.getBoundingClientRect();
+      sim.pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    };
+    const move = (e: PointerEvent) => {
+      const g = sim.grab;
+      if (!g) return;
+      g.moved += Math.abs(e.clientX - g.x) + Math.abs(e.clientY - g.y);
+      g.x = e.clientX;
+      g.y = e.clientY;
+      toNdc(e);
+      invalidate();
+    };
+    const up = (e: PointerEvent) => {
+      const g = sim.grab;
+      if (!g) return;
+      sim.grab = null;
+      setCursor(el, "grab");
+      if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
+      if (g.moved > 6 || performance.now() - g.at > 450) return;
+      // a click, not a drag: open the link under it on the back, otherwise flip
+      sfx.click();
+      const link = g.back && g.link ? LINKS.find((l) => l.key === g.link) : null;
+      if (link) {
+        window.open(link.href, link.key === "email" ? "_self" : "_blank", "noopener");
+        return;
+      }
+      sim.yawTarget += Math.PI;
+      if (still) sim.yaw = sim.yawTarget;
+      invalidate();
+    };
+    el.addEventListener("pointerdown", toNdc);
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+    return () => {
+      el.removeEventListener("pointerdown", toNdc);
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+    };
+  }, [gl, events, invalidate, still]);
+
+  const hitArea = () => (events.connected as HTMLElement | undefined) ?? gl.domElement;
+
+  const onDown = (e: ThreeEvent<PointerEvent>) => {
+    if (e.button !== 0) return;
+    e.stopPropagation();
+    const sim = getSim();
+    const top = sim.p[LINKS_N], bottom = sim.p[LINKS_N + 1];
+    const axis = new THREE.Vector3().subVectors(bottom, top);
+    const t = THREE.MathUtils.clamp(new THREE.Vector3().subVectors(e.point, top).dot(axis) / axis.lengthSq(), 0, 1);
+    const faceHit = e.intersections.find((i) => i.object.name === "badge-front" || i.object.name === "badge-back");
+    const back = faceHit?.object.name === "badge-back";
+    const link = back && faceHit?.uv ? linkAt(faceHit.uv.x, faceHit.uv.y)?.key ?? null : null;
+    sim.grab = { t, z: e.point.z, x: e.clientX, y: e.clientY, moved: 0, at: performance.now(), link, back };
+    hitArea().setPointerCapture(e.pointerId);
+    setCursor(hitArea(), "grabbing");
+    sfx.tick();
+    invalidate();
+  };
+
+  const onHover = (e: ThreeEvent<PointerEvent>) => {
+    if (getSim().grab) return;
+    const faceHit = e.intersections.find((i) => i.object.name === "badge-back");
+    const overLink = faceHit?.uv && linkAt(faceHit.uv.x, faceHit.uv.y);
+    setCursor(hitArea(), overLink ? "pointer" : "grab");
+  };
+
+  const onLeave = () => {
+    if (!getSim().grab) setCursor(hitArea(), "");
+  };
+
+  useFrame((state, delta) => {
+    const sim = getSim();
+    if (!sim.started) return;
+    if (!still || sim.grab) {
+      sim.acc += Math.min(delta, 0.1);
+      let n = 0;
+      while (sim.acc >= DT && n < 5) { step(sim, state.camera, still); sim.acc -= DT; n++; }
+      if (n === 5) sim.acc = 0;
+    } else if (moving(sim)) {
+      // reduced motion: let a released card settle, then stop asking for frames
+      step(sim, state.camera, still);
+      state.invalidate();
+    }
+    pose(sim, card.current!);
+    card.current!.visible = true;
+    strapMesh.current!.visible = true;
+  });
+
+  // Glass on a dark page: the slab adds only what it reflects (clearcoat, a little iridescence),
+  // so its edges catch the light and everything else stays see-through.
+  const glass = useMemo(() => new THREE.MeshPhysicalMaterial({
+    color: "#0b0b10",
+    metalness: 0,
+    roughness: 0.08,
+    clearcoat: 1,
+    clearcoatRoughness: 0.04,
+    iridescence: 0.6,
+    iridescenceIOR: 1.3,
+    iridescenceThicknessMinimum: 160,
+    iridescenceThicknessMaximum: 480,
+    specularIntensity: 1,
+    envMapIntensity: 1.6,
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  }), []);
+  const metal = useMemo(() => new THREE.MeshStandardMaterial({ color: "#c9c6cf", metalness: 1, roughness: 0.22, envMapIntensity: 1.3 }), []);
+  useEffect(() => () => { glass.dispose(); metal.dispose(); }, [glass, metal]);
+
+  return (
+    <>
+      <mesh ref={strapMesh} frustumCulled={false} visible={false}>
+        <meshStandardMaterial map={faces.strap} roughness={0.75} side={THREE.DoubleSide} />
+      </mesh>
+
+      <group ref={card} visible={false} onPointerDown={onDown} onPointerMove={onHover} onPointerOut={onLeave}>
+        <RoundedBox args={[CARD_W, CARD_H, CARD_D]} radius={0.07} smoothness={4} material={glass} />
+        <mesh name="badge-front" position={[0, 0, CARD_D / 2 + 0.002]}>
+          <planeGeometry args={[FACE_PLANE_W, FACE_PLANE_H]} />
+          <meshBasicMaterial map={faces.front} transparent toneMapped={false} />
+        </mesh>
+        <mesh name="badge-back" position={[0, 0, -CARD_D / 2 - 0.002]} rotation={[0, Math.PI, 0]}>
+          <planeGeometry args={[FACE_PLANE_W, FACE_PLANE_H]} />
+          <meshBasicMaterial map={faces.back} transparent toneMapped={false} />
+        </mesh>
+        {/* the laminate over each face, so glare slides across the print as it turns */}
+        <mesh position={[0, 0, CARD_D / 2 + 0.006]} material={glass} raycast={() => null}>
+          <planeGeometry args={[CARD_W - 0.04, CARD_H - 0.04]} />
+        </mesh>
+        <mesh position={[0, 0, -CARD_D / 2 - 0.006]} rotation={[0, Math.PI, 0]} material={glass} raycast={() => null}>
+          <planeGeometry args={[CARD_W - 0.04, CARD_H - 0.04]} />
+        </mesh>
+
+        {/* clip: a clamp biting the slot, a short neck, and the ring the strap loops through */}
+        <group position={[0, CARD_H / 2, 0]}>
+          <RoundedBox args={[0.2, 0.16, 0.075]} radius={0.025} smoothness={3} position={[0, -0.03, 0]} material={metal} />
+          <mesh position={[0, 0.09, 0]} material={metal}>
+            <boxGeometry args={[0.07, 0.1, 0.03]} />
+          </mesh>
+          <mesh position={[0, CLIP - 0.03, 0]} rotation={[0, Math.PI / 2, 0]} material={metal}>
+            <torusGeometry args={[0.06, 0.016, 10, 28]} />
+          </mesh>
+        </group>
+      </group>
+    </>
+  );
+}
+
+function Lights() {
+  return (
+    <>
+      <ambientLight intensity={0.55} />
+      <directionalLight position={[2, 4, 6]} intensity={1.4} />
+      <Environment resolution={256} frames={1}>
+        <group rotation={[-Math.PI / 3, 0, 1]}>
+          <Lightformer form="circle" intensity={4} rotation-x={Math.PI / 2} position={[0, 5, -9]} scale={2} />
+          <Lightformer form="circle" intensity={2} rotation-y={Math.PI / 2} position={[-5, 1, -1]} scale={2} />
+          <Lightformer form="circle" intensity={2} rotation-y={Math.PI / 2} position={[-5, -1, -1]} scale={2} />
+          <Lightformer form="circle" intensity={2} rotation-y={-Math.PI / 2} position={[10, 1, 0]} scale={8} />
+        </group>
+        <Lightformer form="rect" intensity={3} color="#ff3d9a" position={[-6, 2, 4]} rotation-y={Math.PI / 3} scale={[2, 8, 1]} />
+        <Lightformer form="rect" intensity={3} color="#4de1ff" position={[6, -1, 4]} rotation-y={-Math.PI / 3} scale={[2, 8, 1]} />
+        <Lightformer form="rect" intensity={5} position={[-4, 6, 6]} rotation={[0.6, -0.4, 0]} scale={[6, 0.3, 1]} />
+      </Environment>
+    </>
+  );
+}
+
+/** The desktop badge: a glass card on a printed lanyard, in its own small WebGL canvas. */
+export default function BadgeScene() {
+  const wrap = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+  const [live, setLive] = useState(false);
+  const [still] = useState(reducedMotion);
+
+  useEffect(() => {
+    const el = wrap.current!;
+    const io = new IntersectionObserver(([e]) => {
+      setVisible(e.isIntersecting);
+      if (e.intersectionRatio > 0.3) setLive(true);
+    }, { threshold: [0, 0.3] });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  const frameloop = still ? "demand" : visible ? "always" : "never";
+
+  return (
+    <div ref={wrap} className="badge-scene">
+      <Canvas
+        className="badge-gl"
+        eventSource={wrap as React.RefObject<HTMLElement>}
+        eventPrefix="client"
+        dpr={[1, 1.75]}
+        frameloop={frameloop}
+        camera={{ position: [0, 0, 12], fov: 20, near: 1, far: 40 }}
+        gl={{ alpha: true, antialias: true, powerPreference: "high-performance" }}
+      >
+        <Lights />
+        <Badge3D live={live && visible} still={still} />
+      </Canvas>
+    </div>
+  );
+}

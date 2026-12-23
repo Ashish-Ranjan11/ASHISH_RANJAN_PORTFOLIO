@@ -1,4 +1,5 @@
 "use client";
+import { PROJECTS } from "@/data/projects";
 import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -68,12 +69,13 @@ export function WorkIntro() {
     return () => ctx.revert();
   }, []);
   return (
-    <section className="work-intro" ref={root}>
+    // go-to links land here: the title has formed, the dive hasn't started
+    <section className="work-intro" ref={root} data-land="0.42">
       <div className="wi-stage">
-        <div className="mono wi-k">SELECTED WORK · 2024 — PRESENT · (09)</div>
+        <div className="mono wi-k">SELECTED WORK · 2024 — PRESENT · ({String(PROJECTS.length).padStart(2, "0")})</div>
         <h2 className="display wi-title"><span className="wi-a">SELECTED</span><br /><span className="wi-b"><span className="serif">the</span> W<span className="wi-o">O</span>RK</span></h2>
         <p className="serif wi-sub">Open any screen for the full case file: the problem, the pipelines and the results.</p>
-        <div className="wi-marquee cond">F.O.R.G.E. ✦ ANEYE ✦ NETRAAI ✦ ASHACONNECT ✦ ATLAS ✦ PULSE ✦ WEMATCH ✦ DIGI-DARSHAN ✦ HACKPATH AI ✦ F.O.R.G.E. ✦ ANEYE ✦ NETRAAI ✦</div>
+        <div className="wi-marquee cond">{[...PROJECTS, ...PROJECTS.slice(0, 3)].map((p) => p.title.toUpperCase()).join(" ✦ ")} ✦</div>
       </div>
     </section>
   );

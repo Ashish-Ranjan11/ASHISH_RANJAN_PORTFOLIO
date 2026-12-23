@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
-import { PROJECTS } from "@/data/projects";
 
 /**
  * Entrance: no clicks, no waiting around.
@@ -25,13 +24,16 @@ export default function Loader({ onEnter }: { onEnter: () => void }) {
   useEffect(() => { enter.current = onEnter; }, [onEnter]);
 
   useEffect(() => {
-    let loaded = 0, fontsOk = false;
-    PROJECTS.forEach((p) => { const im = new Image(); im.onload = im.onerror = () => { loaded++; }; im.src = p.image; });
+    // The opening screen is all type, so the fonts are the only thing worth waiting for.
+    // Project screenshots load lazily as their cards come up.
+    let fontsOk = false;
     document.fonts.ready.then(() => { fontsOk = true; });
     const t0 = performance.now();
     const id = setInterval(() => {
-      const real = (loaded / PROJECTS.length) * 0.75 + (fontsOk ? 0.25 : 0);
-      const time = Math.min(1, (performance.now() - t0) / 2200);
+      const elapsed = performance.now() - t0;
+      // don't hold the page hostage to a slow font file
+      const real = fontsOk || elapsed > 4500 ? 1 : 0.6;
+      const time = Math.min(1, elapsed / 2200);
       const v = Math.floor(100 * Math.min(real, time));
       setPct(v);
       setI(Math.min(WORDS.length - 1, Math.floor(time * WORDS.length)));

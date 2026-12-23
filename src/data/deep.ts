@@ -478,4 +478,51 @@ export const DEEP: Record<string, Deep> = {
       { t: "Then a plan", b: "The dossier turns the chosen statement into an MVP scope, hidden requirements, an architecture and risks." },
     ],
   },
+
+  flint: {
+    end: "a cause, or an honest \"inconclusive\"",
+    in: "one flaky test",
+    alt: { src: "/work/flint-benchmarks.jpg", note: "Controlled pytest benchmarks · 5 of 5 diagnosed" },
+    gallery: [{ src: "/work/flint-benchmarks.jpg", note: "Controlled pytest benchmarks · 25 of 80 units used" }],
+    pipelines: [
+      {
+        name: "Investigation", kind: "one diagnosis, step by step",
+        stages: [
+          { label: "Failing test", sub: "target + context" },
+          { label: "Hypotheses", sub: "six, uniform priors" },
+          { label: "Affordable actions", sub: "within budget" },
+          { label: "EIG / cost", sub: "pick the best" },
+          { label: "Run", sub: "fresh pytest process" },
+          { label: "Update", sub: "Bayes on PASS / FAIL" },
+          { label: "Stop or abstain", sub: "0.90 over two contexts" },
+        ],
+      },
+      {
+        name: "Replay", kind: "order dependence",
+        stages: [
+          { label: "Two tests", sub: "A and B" },
+          { label: "Alone", sub: "each in isolation" },
+          { label: "Both orders", sub: "A→B and B→A" },
+          { label: "Compare", sub: "outcome per order" },
+          { label: "Candidate", sub: "order-dependent pair" },
+        ],
+      },
+      {
+        name: "Evaluation", kind: "matched policies",
+        stages: [
+          { label: "7 mechanisms", sub: "5 known + 2 out-of-model" },
+          { label: "Budgets", sub: "4 · 8 · 12 · 16" },
+          { label: "Noise", sub: "clean · noisy · severe" },
+          { label: "Policies", sub: "random · fixed · adaptive" },
+          { label: "25,200 runs", sub: "100 seeds" },
+        ],
+      },
+    ],
+    walk: [
+      { t: "A test fails only sometimes", b: "Six explanations start equally likely: stable, order, environment, an interaction, persistent, or something unmodelled." },
+      { t: "Pick the most useful experiment", b: "Every affordable run is scored by how much it should reduce uncertainty per unit of test time." },
+      { t: "Run it in a clean process", b: "The target runs alone or after another test, with the environment strict or relaxed, and the outcome updates the beliefs." },
+      { t: "Stop with evidence", b: "After four experiments and 6 of 16 units, the interaction hypothesis passes 0.90 and the JSON report keeps every step." },
+    ],
+  },
 };

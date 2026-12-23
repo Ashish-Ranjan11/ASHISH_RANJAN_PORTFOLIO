@@ -1,5 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import "../styles/hero.css";
+import "../styles/spiral.css";
+import "../styles/wallet.css";
+import "../styles/ring.css";
+import "../styles/perf.css";
+import "../styles/badge.css";
+import "../styles/footer.css";
 
 export const metadata: Metadata = {
   title: "Ashish Ranjan",

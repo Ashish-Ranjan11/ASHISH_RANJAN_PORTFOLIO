@@ -1,0 +1,49 @@
+/* Loaded after globals.css. The phone stack marquee, and cheaper effects on phones. */
+
+/* ---------- stack marquee (phones only, rendered instead of the WebGL cylinder) ---------- */
+.stack-marquee { position: absolute; left: 0; right: 0; top: 46%; display: flex; flex-direction: column; gap: 12px; }
+.stack-marquee ~ .stack-hint { display: none; }
+.stack-row { overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+/* chips carry their own right margin (no flex gap) so the -50% loop lands exactly on the copy */
+.stack-track { display: flex; width: max-content; animation: stack-drift 40s linear infinite; }
+.stack-row.rev .stack-track { animation-duration: 46s; animation-direction: reverse; }
+.stack-marquee.is-off .stack-track { animation-play-state: paused; }
+@keyframes stack-drift { to { transform: translate3d(-50%, 0, 0); } }
+.stack-chip {
+  display: inline-flex; align-items: center; gap: 10px; margin-right: 10px; padding: 13px 18px 13px 14px; border-radius: 16px;
+  background: linear-gradient(180deg, rgba(30,28,36,.94), rgba(12,11,16,.94)); color: #f2efe8;
+  border: 1px solid rgba(241,236,225,.14); box-shadow: inset 0 1px 0 rgba(255,255,255,.1);
+  font: 700 13px "JetBrains Mono", ui-monospace, monospace; white-space: nowrap;
+}
+.stack-chip svg { width: 20px; height: 20px; flex: none; }
+@media (prefers-reduced-motion: reduce) {
+  .stack-track { animation: none; }
+  .stack-row { overflow-x: auto; scrollbar-width: none; }
+  .stack-row::-webkit-scrollbar { display: none; }
+}
+
+/* ---------- phones: swap expensive effects for flat ones ---------- */
+@media (max-width: 760px), (pointer: coarse) {
+  /* backdrop blurs on fixed bars and panels that sit over moving content */
+  .glass { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(26,25,32,.82); }
+  .btn { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(20,19,26,.7); }
+  .hud-tr, .theme-switch, .qc { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(14,13,19,.86); }
+  .by-dock { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(40,38,46,.78); }
+  .ld-stat, .ld-lines { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(11,11,15,.82); }
+  .lb-panel { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(20,19,26,.92); box-shadow: 0 20px 50px rgba(0,0,0,.45); }
+
+  /* the let's-build colour field: soft gradients instead of 60px blurs blended in screen mode */
+  .lb-blob { filter: none; mix-blend-mode: normal; opacity: .85; }
+  .lb-blob.b1 { background: radial-gradient(closest-side, var(--lime), transparent); }
+  .lb-blob.b2 { background: radial-gradient(closest-side, #2f3cff, transparent); }
+  .lb-blob.b3 { background: radial-gradient(closest-side, #ff3d9a, transparent); }
+
+  /* grain overlay: same texture, a quarter of the layer */
+  main::after { inset: 0; }
+
+  /* large soft shadows on things that move every frame */
+  .by-card { box-shadow: 0 12px 28px rgba(0,0,20,.3); }
+  .bp-poster { box-shadow: 0 14px 34px rgba(0,0,0,.45); }
+  .ab-window { box-shadow: 0 16px 40px rgba(12,11,16,.3); }
+  .cf-shot, .cf-walkcard { box-shadow: 0 14px 36px rgba(0,0,0,.4); }
+}

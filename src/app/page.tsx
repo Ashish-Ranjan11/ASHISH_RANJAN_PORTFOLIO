@@ -10,18 +10,17 @@ import { Statement, WorkIntro } from "@/components/Sections";
 import Finale from "@/components/Finale";
 import About from "@/components/About";
 import Beyond from "@/components/Beyond";
-import CaseFile, { Links } from "@/components/CaseFile";
-import QuickContact from "@/components/QuickContact";
+import CaseFile from "@/components/CaseFile";
+import Spiral from "@/components/Spiral";
 import { setIntensity, sfx } from "@/lib/audio";
 import { PROJECTS, type Project } from "@/data/projects";
 
 gsap.registerPlugin(ScrollTrigger);
 
-const HeroScene = dynamic(() => import("@/components/HeroScene"), { ssr: false });
-const Runway = dynamic(() => import("@/components/Runway"), { ssr: false });
+const Hero = dynamic(() => import("@/components/Hero"), { ssr: false });
 const StackCarousel = dynamic(() => import("@/components/StackCarousel"), { ssr: false });
 
-/** Is the element within (or near) the viewport? Used to pause WebGL scenes off-screen. */
+/** Is the element within (or near) the viewport? Used to pause animated scenes off-screen. */
 function useNear(sel: string) {
   const [near, setNear] = useState(false);
   useEffect(() => {
@@ -34,18 +33,28 @@ function useNear(sel: string) {
   return near;
 }
 
+type Scene = { label: string; color?: string };
+
+/** The project named by a #case-<id> hash, if there is one. */
+const caseInUrl = () => (location.hash.startsWith("#case-") ? PROJECTS.find((x) => x.id === location.hash.slice(6)) ?? null : null);
+
+/** Page progress changes on every scroll frame, so only the HUD should re-render for it. */
+function PageHUD({ scene }: { scene: Scene }) {
+  const [prog, setProg] = useState(0);
+  useEffect(() => {
+    const st = ScrollTrigger.create({ start: 0, end: "max", onUpdate: (s) => setProg(s.progress) });
+    return () => st.kill();
+  }, []);
+  return <HUD scene={scene} progress={prog} />;
+}
+
 export default function Home() {
   const [entered, setEntered] = useState(false);
   const [open, setOpen] = useState<Project | null>(null);
   const [closing, setClosing] = useState(false);
-  const [scene, setScene] = useState<{ label: string; color?: string }>({ label: "INTRO" });
-  const [prog, setProg] = useState(0);
+  const [scene, setScene] = useState<Scene>({ label: "INTRO" });
   const lenis = useRef<Lenis | null>(null);
-  const workP = useRef(0), heroP = useRef(0);
-  const [chapter, setChapter] = useState(-1);
   const heroNear = useNear(".sec-hero");
-  const inWork = useRef(false);
-  const workNear = useNear(".sec-work");
   const stackNear = useNear(".sec-stack");
 
   useEffect(() => {
@@ -62,24 +71,59 @@ export default function Home() {
     window.scrollTo(0, 0);
     const goTop = () => (l ? l.scrollTo(0, { duration: 3.2, easing: (t: number) => 1 - Math.pow(1 - t, 4) }) : window.scrollTo({ top: 0, behavior: "smooth" }));
     window.addEventListener("go-top", goTop);
+    // Where a go-to lands: the section's top, or part of the way into a long scrubbed
+    // section that says so with data-land (the work intro, where the title has formed by then).
+    const landing = (el: HTMLElement) =>
+      el.getBoundingClientRect().top + window.scrollY + Number(el.dataset.land ?? 0) * Math.max(0, el.offsetHeight - window.innerHeight);
+    // Native smooth scrolling picks its end point once, up front. On phones the page can still
+    // shift under it, so wait for it to stop and correct the last few hundred pixels if needed.
+    let watch = 0;
+    const glide = (el: HTMLElement) => {
+      cancelAnimationFrame(watch);
+      let lastY = -1, still = 0, tries = 0;
+      const check = () => {
+        const y = window.scrollY;
+        still = Math.abs(y - lastY) < 1 ? still + 1 : 0;
+        lastY = y;
+        if (still < 10) { watch = requestAnimationFrame(check); return; }
+        const t = landing(el);
+        if (Math.abs(t - y) > 4 && ++tries < 3) {
+          still = 0;
+          window.scrollTo({ top: t, behavior: "smooth" });
+          watch = requestAnimationFrame(check);
+        }
+      };
+      window.scrollTo({ top: landing(el), behavior: "smooth" });
+      watch = requestAnimationFrame(check);
+    };
+    const stopGlide = () => cancelAnimationFrame(watch);
+    window.addEventListener("touchstart", stopGlide, { passive: true });
     const goTo = (e: Event) => {
       const el = document.querySelector<HTMLElement>((e as CustomEvent<string>).detail);
       if (!el) return;
-      if (l) l.scrollTo(el, { duration: 2.4 }); else window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY, behavior: "smooth" });
+      if (l) l.scrollTo(landing(el), { duration: 2.4 }); else glide(el);
     };
     window.addEventListener("go-to", goTo);
+    // a plain scroll position, for jumps inside a section (the project spiral)
+    const goToY = (e: Event) => {
+      const y = (e as CustomEvent<number>).detail;
+      if (l) l.scrollTo(y, { duration: 1.2 }); else window.scrollTo({ top: y, behavior: "smooth" });
+    };
+    window.addEventListener("go-to-y", goToY);
 
-    const hero = ScrollTrigger.create({ trigger: ".sec-hero", start: "top top", end: "bottom bottom", onUpdate: (s) => { heroP.current = s.progress; } });
     // the hello ticker and the contact panel belong to the opening screen only
     const heroEl = document.querySelector<HTMLElement>(".sec-hero")!;
     const onScroll = () => document.documentElement.classList.toggle("past-hero", window.scrollY > heroEl.offsetHeight - window.innerHeight * 0.6);
     window.addEventListener("scroll", onScroll, { passive: true });
     onScroll();
-    const work = ScrollTrigger.create({ trigger: ".sec-work", start: "top top", end: "bottom bottom", onUpdate: (s) => { workP.current = s.progress; }, onToggle: (s) => { inWork.current = s.isActive; if (!s.isActive) setChapter(-1); } });
-    const zones: [string, number, string][] = [[".sec-hero", 0.1, "INTRO"], [".statement", 0.3, "INTRODUCTION"], [".about", 0.55, "EXPERIENCE"], [".beyond", 0.45, "BEYOND THE CODE"], [".work-intro", 0.7, "SELECTED WORK"], [".sec-stack", 0.6, "STACK"], [".lb", 0.3, "CONTACT"], [".ft", 0.2, "FIN"]];
+    const zones: [string, number, string][] = [[".sec-hero", 0.1, "INTRO"], [".statement", 0.3, "INTRODUCTION"], [".about", 0.55, "EXPERIENCE"], [".beyond", 0.45, "BEYOND THE CODE"], [".work-intro", 0.7, "SELECTED WORK"], [".sec-work", 0.7, "SELECTED WORK"], [".sec-stack", 0.6, "STACK"], [".lb", 0.3, "CONTACT"], [".ft", 0.2, "FIN"]];
     const zs = zones.map(([sel, v, label]) => ScrollTrigger.create({ trigger: sel, start: "top 50%", end: "bottom 50%", onToggle: (s) => { if (s.isActive) { setIntensity(v); setScene({ label }); sfx.whoosh(); } } }));
-    const page = ScrollTrigger.create({ start: 0, end: "max", onUpdate: (s) => setProg(s.progress) });
-    return () => { window.removeEventListener("scroll", onScroll); [hero, work, page, ...zs].forEach((s) => s.kill()); gsap.ticker.remove(tick); window.removeEventListener("go-top", goTop); window.removeEventListener("go-to", goTo); l?.destroy(); };
+    return () => {
+      window.removeEventListener("scroll", onScroll); zs.forEach((s) => s.kill()); gsap.ticker.remove(tick);
+      window.removeEventListener("go-top", goTop); window.removeEventListener("go-to", goTo); window.removeEventListener("go-to-y", goToY);
+      window.removeEventListener("touchstart", stopGlide); cancelAnimationFrame(watch);
+      l?.destroy();
+    };
   }, []);
 
   useEffect(() => {
@@ -89,39 +133,48 @@ export default function Home() {
     if (run) lenis.current.start(); else lenis.current.stop();
   }, [entered, open, closing]);
 
-  const onChapter = useCallback((i: number) => {
-    if (!inWork.current) return;
-    const p = PROJECTS[i];
-    setChapter(i);
-    setScene({ label: `WORK · ${String(i + 1).padStart(2, "0")} ${p.title}`, color: p.color });
-    setIntensity(0.65 + (i % 3) * 0.12);
-    sfx.whoosh();
+  // Case files live at #case-<id>. Every way of opening one leaves exactly one history entry
+  // with that hash, so Back closes it, and closing removes the entry again.
+  const show = useCallback((p: Project) => {
+    const url = `#case-${p.id}`;
+    if (location.hash !== url) {
+      if (caseInUrl()) history.replaceState(null, "", url); // next case: swap, don't stack up entries
+      else history.pushState(null, "", url);
+    }
+    setOpen(p);
   }, []);
-  const close = useCallback(() => { setOpen(null); setClosing(false); }, []);
+  const close = useCallback(() => {
+    if (caseInUrl()) history.back();
+    setOpen(null);
+    setClosing(false);
+  }, []);
   const onClosing = useCallback(() => setClosing(true), []);
   useEffect(() => {
-    const fromHash = () => { const id = location.hash.replace("#case-", ""); const p = PROJECTS.find((x) => x.id === id); if (p) setOpen(p); };
+    // links elsewhere on the page (the footer list) just set the hash; Back and Forward land here too
+    const fromHash = () => { const p = caseInUrl(); if (p) setOpen(p); };
     window.addEventListener("hashchange", fromHash);
     return () => window.removeEventListener("hashchange", fromHash);
   }, []);
+  const enter = useCallback(() => {
+    setEntered(true);
+    // a shared link straight to a case file: open it as the loader lifts, with a clean entry
+    // underneath so Back closes it instead of leaving the site
+    const p = caseInUrl();
+    if (!p) return;
+    history.replaceState(null, "", location.pathname + location.search);
+    show(p);
+  }, [show]);
 
   return (
     <main className={entered ? "on" : ""}>
       <Cursor />
-      <Loader onEnter={() => setEntered(true)} />
-      {entered && <HUD scene={scene} progress={prog} />}
+      <Loader onEnter={enter} />
+      {entered && <PageHUD scene={scene} />}
       {entered && <ThemeSwitch />}
-      {entered && <QuickContact />}
 
       <section className="sec-hero">
         <div className="sticky hero-stage">
-          <HeroScene active={entered && heroNear} scroll={heroP} />
-          <div className="hero-ui mono">
-            <span className="h-tl">SELECTED WORK 2024 — PRESENT</span>
-            <span className="h-bl">CSE UNDERGRAD · SMIT &apos;28<br /><b>EX-AI R&amp;D INTERN · C-DAC INDIA (MeitY)</b></span>
-            <span className="h-br serif">Code, debates <br />&amp; design.</span>
-            <span className="h-hint">MOVE THROUGH THE NAME · SCROLL ↓</span>
-          </div>
+          <Hero active={entered && heroNear} />
         </div>
       </section>
 
@@ -129,24 +182,7 @@ export default function Home() {
       <About />
       <WorkIntro />
 
-      <section className="sec-work">
-        <div className="sticky">
-          <Runway progress={workP} onOpen={setOpen} onChapter={onChapter} active={workNear && (!open || closing)} />
-          {chapter >= 0 && (
-            <div className="dock glass" key={chapter} style={{ ["--accent" as string]: PROJECTS[chapter].color }}>
-              <div className="dock-meta">
-                <span className="mono dim">{String(chapter + 1).padStart(2, "0")} / {String(PROJECTS.length).padStart(2, "0")} · {PROJECTS[chapter].kicker}</span>
-                <b className="display">{PROJECTS[chapter].title}</b>
-              </div>
-              <div className="dock-btns">
-                <button className="btn mono primary" onClick={() => { sfx.open(); setOpen(PROJECTS[chapter]); }} onMouseEnter={() => sfx.hover()} data-cursor="open">CASE FILE</button>
-                <Links p={PROJECTS[chapter]} />
-              </div>
-            </div>
-          )}
-          <div className="work-hint mono">SCROLL TO GLIDE · CLICK A SCREEN FOR THE CASE FILE</div>
-        </div>
-      </section>
+      <Spiral onOpen={show} />
 
       <section className="sec-stack">
         <div className="sticky">
@@ -161,7 +197,7 @@ export default function Home() {
 
       <Beyond />
       <Finale />
-      <CaseFile key={open?.id ?? "none"} p={open} onClose={close} onClosing={onClosing} onNav={setOpen} />
+      <CaseFile key={open?.id ?? "none"} p={open} onClose={close} onClosing={onClosing} onNav={show} />
     </main>
   );
 }

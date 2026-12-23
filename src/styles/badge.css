@@ -1,0 +1,133 @@
+/* Footer ID badge: the WebGL lanyard on desktop, a DOM card on phones. */
+
+.badge { position: relative; width: 440px; height: 660px; max-width: 100%; background: transparent; }
+.badge-desk, .badge-scene { position: absolute; inset: 0; }
+.badge-scene canvas { touch-action: pan-y; }
+.badge-hint {
+  position: absolute; left: 0; right: 0; bottom: 6px; margin: 0; text-align: center; pointer-events: none;
+  font: 500 10px/1 "JetBrains Mono", monospace; letter-spacing: .16em; text-transform: uppercase; color: rgba(241,236,225,.34);
+}
+
+/* visually hidden, but shows up when a keyboard lands on it */
+.badge-sr {
+  position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap; border: 0; list-style: none;
+}
+.badge-sr:focus, .badge-sr:focus-within {
+  width: auto; height: auto; clip-path: none; left: 12px; bottom: 12px; z-index: 3; padding: 8px 12px;
+  display: flex; gap: 12px; border-radius: 10px; background: rgba(12,11,16,.9); border: 1px solid rgba(241,236,225,.2);
+  color: #f1ece1; font: 500 12px "JetBrains Mono", monospace;
+}
+.badge-sr a { color: inherit; }
+
+/* ---------- phone / touch ---------- */
+@media (max-width: 760px), (pointer: coarse) {
+  .badge { width: 100%; height: 540px; }
+}
+.badge-lite { position: absolute; inset: 0; overflow: hidden; }
+.badge-strap { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+/* a lime stroke under a slightly narrower dark one leaves the woven edges */
+.badge-strap-edge { fill: none; stroke: rgba(212,255,58,.8); stroke-width: 18; }
+.badge-strap-band { fill: none; stroke: #131217; stroke-width: 15; }
+.badge-strap-print {
+  font: 800 6.2px "Archivo", sans-serif; font-stretch: 125%; letter-spacing: .14em; fill: rgba(241,236,225,.82);
+}
+
+.badge-card {
+  position: absolute; left: 0; top: 0; width: 216px; height: 346px; transform-origin: 50% 0;
+  will-change: transform; perspective: 1000px; touch-action: none; user-select: none; -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent; cursor: grab; visibility: hidden;
+}
+.badge-lite.is-in .badge-card { visibility: visible; }
+.badge-card.is-held { cursor: grabbing; }
+
+/* the metal clamp at the top edge */
+.badge-clip {
+  position: absolute; left: calc(50% - 15px); top: -9px; width: 30px; height: 20px; z-index: 2; border-radius: 5px;
+  background: linear-gradient(180deg, #f4f2f7 0%, #a7a4ae 45%, #e7e5ec 60%, #7d7a84 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.8), 0 3px 6px rgba(0,0,0,.45);
+}
+.badge-clip::before {
+  content: ""; position: absolute; left: calc(50% - 4px); top: -6px; width: 8px; height: 8px; border-radius: 50%;
+  border: 2px solid #cfccd6; box-sizing: border-box;
+}
+
+.badge-flip {
+  position: absolute; inset: 0; transform-style: preserve-3d;
+  transition: transform .8s cubic-bezier(.2,.9,.25,1.12);
+}
+.badge-flip.is-flipped { transform: rotateY(180deg); }
+
+.badge-face {
+  position: absolute; inset: 0; overflow: hidden; border-radius: 14px; padding: 30px 15px 14px;
+  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  color: #f1ece1; font-family: "Archivo", sans-serif;
+  background:
+    radial-gradient(120% 70% at 100% 0%, rgba(255,61,154,.24), transparent 55%),
+    radial-gradient(120% 70% at 0% 100%, rgba(47,60,255,.3), transparent 60%),
+    linear-gradient(160deg, rgba(36,34,46,.78), rgba(10,9,14,.9));
+  border: 1px solid rgba(255,255,255,.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.28),
+    inset 0 0 0 1px rgba(255,255,255,.04),
+    inset 0 -18px 30px rgba(0,0,0,.35),
+    0 24px 50px rgba(0,0,0,.5);
+}
+.badge-back { transform: rotateY(180deg); }
+
+/* a band of light that slides with the swing */
+.badge-sheen {
+  position: absolute; top: -20%; bottom: -20%; left: -60%; width: 220%; pointer-events: none; will-change: transform;
+  background: linear-gradient(105deg, transparent 38%, rgba(255,255,255,.09) 46%, rgba(255,255,255,.02) 52%, transparent 60%);
+}
+
+.badge-slot {
+  position: absolute; left: calc(50% - 18px); top: 11px; width: 36px; height: 7px; border-radius: 4px;
+  background: rgba(0,0,0,.55); border: 1px solid rgba(255,255,255,.2);
+}
+.badge-mono {
+  margin: 0; font: 500 6.4px/1.5 "JetBrains Mono", monospace; letter-spacing: .14em; text-transform: uppercase;
+  color: rgba(241,236,225,.55);
+}
+.badge-row { display: flex; justify-content: space-between; }
+
+.badge-id { display: flex; gap: 12px; margin-top: 10px; }
+.badge-photo {
+  width: 80px; height: 80px; border-radius: 10px; object-fit: cover; flex: none;
+  box-shadow: 0 0 0 1px rgba(255,255,255,.22);
+}
+.badge-facts { margin: 0; display: grid; gap: 7px; align-content: start; padding-top: 3px; }
+.badge-facts dt { font: 500 5.6px/1 "JetBrains Mono", monospace; letter-spacing: .14em; text-transform: uppercase; color: rgba(241,236,225,.4); }
+.badge-facts dd { margin: 4px 0 0; font-weight: 600; font-size: 9px; display: flex; align-items: center; gap: 5px; }
+.badge-dot { width: 4.5px; height: 4.5px; border-radius: 50%; background: #d4ff3a; }
+
+.badge-name {
+  margin: 18px 0 9px -1px; font-weight: 800; font-stretch: 125%; font-size: 35px; line-height: .93; letter-spacing: -.03em;
+}
+.badge-role { color: rgba(241,236,225,.78); margin-bottom: 3px; }
+.badge-cta {
+  position: absolute; left: 15px; right: 15px; bottom: 32px; margin: 0; padding-top: 14px;
+  border-top: 1px solid rgba(241,236,225,.16);
+  font: italic 400 19px/1 "Instrument Serif", Georgia, serif; color: #d4ff3a;
+}
+
+.badge-links { list-style: none; margin: 10px 0 0; padding: 0; }
+.badge-links a {
+  display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 2px 8px; padding: 9px 0 8px;
+  border-bottom: 1px solid rgba(241,236,225,.14); color: inherit; text-decoration: none;
+}
+.badge-links .badge-mono { grid-column: 1 / -1; font-size: 5.6px; color: rgba(241,236,225,.42); }
+.badge-links b { font-weight: 600; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.badge-links i { font-style: normal; color: #d4ff3a; font-size: 11px; }
+.badge-links a:active b { color: #d4ff3a; }
+.badge-links a:focus-visible { outline: 2px solid #d4ff3a; outline-offset: 2px; border-radius: 4px; }
+.badge-coords { margin: 24px 0 4px; font: 500 9px/1 "JetBrains Mono", monospace; letter-spacing: .04em; }
+
+@media (prefers-reduced-motion: reduce) {
+  .badge-flip { transition-duration: .01s; }
+}
+
+/* the canvas runs wider than the badge so a swing or a drag never hits a hard edge;
+   it ignores the mouse, the badge box underneath feeds it events */
+.badge-scene .badge-gl { position: absolute !important; inset: 0 -190px !important; width: auto !important; height: auto !important; pointer-events: none; }
+.badge-scene .badge-gl canvas { pointer-events: none; }

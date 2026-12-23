@@ -194,9 +194,29 @@ export default function CaseFile({ p, onClose, onNav, onClosing }: { p: Project 
       ScrollTrigger.refresh();
     }, el);
 
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") shutRef.current(); };
+    // keyboard: Escape closes, Tab stays inside the file
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { shutRef.current(); return; }
+      if (e.key !== "Tab") return;
+      const stops = el.querySelectorAll<HTMLElement>("a[href], button:not([disabled])");
+      const first = stops[0], last = stops[stops.length - 1];
+      if (e.shiftKey && (document.activeElement === first || document.activeElement === el)) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    };
     window.addEventListener("keydown", onKey);
-    return () => { window.removeEventListener("keydown", onKey); ctx.revert(); gsap.ticker.remove(raf); lenis?.destroy(); };
+    // Back button (or anything else) took the hash away: close
+    const onHash = () => { if (!location.hash.startsWith("#case-")) shutRef.current(); };
+    window.addEventListener("hashchange", onHash);
+
+    // focus moves into the file, and back to whatever opened it when it goes
+    const opener = document.activeElement as HTMLElement | null;
+    el.focus({ preventScroll: true });
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("hashchange", onHash);
+      ctx.revert(); gsap.ticker.remove(raf); lenis?.destroy();
+      if (opener?.isConnected) opener.focus({ preventScroll: true });
+    };
   }, [p]);
 
   if (!p) return null;
@@ -208,7 +228,7 @@ export default function CaseFile({ p, onClose, onNav, onClosing }: { p: Project 
   const jump = (k: number) => { const t = ref.current?.querySelector<HTMLElement>(`[data-chap="${k}"]`); if (t && ref.current) ref.current.scrollTo({ top: t.offsetTop - 40, behavior: "smooth" }); sfx.tick(); };
 
   return (
-    <div className="casefile" ref={ref} data-lenis-prevent role="dialog" aria-modal="true" aria-label={`${p.title} case file`} style={{ ["--accent" as string]: p.color }}>
+    <div className="casefile" ref={ref} tabIndex={-1} data-lenis-prevent role="dialog" aria-modal="true" aria-label={`${p.title} case file`} style={{ ["--accent" as string]: p.color, outline: "none" }}>
       <div className="cf-ghost display" aria-hidden>{p.title} · {p.title} · {p.title}</div>
       <button className="cf-close mono" onClick={() => shutRef.current()} onMouseEnter={() => sfx.hover()} data-cursor="close">CLOSE ✕</button>
       <nav className="cf-index mono" aria-label="Case file sections">

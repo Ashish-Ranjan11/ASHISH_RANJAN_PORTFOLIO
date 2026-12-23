@@ -1,0 +1,160 @@
+/* ---------- footer ----------
+   statement + hello / badge beside the index / every project drifting past / bar + name.
+   Loaded after globals.css and perf.css, so the ft- rules here win over the older ones. */
+
+.ft { --ft-line: rgba(241,236,225,.12); --ft-soft: rgba(241,236,225,.55); }
+.ft-inner { padding: 16vh 4vw 0; will-change: auto; }
+
+/* top row */
+.ftx-top {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 5vw;
+  padding-bottom: 7vh; border-bottom: 1px solid var(--ft-line);
+}
+.ftx-top .ft-statement { max-width: 900px; }
+.ftx-hello { display: flex; flex-direction: column; align-items: flex-end; gap: 14px; }
+.ftx-pill {
+  display: inline-flex; align-items: center; gap: 14px; padding: 20px 28px 20px 24px; border-radius: 999px;
+  background: var(--lime); color: var(--night); white-space: nowrap;
+  font: 800 clamp(18px, 1.45vw, 23px)/1 "Archivo", sans-serif; font-stretch: 112%; letter-spacing: -.01em;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 20px 44px -22px rgba(212,255,58,.6);
+  transition: transform .45s cubic-bezier(.2,.9,.2,1), background .3s;
+}
+.ftx-pill-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--night); }
+.ftx-pill-arrow { display: inline-block; transition: transform .45s cubic-bezier(.2,.9,.2,1); }
+.ftx-pill:hover { background: var(--cream); transform: translateY(-2px); }
+.ftx-pill:hover .ftx-pill-arrow { transform: rotate(45deg); }
+.ftx-pill:focus-visible, .ftx-copy:focus-visible { outline: 2px solid var(--lime); outline-offset: 4px; }
+.ftx-copy { font-size: 11px; text-transform: none; color: var(--ft-soft); transition: color .3s; }
+.ftx-copy span { opacity: .6; }
+.ftx-copy:hover { color: var(--lime); }
+
+/* middle: the badge hangs off the divider, the index sits to its right */
+.ftx-mid {
+  display: grid; grid-template-columns: minmax(340px, 440px) minmax(0, 1fr); gap: 6vw;
+  align-items: start; position: relative;
+}
+.ftx-badge { position: relative; margin-top: -1px; display: flex; justify-content: center; z-index: 2; }
+/* the little rail the lanyard clips onto, sitting on the divider */
+.ftx-badge::before {
+  content: ""; position: absolute; top: -4px; left: 50%; width: 44px; height: 8px; translate: -50% 0;
+  border-radius: 4px; background: #1a1920; border: 1px solid rgba(241,236,225,.22);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08);
+}
+.ftx-index { padding: 9vh 0 6vh; display: flex; flex-direction: column; gap: 6vh; min-width: 0; }
+.ftx-cols { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 0; gap: 3vw; }
+.ftx-now {
+  padding: 18px 22px 20px; border-radius: 18px; border: 1px solid var(--ft-line);
+  background: linear-gradient(180deg, rgba(241,236,225,.045), rgba(241,236,225,.015));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.05);
+}
+.ftx-now .ft-h { margin-bottom: 10px; }
+.ftx-now-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 28px; }
+.ftx-now-row .ft-now { padding: 2px 0; }
+
+/* flowing project strip, full bleed */
+.ftx-flow-wrap { margin: 2vh -4vw 7vh; }
+.ftx-flow-label {
+  display: flex; justify-content: space-between; gap: 16px; padding: 0 4vw 18px;
+  font-size: 10px; color: rgba(241,236,225,.45);
+}
+.ftx-flow {
+  overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab;
+  padding: 14px 0 22px;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+}
+.ftx-flow.is-dragging { cursor: grabbing; }
+.ftx-flow.is-dragging .ftx-card { pointer-events: none; }
+.ftx-flow-track { display: flex; width: max-content; will-change: transform; transform-origin: 50% 50%; }
+.ftx-flow-set { display: flex; }
+
+/* cards carry their own right margin (no flex gap) so one set's width is exactly one loop */
+.ftx-card {
+  --c: var(--lime);
+  position: relative; flex: none; display: flex; flex-direction: column; width: 320px; margin-right: 18px;
+  border-radius: 20px; overflow: hidden; color: var(--cream); text-decoration: none;
+  background:
+    radial-gradient(120% 70% at 0% 100%, color-mix(in srgb, var(--c) 16%, transparent), transparent 70%),
+    linear-gradient(180deg, rgba(30,29,36,.92), rgba(15,14,19,.96));
+  border: 1px solid rgba(241,236,225,.12);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.09), 0 18px 40px -24px rgba(0,0,0,.8);
+  transition: border-color .35s, translate .45s cubic-bezier(.2,.9,.2,1);
+}
+/* light catching the top edge */
+.ftx-card::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 2;
+  background: linear-gradient(160deg, rgba(255,255,255,.12), transparent 28%);
+}
+.ftx-card-media { position: relative; display: block; aspect-ratio: 16 / 10; margin: 8px 8px 0; border-radius: 14px; overflow: hidden; background: #141319; }
+.ftx-card-media img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; transition: scale .6s cubic-bezier(.2,.9,.2,1); }
+.ftx-card-media::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 55%, color-mix(in srgb, var(--c) 22%, rgba(8,8,11,.5))); }
+.ftx-card-body { display: flex; flex-direction: column; gap: 6px; padding: 14px 18px 18px; }
+.ftx-card-k { font-size: 10px; color: var(--c); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ftx-card-t { font: 800 20px/1.05 "Archivo", sans-serif; font-stretch: 112%; letter-spacing: -.01em; }
+.ftx-card-s { font-size: 13px; line-height: 1.35; color: rgba(241,236,225,.6); }
+@media (hover: hover) {
+  .ftx-card:hover { border-color: color-mix(in srgb, var(--c) 55%, transparent); translate: 0 -4px; }
+  .ftx-card:hover img { scale: 1.05; }
+}
+.ftx-card:focus-visible { outline: 2px solid var(--c); outline-offset: 3px; }
+
+/* bottom */
+.ft .ft-bar { border-color: var(--ft-line); }
+.ft-bar button { text-align: right; }
+
+/* in between: badge column narrows, index goes 2-up */
+@media (max-width: 1180px) and (min-width: 761px) {
+  .ftx-mid { grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: 4vw; }
+  .ftx-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 5vh; }
+}
+
+/* phones: one column in reading order */
+@media (max-width: 760px) {
+  .ft-inner { padding: 12vh 22px 0; }
+  .ftx-top { grid-template-columns: 1fr; gap: 28px; padding-bottom: 40px; }
+  .ftx-hello { align-items: flex-start; }
+  .ftx-pill { padding: 17px 24px 17px 20px; font-size: 18px; }
+  .ftx-copy { font-size: 10.5px; word-break: break-all; text-align: left; }
+  .ftx-mid { grid-template-columns: 1fr; gap: 0; }
+  .ftx-badge { margin-inline: auto; width: 100%; }
+  .ftx-index { padding: 36px 0 40px; gap: 32px; }
+  .ftx-cols { grid-template-columns: 1fr 1fr; gap: 28px 20px; }
+  /* ten project links read better as their own two-column block under Index and Elsewhere */
+  .ftx-cols > div:nth-child(2) { grid-column: 1 / -1; order: 3; display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px; }
+  .ftx-cols > div:nth-child(2) .ft-h { grid-column: 1 / -1; }
+  .ftx-now { padding: 16px 18px; }
+  .ftx-now-row { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .ftx-flow-wrap { margin: 0 -22px 40px; }
+  .ftx-flow-label { padding: 0 22px 14px; }
+  .ftx-flow-count { display: none; }
+  .ftx-card { width: 248px; margin-right: 12px; border-radius: 18px; }
+  .ftx-card-t { font-size: 17px; }
+  .ftx-card-s { font-size: 12px; }
+  .ft-bar { flex-direction: column; gap: 8px; }
+  .ft-bar button { text-align: left; }
+}
+
+/* phones and touch screens: no big soft shadows on things that move every frame */
+@media (max-width: 760px), (pointer: coarse) {
+  .ftx-card { box-shadow: inset 0 1px 0 rgba(255,255,255,.09); transition: none; }
+  .ftx-flow { -webkit-mask-image: none; mask-image: none; }
+}
+
+/* no drift: the strip is a plain scrollable row and the duplicate set goes away */
+@media (prefers-reduced-motion: reduce) {
+  .ftx-flow { overflow-x: auto; cursor: auto; touch-action: auto; scrollbar-width: none; padding-inline: 4vw; -webkit-mask-image: none; mask-image: none; }
+  .ftx-flow::-webkit-scrollbar { display: none; }
+  .ftx-flow-track { will-change: auto; }
+  .ftx-flow-set[aria-hidden] { display: none; }
+  .ftx-card, .ftx-card-media img, .ftx-pill, .ftx-pill-arrow { transition: none; }
+}
+
+/* corner HUD steps aside for the big name at the very end */
+.hud-bl, .hud-br { transition: opacity .4s; }
+html.at-end .hud-bl, html.at-end .hud-br { opacity: 0; pointer-events: none; }
+.hud-tl, .hud-tc { transition: opacity .4s; }
+html.in-ft .hud-tl, html.in-ft .hud-tc { opacity: 0; pointer-events: none; }
+
+/* footer type in Geist, like the rest of the new pages */
+.ft { font-family: "Geist", system-ui, sans-serif; }
+.ft .ft-statement { font-family: "Geist", system-ui, sans-serif; font-style: normal; font-weight: 500; letter-spacing: -.035em; line-height: 1.12; }
