@@ -7,6 +7,7 @@ import { PROJECTS, type Project } from "@/data/projects";
 import { sfx } from "@/lib/audio";
 import { useSound } from "@/lib/useSound";
 import { useMagnetic } from "@/lib/magnetic";
+import Scene from "./Scene";
 import type { SpiralView } from "./SpiralScene";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -104,7 +105,9 @@ export default function Spiral({ onOpen }: { onOpen: (p: Project) => void }) {
       <div className="sp-stage" ref={stage}>
         <div className="sp-glow" aria-hidden />
         <div className="sp-gl" aria-hidden>
-          <SpiralScene view={view} onPick={onPick} live={live} phone={phone} />
+          <Scene flat={<video key={p.id} className="sp-flat" src={`/films/${p.id}.mp4`} poster={`/films/${p.id}.jpg`} autoPlay muted loop playsInline />}>
+            <SpiralScene view={view} onPick={onPick} live={live} phone={phone} />
+          </Scene>
         </div>
 
         <div className="sp-info" ref={info} aria-live="polite">

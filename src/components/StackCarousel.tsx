@@ -4,6 +4,7 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { STACK } from "@/data/projects";
+import Scene from "./Scene";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -36,7 +37,9 @@ export default function StackCarousel({ active }: { active: boolean }) {
   }, []);
   return (
     <>
-      <ToolSphere active={active} progress={progress} phone={phone} />
+      <Scene flat={<ul className="stack-flat" aria-hidden>{STACK.map((s) => <li key={s.label}>{s.label}</li>)}</ul>}>
+        <ToolSphere active={active} progress={progress} phone={phone} />
+      </Scene>
       {/* the same list for screen readers, since the tiles are drawn in WebGL */}
       <p className="sr-only">{STACK.map((s) => s.label).join(", ")}</p>
     </>

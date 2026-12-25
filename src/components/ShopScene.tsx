@@ -85,7 +85,7 @@ export default function ShopScene({ live, frame, progress, onReady, lamp }: Prop
   useEffect(() => {
     const cv = canvas.current!;
     const gl = cv.getContext("webgl2", { antialias: false, alpha: false, powerPreference: "high-performance" });
-    if (!gl) return;
+    if (!gl) { cv.style.background = `url(${frame.src}) center / cover`; onReady?.(); return; } // the still picture
     let dead = false, raf = 0;
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const touch = matchMedia("(pointer: coarse)").matches;

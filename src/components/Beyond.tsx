@@ -1,4 +1,5 @@
 "use client";
+import Scene, { useCan3D } from "./Scene";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import gsap from "gsap";
@@ -35,7 +36,10 @@ export default function Beyond() {
   const [live, setLive] = useState(false), [near, setNear] = useState(false);
   const phone = useSyncExternalStore(watch, () => matchMedia(PHONE).matches, () => false);
 
+  const can3D = useCan3D();
+
   useEffect(() => {
+    if (!can3D) return;
     let turned = 0;
     const st = ScrollTrigger.create({
       trigger: root.current, start: "top top", end: "bottom bottom",
@@ -50,14 +54,19 @@ export default function Beyond() {
     const soon = new IntersectionObserver(([e]) => { setNear(e.isIntersecting); }, { rootMargin: "150% 0px" });
     io.observe(root.current!); soon.observe(root.current!);
     return () => { st.kill(); io.disconnect(); soon.disconnect(); };
-  }, []);
+  }, [can3D]);
+
+  // no 3D: the same story, simply printed
+  const story = CHAPTERS.map((c) => <article key={c.no}><h3>{c.org}</h3><p>{c.role}</p><p>{c.text} {c.leaps}</p></article>);
+  const flat = <div className="bk-flat"><h2>Beyond the code</h2>{story}</div>;
+  if (!can3D) return <section className="beyond" id="beyond">{flat}</section>;
 
   return (
     <section className="beyond bk" ref={root} id="beyond">
-      <div className="bk-stage" aria-hidden>{near && <BookScene live={live} phone={phone} progress={progress} chapters={CHAPTERS} />}</div>
+      <div className="bk-stage" aria-hidden>{near && <Scene flat={flat}><BookScene live={live} phone={phone} progress={progress} chapters={CHAPTERS} /></Scene>}</div>
       <div className="sr-only">
         <h2>Beyond the code</h2>
-        {CHAPTERS.map((c) => <article key={c.no}><h3>{c.org}</h3><p>{c.role}</p><p>{c.text} {c.leaps}</p></article>)}
+        {story}
       </div>
     </section>
   );
