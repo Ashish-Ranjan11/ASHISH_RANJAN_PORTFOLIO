@@ -5,13 +5,13 @@ import gsap from "gsap";
 /**
  * Entrance: no clicks, no waiting around.
  * While assets load (about 2 s), four words flash on four colours:
- * DATA → MODELS → SYSTEMS → PEOPLE. Then the curtain lifts by itself and the site is there.
+ * look, ask, build, come in. Then the curtain lifts by itself and the site is there.
  */
 const WORDS = [
-  { w: "DATA", bg: "#0b0b0f", fg: "#f1ece1", s: "the raw material" },
-  { w: "MODELS", bg: "#2f3cff", fg: "#f1ece1", s: "that show their work" },
-  { w: "SYSTEMS", bg: "#ff3d9a", fg: "#0c0b10", s: "that hold up outside a notebook" },
-  { w: "PEOPLE.", bg: "#d4ff3a", fg: "#0c0b10", s: "who rely on them" },
+  { w: "Look", bg: "#6b1820", fg: "#f6ead2", s: "at the data, properly" },
+  { w: "Ask", bg: "#d8953a", fg: "#1c120d", s: "what it can really say" },
+  { w: "Build", bg: "#12453b", fg: "#ffc65c", s: "something that shows its work" },
+  { w: "Come in", bg: "#f6ead2", fg: "#8e1d24", s: "the shop is open" },
 ];
 
 export default function Loader({ onEnter }: { onEnter: () => void }) {
@@ -24,15 +24,19 @@ export default function Loader({ onEnter }: { onEnter: () => void }) {
   useEffect(() => { enter.current = onEnter; }, [onEnter]);
 
   useEffect(() => {
-    // The opening screen is all type, so the fonts are the only thing worth waiting for.
-    // Project screenshots load lazily as their cards come up.
+    // Fetch the landing picture behind the words, so it is there when they lift.
+    const tall = matchMedia("(max-aspect-ratio: 9/10)").matches;
+    let picOk = false;
+    const pic = new Image();
+    pic.onload = pic.onerror = () => { picOk = true; };
+    pic.src = tall ? "/shop/tall.webp" : "/shop/wide.webp";
     let fontsOk = false;
     document.fonts.ready.then(() => { fontsOk = true; });
     const t0 = performance.now();
     const id = setInterval(() => {
       const elapsed = performance.now() - t0;
-      // don't hold the page hostage to a slow font file
-      const real = fontsOk || elapsed > 4500 ? 1 : 0.6;
+      // don't hold the page hostage to a slow connection
+      const real = (fontsOk && picOk) || elapsed > 4500 ? 1 : 0.6;
       const time = Math.min(1, elapsed / 2200);
       const v = Math.floor(100 * Math.min(real, time));
       setPct(v);
@@ -52,7 +56,7 @@ export default function Loader({ onEnter }: { onEnter: () => void }) {
   const W = WORDS[i];
   return (
     <div className="loader ld2" ref={root} style={{ background: W.bg, color: W.fg }} aria-label="Loading">
-      <div className="ld2-top mono"><span>ASHISH RANJAN</span><span>PORTFOLIO</span><span>2024 — PRESENT</span></div>
+      <div className="ld2-top mono"><span>Ashish Ranjan</span><span>Portfolio</span></div>
       <div className="ld2-mid">
         <div key={W.w} className="ld2-word display">{W.w}</div>
         <div key={W.s} className="ld2-sub serif">{W.s}</div>

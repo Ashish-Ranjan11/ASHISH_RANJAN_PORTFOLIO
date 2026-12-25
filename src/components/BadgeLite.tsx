@@ -242,7 +242,7 @@ export default function BadgeLite() {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img className="badge-photo" src={FACE.avatar} alt="" width={96} height={96} loading="lazy" decoding="async" draggable={false} />
               <dl className="badge-facts">
-                <div><dt>Status</dt><dd><i className="badge-dot" />open to work</dd></div>
+                <div><dt>Role</dt><dd>AI engineer</dd></div>
                 <div><dt>Based</dt><dd>East Sikkim</dd></div>
                 <div><dt>Class of</dt><dd>2028</dd></div>
               </dl>

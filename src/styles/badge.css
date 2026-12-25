@@ -16,7 +16,7 @@
 .badge-sr:focus, .badge-sr:focus-within {
   width: auto; height: auto; clip-path: none; left: 12px; bottom: 12px; z-index: 3; padding: 8px 12px;
   display: flex; gap: 12px; border-radius: 10px; background: rgba(12,11,16,.9); border: 1px solid rgba(241,236,225,.2);
-  color: #f1ece1; font: 500 12px "JetBrains Mono", monospace;
+  color: #f6ead2; font: 500 12px "JetBrains Mono", monospace;
 }
 .badge-sr a { color: inherit; }
 
@@ -27,8 +27,8 @@
 .badge-lite { position: absolute; inset: 0; overflow: hidden; }
 .badge-strap { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 /* a lime stroke under a slightly narrower dark one leaves the woven edges */
-.badge-strap-edge { fill: none; stroke: rgba(212,255,58,.8); stroke-width: 18; }
-.badge-strap-band { fill: none; stroke: #131217; stroke-width: 15; }
+.badge-strap-edge { fill: none; stroke: rgba(255,198,92,.85); stroke-width: 18; }
+.badge-strap-band { fill: none; stroke: #12312a; stroke-width: 15; }
 .badge-strap-print {
   font: 800 6.2px "Archivo", sans-serif; font-stretch: 125%; letter-spacing: .14em; fill: rgba(241,236,225,.82);
 }
@@ -44,12 +44,12 @@
 /* the metal clamp at the top edge */
 .badge-clip {
   position: absolute; left: calc(50% - 15px); top: -9px; width: 30px; height: 20px; z-index: 2; border-radius: 5px;
-  background: linear-gradient(180deg, #f4f2f7 0%, #a7a4ae 45%, #e7e5ec 60%, #7d7a84 100%);
+  background: linear-gradient(180deg, #fff1cf 0%, #b98f48 45%, #f0d596 60%, #8a6428 100%);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.8), 0 3px 6px rgba(0,0,0,.45);
 }
 .badge-clip::before {
   content: ""; position: absolute; left: calc(50% - 4px); top: -6px; width: 8px; height: 8px; border-radius: 50%;
-  border: 2px solid #cfccd6; box-sizing: border-box;
+  border: 2px solid #d8b56c; box-sizing: border-box;
 }
 
 .badge-flip {
@@ -61,11 +61,11 @@
 .badge-face {
   position: absolute; inset: 0; overflow: hidden; border-radius: 14px; padding: 30px 15px 14px;
   backface-visibility: hidden; -webkit-backface-visibility: hidden;
-  color: #f1ece1; font-family: "Archivo", sans-serif;
+  color: #f6ead2; font-family: "Archivo", sans-serif;
   background:
-    radial-gradient(120% 70% at 100% 0%, rgba(255,61,154,.24), transparent 55%),
-    radial-gradient(120% 70% at 0% 100%, rgba(47,60,255,.3), transparent 60%),
-    linear-gradient(160deg, rgba(36,34,46,.78), rgba(10,9,14,.9));
+    radial-gradient(120% 70% at 100% 0%, rgba(255,170,80,.3), transparent 55%),
+    radial-gradient(120% 70% at 0% 100%, rgba(216,70,60,.34), transparent 60%),
+    linear-gradient(160deg, #7a1b23, #3a0b11);
   border: 1px solid rgba(255,255,255,.16);
   box-shadow:
     inset 0 1px 0 rgba(255,255,255,.28),
@@ -99,7 +99,7 @@
 .badge-facts { margin: 0; display: grid; gap: 7px; align-content: start; padding-top: 3px; }
 .badge-facts dt { font: 500 5.6px/1 "JetBrains Mono", monospace; letter-spacing: .14em; text-transform: uppercase; color: rgba(241,236,225,.4); }
 .badge-facts dd { margin: 4px 0 0; font-weight: 600; font-size: 9px; display: flex; align-items: center; gap: 5px; }
-.badge-dot { width: 4.5px; height: 4.5px; border-radius: 50%; background: #d4ff3a; }
+.badge-dot { width: 4.5px; height: 4.5px; border-radius: 50%; background: #ffc65c; }
 
 .badge-name {
   margin: 18px 0 9px -1px; font-weight: 800; font-stretch: 125%; font-size: 35px; line-height: .93; letter-spacing: -.03em;
@@ -108,7 +108,7 @@
 .badge-cta {
   position: absolute; left: 15px; right: 15px; bottom: 32px; margin: 0; padding-top: 14px;
   border-top: 1px solid rgba(241,236,225,.16);
-  font: italic 400 19px/1 "Instrument Serif", Georgia, serif; color: #d4ff3a;
+  font: italic 400 19px/1 "Instrument Serif", Georgia, serif; color: #ffc65c;
 }
 
 .badge-links { list-style: none; margin: 10px 0 0; padding: 0; }
@@ -118,9 +118,9 @@
 }
 .badge-links .badge-mono { grid-column: 1 / -1; font-size: 5.6px; color: rgba(241,236,225,.42); }
 .badge-links b { font-weight: 600; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.badge-links i { font-style: normal; color: #d4ff3a; font-size: 11px; }
-.badge-links a:active b { color: #d4ff3a; }
-.badge-links a:focus-visible { outline: 2px solid #d4ff3a; outline-offset: 2px; border-radius: 4px; }
+.badge-links i { font-style: normal; color: #ffc65c; font-size: 11px; }
+.badge-links a:active b { color: #ffc65c; }
+.badge-links a:focus-visible { outline: 2px solid #ffc65c; outline-offset: 2px; border-radius: 4px; }
 .badge-coords { margin: 24px 0 4px; font: 500 9px/1 "JetBrains Mono", monospace; letter-spacing: .04em; }
 
 @media (prefers-reduced-motion: reduce) {

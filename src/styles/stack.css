@@ -1,0 +1,18 @@
+/* stack: dark in both themes, so it sits with the chrome landing and the spiral */
+.sec-stack, html[data-theme="dark"] .sec-stack { background: #0c0b10; color: #f4f2ee; }
+.sec-stack .stack-hint { color: rgba(244, 242, 238, .45); }
+.stack-k { font-size: 11px; color: rgba(244, 242, 238, .5); }
+.stack-head .stack-title { margin-top: 14px; font-size: clamp(44px, 6.4vw, 112px); line-height: .88; color: var(--cream); }
+.stack-head .stack-title .serif { color: var(--lime); font-size: 1.12em; }
+
+.stack-head { transition: opacity .3s; }
+
+/* the sphere lives in a pinned stage on every screen */
+.sec-stack { height: 320vh; }
+.sec-stack .stack-hint { bottom: 34px; font-family: "JetBrains Mono", monospace; letter-spacing: .14em; text-transform: uppercase; }
+@media (max-width: 760px) {
+  .sec-stack { height: 280svh; }
+  .sec-stack .sticky { height: 100svh; }
+  .sec-stack .stack-head { top: 84px; left: 20px; }
+  .stack-head .stack-title { font-size: 40px; }
+}

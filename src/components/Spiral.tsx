@@ -5,6 +5,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { PROJECTS, type Project } from "@/data/projects";
 import { sfx } from "@/lib/audio";
+import { useSound } from "@/lib/useSound";
 import { useMagnetic } from "@/lib/magnetic";
 import type { SpiralView } from "./SpiralScene";
 
@@ -21,9 +22,19 @@ const watch = (cb: () => void) => {
   return () => mq.removeEventListener("change", cb);
 };
 
+/** Where the helix is for a given scroll: it holds on a project, then turns to the next. */
+const HOLD = 0.44;
+const settle = (p: number) => {
+  const x = p * N, i = Math.min(N - 1, Math.floor(x));
+  if (i === N - 1) return i;
+  const k = Math.max(0, (x - i - HOLD) / (1 - HOLD));
+  return i + k * k * (3 - 2 * k);
+};
+
 /**
- * Selected work as a helix of glass cards wound round a glass spine overgrown with flowers.
- * Scrolling turns the helix and lowers it, so each project swings round to the front. The
+ * Selected work as a helix of glass cards, each playing a short film, wound round a stem of
+ * flowers with a neural graph behind. Scrolling turns the helix; it waits on every project
+ * before moving on, so a hard flick on a phone can't carry you past one unseen. The
  * 3D lives in SpiralScene; this file owns the scroll, the words and the controls.
  */
 export default function Spiral({ onOpen }: { onOpen: (p: Project) => void }) {
@@ -34,6 +45,7 @@ export default function Spiral({ onOpen }: { onOpen: (p: Project) => void }) {
   const [active, setActive] = useState(0);
   const [live, setLive] = useState(false);
   const phone = useSyncExternalStore(watch, () => matchMedia(PHONE).matches, () => false);
+  const { on, toggle } = useSound();
   const p = PROJECTS[active];
   useMagnetic(info, ".sp-open");
 
@@ -44,7 +56,9 @@ export default function Spiral({ onOpen }: { onOpen: (p: Project) => void }) {
     const v = view.current;
 
     const tick = () => {
-      v.f += (target - v.f) * (still ? 1 : 0.1);
+      const step = (target - v.f) * 0.11;
+      // never faster than about four projects a second, so each one is seen going by
+      v.f = still ? target : v.f + Math.max(-0.07, Math.min(0.07, step));
       if (Math.abs(target - v.f) < 0.0005) v.f = target;
       const k = Math.max(0, Math.min(N - 1, Math.round(v.f)));
       if (k !== shown) {
@@ -59,10 +73,8 @@ export default function Spiral({ onOpen }: { onOpen: (p: Project) => void }) {
       trigger: sec,
       start: "top top",
       end: "bottom bottom",
-      // rest with a project square to the camera, never half-turned
-      snap: { snapTo: 1 / (N - 1), duration: { min: 0.25, max: 0.6 }, delay: 0.12, ease: "power2.inOut" },
       onUpdate: (s) => {
-        target = s.progress * (N - 1);
+        target = settle(s.progress);
         if (!raf) raf = requestAnimationFrame(tick);
       },
     });
@@ -78,7 +90,7 @@ export default function Spiral({ onOpen }: { onOpen: (p: Project) => void }) {
     const sec = section.current!;
     const top = sec.getBoundingClientRect().top + window.scrollY;
     const run = sec.offsetHeight - window.innerHeight;
-    window.dispatchEvent(new CustomEvent("go-to-y", { detail: top + (run * i) / (N - 1) }));
+    window.dispatchEvent(new CustomEvent("go-to-y", { detail: top + (run * (i + HOLD * 0.5)) / N }));
   };
 
   const openActive = () => { sfx.open(); onOpen(p); };
@@ -97,10 +109,11 @@ export default function Spiral({ onOpen }: { onOpen: (p: Project) => void }) {
 
         <div className="sp-info" ref={info} aria-live="polite">
           <div className="sp-head"><span>Selected work</span><span>{two(active + 1)} / {two(N)}</span></div>
-          <div className="sp-body" key={p.id}>
-            <p className="sp-kicker">{p.kicker}</p>
+          <div className="sp-body lg" key={p.id}>
+            <p className="sp-kicker"><i />{p.kicker}</p>
             <h3 className="sp-title">{p.title}</h3>
-            <p className="sp-tag">{p.tagline}</p>
+            <p className="sp-tag">{p.hook}</p>
+            <p className="sp-blurb">{p.blurb}</p>
             <dl className="sp-results">
               {p.results.slice(0, 3).map((r) => (
                 <div key={r.k}><dd>{r.v}</dd><dt>{r.k}</dt></div>
@@ -111,6 +124,7 @@ export default function Spiral({ onOpen }: { onOpen: (p: Project) => void }) {
                 Open case file <span aria-hidden>→</span>
               </button>
               <a className="sp-link" href={p.github} target="_blank" rel="noreferrer" onClick={() => sfx.click()}>GitHub ↗</a>
+              <button type="button" className="sp-sound" onClick={toggle} aria-pressed={on} aria-label={on ? "Turn sound off" : "Turn sound on"}><i className={on ? "on" : ""} aria-hidden><b /><b /><b /></i>{on ? "Sound on" : "Sound off"}</button>
             </div>
           </div>
         </div>

@@ -10,10 +10,10 @@ gsap.registerPlugin(ScrollTrigger);
  * "Agentic build": as you scroll, four cursors assemble my Experience page from nothing.
  */
 const CURSORS = [
-  { id: "a1", name: "ashish", color: "#0c0b10" },
-  { id: "a2", name: "agent · layout", color: "#2f3cff" },
-  { id: "a3", name: "agent · copy", color: "#ff3d9a" },
-  { id: "a4", name: "agent · code", color: "#ff5b1f" },
+  { id: "a1", name: "ashish", color: "#1c120d" },
+  { id: "a2", name: "agent · layout", color: "#1d6156" },
+  { id: "a3", name: "agent · copy", color: "#b8325f" },
+  { id: "a4", name: "agent · code", color: "#8e1d24" },
 ];
 
 const HELLO = "Experience.";
@@ -94,16 +94,16 @@ export default function About() {
     <section ref={root} className="about" id="about">
       <div className="ab-stage">
         <div className="ab-head">
-          <span className="mono dim">EXPERIENCE · BUILT LIVE BY AGENTS AS YOU SCROLL</span>
-          <h2 className="display">WHERE <span className="serif">I&apos;ve</span> <span className="cond">WORKED</span></h2>
+          <span className="mono dim">Built in front of you as you scroll</span>
+          <h2 className="display">Where I&apos;ve <span className="serif">worked</span></h2>
         </div>
-        <div className="ab-window">
+        <div className="ab-window lg">
           <div className="ab-bar mono"><i /><i /><i /><span>ashishranjan.dev/experience</span><button className="ab-publish mono" tabIndex={-1}>publish</button><span className="ab-live mono">● live</span></div>
           <div className="ab-body">
             <div className="ab-top"><h3 className="ab-hello display" /></div>
-            <div className="ab-bio-card"><div className="mono ab-label">THE ROLE · C-DAC INDIA (MeitY) · MAY – JUL 2026</div><p className="ab-bio" /></div>
+            <div className="ab-bio-card"><div className="mono ab-label">C-DAC India (MeitY), May to July 2026</div><p className="ab-bio" /></div>
             <div className="ab-exp">
-              <div className="mono ab-label">WHAT I BUILT THERE</div>
+              <div className="mono ab-label">What I built there</div>
               <h4 className="display">F.O.R.G.E.</h4>
               <div className="serif ab-org">Explainable multimodal deepfake forensics</div>
               <div className="mono dim ab-when">text · image · audio pipelines · video in development</div>

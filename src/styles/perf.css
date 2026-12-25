@@ -1,26 +1,5 @@
-/* Loaded after globals.css. The phone stack marquee, and cheaper effects on phones. */
+/* Loaded after globals.css. Cheaper effects on phones. */
 
-/* ---------- stack marquee (phones only, rendered instead of the WebGL cylinder) ---------- */
-.stack-marquee { position: absolute; left: 0; right: 0; top: 46%; display: flex; flex-direction: column; gap: 12px; }
-.stack-marquee ~ .stack-hint { display: none; }
-.stack-row { overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
-/* chips carry their own right margin (no flex gap) so the -50% loop lands exactly on the copy */
-.stack-track { display: flex; width: max-content; animation: stack-drift 40s linear infinite; }
-.stack-row.rev .stack-track { animation-duration: 46s; animation-direction: reverse; }
-.stack-marquee.is-off .stack-track { animation-play-state: paused; }
-@keyframes stack-drift { to { transform: translate3d(-50%, 0, 0); } }
-.stack-chip {
-  display: inline-flex; align-items: center; gap: 10px; margin-right: 10px; padding: 13px 18px 13px 14px; border-radius: 16px;
-  background: linear-gradient(180deg, rgba(30,28,36,.94), rgba(12,11,16,.94)); color: #f2efe8;
-  border: 1px solid rgba(241,236,225,.14); box-shadow: inset 0 1px 0 rgba(255,255,255,.1);
-  font: 700 13px "JetBrains Mono", ui-monospace, monospace; white-space: nowrap;
-}
-.stack-chip svg { width: 20px; height: 20px; flex: none; }
-@media (prefers-reduced-motion: reduce) {
-  .stack-track { animation: none; }
-  .stack-row { overflow-x: auto; scrollbar-width: none; }
-  .stack-row::-webkit-scrollbar { display: none; }
-}
 
 /* ---------- phones: swap expensive effects for flat ones ---------- */
 @media (max-width: 760px), (pointer: coarse) {

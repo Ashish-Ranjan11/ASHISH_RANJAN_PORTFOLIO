@@ -2,10 +2,11 @@
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { CONTACT, PROJECTS } from "@/data/projects";
+import { CONTACT } from "@/data/projects";
 import Badge from "./Badge";
-import FallingName from "./FallingName";
-import ProjectRing from "./ProjectRing";
+import InkField from "./InkField";
+import NightShop from "./NightShop";
+import RecordPlayer from "./RecordPlayer";
 import Wallet from "./Wallet";
 import { sfx } from "@/lib/audio";
 
@@ -26,9 +27,9 @@ const go = (sel: string) => { sfx.click(); window.dispatchEvent(new CustomEvent(
 
 /**
  * Closing sequence.
- * 1 · Get in touch: contact cards sliding out of a glass wallet.
- * 2 · The footer: the ID badge, the index, every project gathering into a ring,
- *     and the name as letters that fall and pile up.
+ * 1 · Get in touch: contact cards sliding out of a leather wallet.
+ * 2 · The footer: the ID badge, the index, a record player for the site's own music,
+ *     and the shop again at closing time, with my name's letters falling on to the paving.
  */
 export default function Finale() {
   const root = useRef<HTMLElement>(null);
@@ -45,27 +46,25 @@ export default function Finale() {
   return (
     <section ref={root} id="contact" className="finale">
       <Wallet />
-      <ProjectRing />
 
       <footer className="ft">
+        <InkField paper="#f6ead2" inks={["#d8953a", "#8e1d24", "#1d6156"]} strength={0.5} />
         <div className="ft-inner">
           <div className="ftx-top">
-            <p className="ft-statement">Designing intelligent systems that learn, adapt and solve real problems, <span className="ft-dim">turning data into experiences that matter.</span></p>
+            <p className="ftx-k mono">Thank you for reading this far</p>
+            <h2 className="ftx-say display">Let&apos;s make <span className="serif lime">something</span><br />people can <span className="serif pink">trust.</span></h2>
           </div>
 
           <div className="ftx-mid">
             <div className="ftx-badge">
               <Badge />
             </div>
-            <div className="ftx-index">
+            <div className="ftx-side"><div className="ftx-index">
               <div className="ft-cols ftx-cols">
                 <div><div className="mono ft-h">Index</div>
                   {[["Work", ".work-intro"], ["Experience", ".about"], ["Stack", ".sec-stack"], ["Beyond the code", ".beyond"], ["Contact", ".lb"]].map(([l, s]) => (
                     <button key={l} className="ft-a" onClick={() => go(s)} onMouseEnter={() => sfx.hover()}>{l}</button>
                   ))}
-                </div>
-                <div><div className="mono ft-h">Projects</div>
-                  {PROJECTS.map((p) => <a key={p.id} className="ft-a" href={`#case-${p.id}`} onMouseEnter={() => sfx.hover()} onClick={() => sfx.open()}>{p.title}</a>)}
                 </div>
                 <div><div className="mono ft-h">Elsewhere</div>
                   <a className="ft-a" href={`mailto:${CONTACT.email}`}>Email</a>
@@ -83,15 +82,15 @@ export default function Finale() {
                 </div>
               </div>
             </div>
+            <RecordPlayer /></div>
           </div>
 
           <div className="ft-bar mono">
             <span>© 2026 ASHISH RANJAN. ALL RIGHTS RESERVED.</span>
-            <span>open to internships &amp; research collaborations</span>
-            <button onClick={() => { sfx.riser(); window.dispatchEvent(new Event("go-top")); }} onMouseEnter={() => sfx.hover()}>back to top ↑</button>
+            <span>Majitar, East Sikkim · built by hand</span>
           </div>
-          <FallingName />
         </div>
+        <NightShop />
       </footer>
     </section>
   );

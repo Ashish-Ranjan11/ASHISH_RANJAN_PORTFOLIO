@@ -43,10 +43,10 @@ export function linkAt(u: number, v: number) {
 
 type Ctx = CanvasRenderingContext2D;
 
-const CREAM = "#f1ece1";
+const CREAM = "#f6ead2";
 const DIM = "rgba(241,236,225,.52)";
 const FAINT = "rgba(241,236,225,.16)";
-const LIME = "#d4ff3a";
+const LIME = "#ffc65c";
 const MONO = '"JetBrains Mono", ui-monospace, monospace';
 
 export function loadFaceAssets() {
@@ -91,8 +91,8 @@ function base(g: Ctx) {
   g.clip();
 
   const fill = g.createLinearGradient(0, 0, w * 0.4, h);
-  fill.addColorStop(0, "rgba(28,26,36,.86)");
-  fill.addColorStop(1, "rgba(8,7,12,.92)");
+  fill.addColorStop(0, "rgba(122,27,35,.94)");
+  fill.addColorStop(1, "rgba(58,11,17,.96)");
   g.fillStyle = fill;
   g.fillRect(0, 0, w, h);
 
@@ -103,8 +103,8 @@ function base(g: Ctx) {
     g.fillStyle = rg;
     g.fillRect(0, 0, w, h);
   };
-  bloom(w * 0.92, h * 0.1, 220, "rgba(255,61,154,.20)");
-  bloom(w * 0.05, h * 0.92, 260, "rgba(47,60,255,.24)");
+  bloom(w * 0.92, h * 0.1, 220, "rgba(255,170,80,.26)");
+  bloom(w * 0.05, h * 0.92, 260, "rgba(216,70,60,.30)");
 
   // a faint diagonal glare, like light sitting on the plastic
   const glare = g.createLinearGradient(0, 0, w, h * 0.55);
@@ -152,7 +152,7 @@ export function drawFront(g: Ctx, avatar: HTMLImageElement | null) {
     const s = Math.min(avatar.naturalWidth, avatar.naturalHeight);
     g.drawImage(avatar, (avatar.naturalWidth - s) / 2, (avatar.naturalHeight - s) / 2, s, s, px, py, ps, ps);
   } else {
-    g.fillStyle = "#1b1a22";
+    g.fillStyle = "#4c0f15";
     g.fillRect(px, py, ps, ps);
   }
   g.restore();
@@ -162,20 +162,13 @@ export function drawFront(g: Ctx, avatar: HTMLImageElement | null) {
 
   // the little data column beside the photo
   const cx = px + ps + 20;
-  const facts: [string, string][] = [["Status", "open to work"], ["Based", "East Sikkim"], ["Class of", "2028"]];
+  const facts: [string, string][] = [["Role", "AI engineer"], ["Based", "East Sikkim"], ["Class of", "2028"]];
   facts.forEach(([k, v], i) => {
     const y = py + 16 + i * 44;
     mono(g, k, cx, y, "rgba(241,236,225,.4)", 9);
     setFont(g, `600 14px Archivo`);
     g.fillStyle = CREAM;
-    const vx = i === 0 ? cx + 12 : cx;
-    g.fillText(v, vx, y + 19);
-    if (i === 0) {
-      g.beginPath();
-      g.arc(cx + 3.5, y + 14.5, 3.5, 0, Math.PI * 2);
-      g.fillStyle = LIME;
-      g.fill();
-    }
+    g.fillText(v, cx, y + 19);
   });
 
   // name
@@ -242,10 +235,10 @@ export function drawBack(g: Ctx) {
 
 /** One tile of lanyard print; the strap repeats it along its length. Text runs top to bottom. */
 export function drawStrap(g: Ctx, w: number, h: number) {
-  g.fillStyle = "#121116";
+  g.fillStyle = "#12312a";
   g.fillRect(0, 0, w, h);
   // woven edges
-  g.fillStyle = "rgba(212,255,58,.85)";
+  g.fillStyle = "rgba(255,198,92,.9)";
   g.fillRect(0, 0, w * 0.06, h);
   g.fillRect(w * 0.94, 0, w * 0.06, h);
   g.save();

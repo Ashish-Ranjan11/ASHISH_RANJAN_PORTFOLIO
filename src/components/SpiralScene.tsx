@@ -1,8 +1,10 @@
 "use client";
 import { Suspense, useEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useTexture } from "@react-three/drei";
+import { PerformanceMonitor, useTexture } from "@react-three/drei";
 import * as THREE from "three";
+import { isMuted, onMute } from "@/lib/audio";
+import LiquidPass, { type LiquidState } from "./LiquidPass";
 import { PROJECTS } from "@/data/projects";
 
 export type SpiralView = { f: number; color: string };
@@ -12,7 +14,7 @@ export const STEP = (38 * Math.PI) / 180;
 const RISE = 1.35;
 const R = 3.3;
 const CW = 3.2, CH = 2.0;
-const TEX = PROJECTS.map((p) => p.image.replace("/work/", "/work/tex/"));
+const TEX = PROJECTS.map((p) => `/films/${p.id}.jpg`);
 
 // compact 2D simplex noise, shared by the card shader
 const NOISE = /* glsl */ `
@@ -34,7 +36,7 @@ float snoise(vec2 v){
 const cardShader = {
   vertex: /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragment: /* glsl */ `
-    uniform sampler2D map; uniform float uTime, uLit, uAlpha, uHover; uniform vec3 uTint;
+    uniform sampler2D map; uniform float uTime, uLit, uAlpha, uHover, uFilm; uniform vec3 uTint;
     varying vec2 vUv;
     ${NOISE}
     float box(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
@@ -49,13 +51,15 @@ const cardShader = {
       vec2 uv = vUv + n * (.006 + .018 * uHover) + bend;
       float ca = .004 + edge * .022;
       vec3 col = vec3(texture2D(map, uv + vec2(ca, 0.)).r, texture2D(map, uv).g, texture2D(map, uv - vec2(ca, 0.)).b);
-      col = mix(col, uTint, .03 + edge * .2);
+      // a video arrives still gamma-encoded, unlike the stills
+      col = mix(col, mix(col / 12.92, pow((max(col, 0.) + .055) / 1.055, vec3(2.4)), step(.04045, col)), uFilm);
+      col = mix(col, uTint, edge * .16);
       col += edge * edge * .12;
       float glint = smoothstep(.12, 0., abs(vUv.x + vUv.y * .5 - fract(uTime * .045) * 2.6 + .4));
       col += glint * .08;
       float rim = smoothstep(.016, 0., abs(d + .008));
-      col += rim * vec3(.75, .8, 1.);
-      col *= .32 + .68 * uLit;
+      col += rim * vec3(1., .93, .8);
+      col *= .2 + .8 * uLit;
       gl_FragColor = vec4(col, inside * uAlpha);
       #include <colorspace_fragment>
     }`,
@@ -70,8 +74,8 @@ const spineShader = {
     void main(){
       float fres = pow(1. - abs(dot(vN, vV)), 2.2);
       float band = pow(.5 + .5 * sin(vY * 1.3 - uTime * 2.2), 6.);
-      vec3 col = vec3(.75, .82, 1.) * fres * .9 + uColor * (band * .9 + .18) * (.35 + fres);
-      gl_FragColor = vec4(col, fres * .85 + band * .35 + .06);
+      vec3 col = vec3(.20, .34, .20) * fres * .4 + uColor * band * .30 * (.3 + fres);
+      gl_FragColor = vec4(col, 1.);
     }`,
 };
 
@@ -86,12 +90,12 @@ const petalShader = {
       float y = vUv.y; float w = pow(sin(3.14159 * clamp(y, 0., 1.)), .75) * .46;
       float a = smoothstep(w, w - .12, abs(vUv.x - .5)) * smoothstep(0., .06, y);
       float mid = 1. - abs(vUv.x - .5) * 2.;
-      vec3 col = mix(vC * .35, vC * 1.15, smoothstep(0., .8, y)) + vec3(1.) * mid * (1. - y) * .35;
+      vec3 col = mix(vC * .28, vC * 1.05, smoothstep(0., .85, y)) * (.72 + .28 * mid) + vec3(1., .8, .5) * mid * pow(1. - y, 3.) * .22;
       gl_FragColor = vec4(col, a * .92);
     }`,
 };
 
-const PETALS = ["#ff6ad5", "#c04bff", "#7a6bff", "#3fe0d0", "#5ab8ff", "#ffd6f3", "#ff8fb1"].map((c) => new THREE.Color(c));
+const PETALS = ["#d81f68", "#f0609f", "#ff9cc4", "#f0b04a", "#3f7a3c", "#6f9a3c", "#e0382f"].map((c) => new THREE.Color(c));
 
 function rng(seed: number) {
   let s = seed;
@@ -162,13 +166,65 @@ function Flora({ blossoms, dust }: { blossoms: number; dust: number }) {
     <>
       <instancedMesh ref={petals} args={[geo, mat, count]} frustumCulled={false} />
       <points geometry={pollen} frustumCulled={false}>
-        <pointsMaterial size={0.045} color="#ffc6f0" transparent opacity={0.8} depthWrite={false} blending={THREE.AdditiveBlending} sizeAttenuation />
+        <pointsMaterial size={0.045} color="#ffcf8a" transparent opacity={0.8} depthWrite={false} blending={THREE.AdditiveBlending} sizeAttenuation />
       </points>
     </>
   );
 }
 
-function Cards({ view, onPick }: { view: React.RefObject<SpiralView>; onPick: (i: number) => void }) {
+/** Play with sound if the visitor has turned it on; if the browser won't have that, play silent. */
+const start = (el: HTMLVideoElement) => {
+  el.muted = isMuted();
+  el.play().catch(() => { el.muted = true; el.play().catch(() => { /* low-power mode: the still stays */ }); });
+};
+
+/**
+ * One short film per project. The video element is made when its card first comes near and only
+ * the card at the front plays, so a phone never decodes more than one at a time.
+ */
+function useFilms(view: React.RefObject<SpiralView>, playing: boolean) {
+  const films = useRef<Map<number, { el: HTMLVideoElement; tex: THREE.VideoTexture; ok: boolean }>>(new Map());
+  const front = useRef(-1);
+  useEffect(() => {
+    const all = films.current;
+    return () => { all.forEach(({ el, tex }) => { el.pause(); el.removeAttribute("src"); el.load(); tex.dispose(); }); all.clear(); };
+  }, []);
+  useEffect(() => onMute((m) => { const f = films.current.get(front.current); if (f && !f.el.paused) f.el.muted = m; }), []);
+  useEffect(() => {
+    if (playing) { front.current = -1; return; }
+    films.current.forEach((f) => f.el.pause());
+  }, [playing]);
+  const get = (i: number) => {
+    let f = films.current.get(i);
+    if (!f) {
+      const el = document.createElement("video");
+      el.muted = isMuted(); el.volume = 0.5; el.loop = true; el.playsInline = true; el.preload = "auto"; el.src = `/films/${PROJECTS[i].id}.mp4`;
+      const tex = new THREE.VideoTexture(el);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const made = { el, tex, ok: false };
+      el.addEventListener("playing", () => { made.ok = true; });
+      films.current.set(i, (f = made));
+    }
+    return f;
+  };
+  /** Called every frame; returns the film to show on the front card once it has a picture. */
+  return () => {
+    const v = view.current!, k = Math.max(0, Math.min(N - 1, Math.round(v.f)));
+    if (k !== front.current && Math.abs(v.f - k) < 0.3) {
+      const old = films.current.get(front.current);
+      old?.el.pause();
+      front.current = k;
+      const f = get(k);
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) { f.el.currentTime = 0; start(f.el); }
+      if (k + 1 < N) get(k + 1);
+    }
+    const f = films.current.get(front.current);
+    return f && f.ok && f.el.readyState >= 2 ? { i: front.current, tex: f.tex } : null;
+  };
+}
+
+function Cards({ view, onPick, playing }: { view: React.RefObject<SpiralView>; onPick: (i: number) => void; playing: boolean }) {
+  const film = useFilms(view, playing);
   const textures = useTexture(TEX);
   const hover = useRef(-1);
   const mats = useMemo(() => textures.map((t, i) => {
@@ -176,20 +232,21 @@ function Cards({ view, onPick }: { view: React.RefObject<SpiralView>; onPick: (i
     t.anisotropy = 8;
     return new THREE.ShaderMaterial({
       vertexShader: cardShader.vertex, fragmentShader: cardShader.fragment, transparent: true, depthWrite: false,
-      uniforms: { map: { value: t }, uTime: { value: 0 }, uLit: { value: 1 }, uAlpha: { value: 1 }, uHover: { value: 0 }, uTint: { value: new THREE.Color(PROJECTS[i].color) } },
+      uniforms: { map: { value: t }, uTime: { value: 0 }, uLit: { value: 1 }, uAlpha: { value: 1 }, uHover: { value: 0 }, uFilm: { value: 0 }, uTint: { value: new THREE.Color(PROJECTS[i].color) } },
     });
   }), [textures]);
   const geo = useMemo(() => new THREE.PlaneGeometry(CW, CH), []);
   const meshes = useRef<(THREE.Mesh | null)[]>([]);
 
   useFrame((s) => {
-    const f = view.current!.f, t = s.clock.elapsedTime;
+    const f = view.current!.f, t = s.clock.elapsedTime, now = film();
     mats.forEach((m, i) => {
+      if (now?.i === i) { m.uniforms.map.value = now.tex; m.uniforms.uFilm.value = 1; }
       const d = i - f;
       const face = Math.cos(d * STEP), far = Math.abs(d);
       const a = far > 4 ? 0 : Math.max(0, Math.min(1, (0.22 + 0.78 * Math.max(0, face)) * (1 - Math.max(0, far - 2.5) / 1.5)));
       m.uniforms.uTime.value = t;
-      m.uniforms.uLit.value = Math.max(0, face);
+      m.uniforms.uLit.value = Math.max(0, face) ** 5; // the films are bright, so only the front card gets full light
       m.uniforms.uAlpha.value = a;
       m.uniforms.uHover.value += ((hover.current === i ? 1 : 0) - m.uniforms.uHover.value) * 0.08;
       const mesh = meshes.current[i];
@@ -219,12 +276,12 @@ function Cards({ view, onPick }: { view: React.RefObject<SpiralView>; onPick: (i
   );
 }
 
-function Helix({ view, onPick, phone }: { view: React.RefObject<SpiralView>; onPick: (i: number) => void; phone: boolean }) {
+function Helix({ view, onPick, phone, live }: { view: React.RefObject<SpiralView>; onPick: (i: number) => void; phone: boolean; live: boolean }) {
   const group = useRef<THREE.Group>(null);
   const spine = useRef<THREE.Mesh>(null);
   const spineMat = useMemo(() => new THREE.ShaderMaterial({
     vertexShader: spineShader.vertex, fragmentShader: spineShader.fragment,
-    uniforms: { uTime: { value: 0 }, uColor: { value: new THREE.Color("#7c5cff") } },
+    uniforms: { uTime: { value: 0 }, uColor: { value: new THREE.Color("#f0b04a") } },
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
   }), []);
   const { viewport } = useThree();
@@ -247,23 +304,129 @@ function Helix({ view, onPick, phone }: { view: React.RefObject<SpiralView>; onP
         <cylinderGeometry args={[0.42, 0.42, N * RISE + 30, 48, 1, true]} />
       </mesh>
       <Flora blossoms={phone ? 120 : 260} dust={phone ? 350 : 900} />
-      <Cards view={view} onPick={onPick} />
+      <Cards view={view} onPick={onPick} playing={live} />
     </group>
   );
 }
 
+/**
+ * The space behind the helix: a neural graph, drawn as nerve cells joined to their nearest
+ * neighbours, with signals running along the links. It turns slightly slower than the cards,
+ * so it reads as distance rather than wallpaper.
+ */
+const linkShader = {
+  vertex: /* glsl */ `attribute float aT; attribute vec2 aSeed; varying float vT; varying vec2 vS; varying float vZ;
+    void main(){ vT = aT; vS = aSeed; vec4 p = modelViewMatrix * vec4(position, 1.); vZ = smoothstep(-34., -12., p.z); gl_Position = projectionMatrix * p; }`,
+  fragment: /* glsl */ `uniform float uTime; uniform vec3 uColor; varying float vT; varying vec2 vS; varying float vZ;
+    void main(){
+      float head = fract(uTime * (.10 + .16 * vS.x) + vS.y) * 1.7 - .35;
+      float d = head - vT, pulse = smoothstep(.34, 0., d) * step(0., d);
+      vec3 base = mix(vec3(.10, .26, .20), vec3(.34, .22, .09), vS.x);
+      gl_FragColor = vec4(base * .55 * vZ + mix(uColor, vec3(1., .82, .5), .55) * pulse * vZ * 1.15, 1.);
+    }`,
+};
+const nodeShader = {
+  vertex: /* glsl */ `attribute vec2 aSeed; uniform float uTime, uPx; varying float vA; varying vec2 vS;
+    void main(){ vS = aSeed; vec4 p = modelViewMatrix * vec4(position, 1.); vA = smoothstep(-34., -12., p.z);
+      float beat = pow(.5 + .5 * sin(uTime * (.8 + aSeed.x) + aSeed.y * 6.28), 6.);
+      gl_PointSize = uPx * (13. + 22. * aSeed.x + 16. * beat) * 14. / -p.z; vA *= .55 + .6 * beat; gl_Position = projectionMatrix * p; }`,
+  fragment: /* glsl */ `uniform vec3 uColor; varying float vA; varying vec2 vS;
+    void main(){ float r = length(gl_PointCoord - .5) * 2.; float a = smoothstep(1., 0., r); a = a * a * a * .5 + smoothstep(.26, .16, r) * .9;
+      gl_FragColor = vec4(mix(vec3(1., .78, .42), uColor, vS.x * .6) * a * vA, 1.); }`,
+};
+
+function Neurons({ view, count }: { view: React.RefObject<SpiralView>; count: number }) {
+  const group = useRef<THREE.Group>(null);
+  const { viewport } = useThree();
+  const built = useMemo(() => {
+    const r = rng(77), pts: THREE.Vector3[] = [];
+    // cells gather in loose layers, the way they are usually drawn, but in the round
+    for (let i = 0; i < count; i++) {
+      const layer = i % 7, a = (layer / 7) * Math.PI * 2 + (r() - 0.5) * 0.7, rad = 7.5 + r() * 7;
+      pts.push(new THREE.Vector3(Math.sin(a) * rad, (r() - 0.5) * 26, Math.cos(a) * rad));
+    }
+    const pos: number[] = [], t: number[] = [], seed: number[] = [], seen = new Set<string>();
+    pts.forEach((p, i) => {
+      const near = pts.map((q, j) => [p.distanceToSquared(q), j]).filter(([, j]) => j !== i).sort((x, y) => x[0] - y[0]).slice(0, 4);
+      near.forEach(([, j]) => {
+        const key = i < j ? `${i}-${j}` : `${j}-${i}`;
+        if (seen.has(key)) return;
+        seen.add(key);
+        // each link sags a little, so it reads as a fibre and not a ruler line
+        const q = pts[j], mid = p.clone().add(q).multiplyScalar(0.5).add(new THREE.Vector3((r() - 0.5) * 0.7, (r() - 0.5) * 0.7, (r() - 0.5) * 0.7));
+        const curve = new THREE.QuadraticBezierCurve3(p, mid, q), sx = r(), sy = r(), n = 8;
+        for (let k = 0; k < n; k++) for (const e of [k, k + 1]) { const c = curve.getPoint(e / n); pos.push(c.x, c.y, c.z); t.push(e / n); seed.push(sx, sy); }
+      });
+    });
+    const lines = new THREE.BufferGeometry();
+    lines.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    lines.setAttribute("aT", new THREE.Float32BufferAttribute(t, 1));
+    lines.setAttribute("aSeed", new THREE.Float32BufferAttribute(seed, 2));
+    const cells = new THREE.BufferGeometry().setFromPoints(pts);
+    cells.setAttribute("aSeed", new THREE.Float32BufferAttribute(pts.flatMap(() => [r(), r()]), 2));
+    const opts = { transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending };
+    return {
+      lines, cells,
+      lineMat: new THREE.ShaderMaterial({ vertexShader: linkShader.vertex, fragmentShader: linkShader.fragment, uniforms: { uTime: { value: 0 }, uColor: { value: new THREE.Color("#f0b04a") } }, ...opts }),
+      cellMat: new THREE.ShaderMaterial({ vertexShader: nodeShader.vertex, fragmentShader: nodeShader.fragment, uniforms: { uTime: { value: 0 }, uPx: { value: 1 }, uColor: { value: new THREE.Color("#f0b04a") } }, ...opts }),
+    };
+  }, [count]);
+  const tint = useRef(new THREE.Color());
+  useFrame((s) => {
+    const g = group.current!, v = view.current!, t = s.clock.elapsedTime;
+    g.rotation.y = -v.f * 0.42 + t * 0.012;
+    g.position.y = Math.sin(v.f * 0.6) * 1.4;
+    g.children.forEach((c) => {
+      const u = ((c as THREE.Mesh).material as THREE.ShaderMaterial).uniforms;
+      u.uTime.value = t; u.uColor.value.lerp(tint.current.set(v.color), 0.05);
+      if (u.uPx) u.uPx.value = s.gl.getPixelRatio();
+    });
+  });
+  return (
+    <group ref={group} position-z={-9} scale={viewport.aspect < 1 ? 0.8 : 1} renderOrder={-10}>
+      <lineSegments geometry={built.lines} material={built.lineMat} frustumCulled={false} renderOrder={-10} />
+      <points geometry={built.cells} material={built.cellMat} frustumCulled={false} renderOrder={-9} />
+    </group>
+  );
+}
+
+/** Turning the helix quickly sends a slow wave through the glass in front of it. */
+function Ripple({ view, state }: { view: React.RefObject<SpiralView>; state: React.RefObject<LiquidState> }) {
+  const last = useRef(0);
+  const out = useRef(state);
+  useFrame(() => {
+    const f = view.current!.f, s = out.current.current!;
+    s.wave += (Math.min(1, Math.abs(f - last.current) * 14) - s.wave) * 0.08;
+    last.current = f;
+  });
+  return null;
+}
+
+/** Drops the resolution a notch when frames run long, and puts it back when there is room. */
+function Pace({ max }: { max: number }) {
+  const setDpr = useThree((s) => s.setDpr);
+  return <PerformanceMonitor onChange={({ factor }) => setDpr(Math.round((0.8 + (max - 0.8) * factor) * 20) / 20)} factor={0.75} flipflops={4} onFallback={() => setDpr(1)} />;
+}
+
 export default function SpiralScene({ view, onPick, live, phone }: { view: React.RefObject<SpiralView>; onPick: (i: number) => void; live: boolean; phone: boolean }) {
+  const state = useRef<LiquidState>({ wave: 0, fade: 0 });
+  const max = Math.min(typeof devicePixelRatio === "number" ? devicePixelRatio : 1, phone ? 1.6 : 1.75);
   return (
     <Canvas
       className="sp-canvas"
       frameloop={live ? "always" : "never"}
-      dpr={phone ? [1, 1.3] : [1, 1.75]}
+      dpr={max}
       camera={{ position: [0, 0, 13], fov: 32, near: 0.1, far: 60 }}
-      gl={{ alpha: true, antialias: true, powerPreference: "high-performance" }}
+      gl={{ alpha: false, antialias: false, powerPreference: "high-performance" }}
     >
+      <color attach="background" args={["#0b1511"]} />
+      <Pace max={max} />
+      <Neurons view={view} count={phone ? 90 : 170} />
       <Suspense fallback={null}>
-        <Helix view={view} onPick={onPick} phone={phone} />
+        <Helix view={view} onPick={onPick} phone={phone} live={live} />
       </Suspense>
+      <Ripple view={view} state={state} />
+      <LiquidPass state={state} />
     </Canvas>
   );
 }

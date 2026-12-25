@@ -15,6 +15,9 @@ export type Project = {
   title: string;
   kicker: string;
   tagline: string;
+  /** the line under the title in the spiral, and two sentences on what it is */
+  hook: string;
+  blurb: string;
   color: string;
   image: string;
   imageNote: string;
@@ -55,12 +58,14 @@ export const PROJECTS: Project[] = [
     title: "F.O.R.G.E.",
     kicker: "deepfake forensics · C-DAC (MeitY)",
     tagline: "Detect. Explain. Authenticate.",
-    color: "#ff5d73",
+    hook: "Not whether it is fake. Why.",
+    blurb: "F.O.R.G.E. reads a passage of text, a photograph or a voice recording and shows an investigator exactly where it stops being believable.",
+    color: "#ff8a72",
     image: "/work/forge.jpg",
     imageNote: "Interface illustration of the text, image and audio modules",
-    context: "Forensic Observation and Recognition Gateway for Emerging Generative Exploits. Designed and built end to end during my AI Research & Development internship at C-DAC, Centre in NorthEast (IIT Guwahati Research Park), May – Jul 2026, for India's National Cyber Crime Reporting Portal.",
+    context: "I built F.O.R.G.E. end to end during my AI Research & Development internship at C-DAC, Centre in NorthEast, from May to July 2026, for India's National Cyber Crime Reporting Portal. The name stands for Forensic Observation and Recognition Gateway for Emerging Generative Exploits. It treats every file as evidence first and as a prediction problem second.",
     problem:
-      "Investigators now receive AI-generated text, synthetic images, cloned voices and deepfake video as evidence. A detector that only answers \"real\" or \"fake\" is useless to them: they need to know why, with evidence that hasn't been tampered with.",
+      "A complaint now arrives with a paragraph nobody wrote, a face that never existed or a voice cloned from a few seconds of audio. An investigator can't act on the word \"fake\". They need the sentence, the patch of skin or the half second of sound that gave it away, and proof that the file hasn't changed since it was handed in.",
     solution: [
       "One upload, routed by media type to dedicated text, image, audio and video pipelines.",
       "Every verdict carries its reasons: sentence-level SHAP, Grad-CAM heatmaps, and acoustic-parameter contributions.",
@@ -103,12 +108,14 @@ export const PROJECTS: Project[] = [
     title: "NetraAI",
     kicker: "DR screening · MATLAB digital twin",
     tagline: "A prediction is not enough.",
-    color: "#5dffb0",
+    hook: "A prediction is not enough.",
+    blurb: "Before NetraAI grades a retina, it asks whether the photo can be trusted, whether the damage it sees supports the grade, and where the patient should go next.",
+    color: "#6fe0b8",
     image: "/work/netraai.jpg",
     imageNote: "Live site · netraai-two.vercel.app",
-    context: "Explainable diabetic-retinopathy screening for rural workflows, built on the ANEYE foundation, plus a MATLAB Simulink / SimEvents digital twin of a whole district's screening operation.",
+    context: "NetraAI screens for diabetic retinopathy in places where the nearest eye specialist may be a day's travel away. It is built on my ANEYE research and paired with a MATLAB digital twin of an entire district, so the medical question and the logistics question get answered together.",
     problem:
-      "Diabetic retinopathy causes preventable blindness, and rural India has too few ophthalmologists. Most screening AI maps an image straight to a grade, even when the photo is unusable or the evidence disagrees, and nobody checks whether the district can carry the load.",
+      "Diabetic retinopathy steals sight slowly and preventably. Most screening models turn a picture into a grade and stop there, even when the picture is blurred or the evidence disagrees with the answer. And almost nobody checks whether a rural district has the cameras, bandwidth and doctors to follow through.",
     solution: [
       "Global context and local evidence are inferred independently, then compared: a whole-retina grader and a high-resolution lesion branch.",
       "TRACE-DR turns explainability into a gate: quality, pathology concordance and explanation integrity decide whether to route, review or refer.",
@@ -157,12 +164,14 @@ export const PROJECTS: Project[] = [
     title: "ATLAS",
     kicker: "scientific ML · ionosphere",
     tagline: "Continuous fields from scattered signals.",
-    color: "#b48cff",
+    hook: "Drawing the sky between satellites.",
+    blurb: "Navigation satellites only sample the ionosphere where their signals happen to pass. ATLAS fills in the rest, and marks the places where it is guessing.",
+    color: "#9db9ff",
     image: "/work/atlas.jpg",
     imageNote: "Actual reconstruction · 10 Oct 2024, 12:00 UTC · 3,500 observations",
-    context: "Independent research on reconstructing ionospheric electron content (VTEC) from sparse, irregular GNSS observations, and on saying honestly where the map can be trusted.",
+    context: "ATLAS is my independent research project. It rebuilds the electron content of the ionosphere from sparse, uneven GNSS readings. I compared geostatistics, neural fields and graph networks on real archived data, and the careful classical method won. The write-up says so.",
     problem:
-      "GNSS signals are delayed by the ionosphere, but measurements only exist where satellites and receivers happen to line up. Turning scattered points into a continuous global map, with honest uncertainty, is hard.",
+      "Every satellite signal bends a little on its way down, and that delay can only be measured where a satellite and a receiver line up. The result is a map that is crowded over some countries and blank over oceans. Filling the blanks is easy. Knowing how far to believe them is the hard part.",
     solution: [
       "Compared geostatistics, neural fields (MLP / SIREN) and graph neural fields on real archived GNSS data.",
       "The winner: a regularised spherical trend plus calibrated local residual Kriging. Graph fusion is reported as the minor extension it is.",
@@ -206,12 +215,14 @@ export const PROJECTS: Project[] = [
     title: "FLINT",
     kicker: "experiment-driven failure diagnosis",
     tagline: "Don't rerun the test. Run the experiment.",
-    color: "#ffb347",
+    hook: "Don't rerun it. Interrogate it.",
+    blurb: "When a test fails once and then passes, FLINT doesn't press retry. It lists the suspects, picks the most telling experiment and keeps going until one explanation holds.",
+    color: "#ffb35e",
     image: "/work/flint.jpg",
     imageNote: "Real local run · interaction case, 6 of 16 units",
-    context: "A research prototype of an agent that diagnoses flaky and failing tests by choosing which experiment to run next, instead of retrying blindly.",
+    context: "FLINT is a research prototype of an agent that diagnoses flaky tests like a careful scientist. It holds several explanations at once, spends a small budget on the experiment that will separate them best, and is allowed to say it doesn't know.",
     problem:
-      "A CI run fails, the rerun passes. Was it a regression, shared state, the environment, or an interaction of several conditions? Retries show the inconsistency but not the cause, and trying every combination gets expensive.",
+      "The build goes red. Someone hits rerun, it goes green, and everyone moves on. Whatever caused it is still in there: leaked state, test order, the environment, or two of them together. Retrying proves the test is unreliable. It never says why.",
     solution: [
       "Competing explanations are explicit hypotheses (order, environment, interaction, persistent, stable, plus an unmodelled fallback) with beliefs over them.",
       "Each step picks the affordable experiment with the highest expected information gain per unit of test execution.",
@@ -253,12 +264,14 @@ export const PROJECTS: Project[] = [
     title: "PULSE",
     kicker: "ML netcode · multiplayer",
     tagline: "Fresh state, half the bandwidth.",
-    color: "#4de1ff",
+    hook: "Send less. Know sooner.",
+    blurb: "PULSE learns when each player needs an update and when sending one would only clog the line. In testing it used half the bandwidth and the game state arrived fresher.",
+    color: "#62dfe8",
     image: "/work/pulse.jpg",
     imageNote: "Actual network observatory · bot run 20261213_234028",
-    context: "Predictive Update Latency Scheduling Engine: research on adaptive state synchronisation for real-time multiplayer games.",
+    context: "PULSE stands for Predictive Update Latency Scheduling Engine. It is a piece of multiplayer netcode that chooses its own pace for every client, trained on 69,000 what-if examples of what would have happened had it sent more, or less.",
     problem:
-      "Multiplayer servers usually send snapshots at a fixed rate. On a bad network that wastes bandwidth, overflows queues and leaves players looking at stale positions.",
+      "Most game servers talk at a fixed rate, whatever the network is doing. On a bad connection that is the worst thing they can do: updates pile up in a queue, and players end up shooting at where someone used to be.",
     solution: [
       "A per-client scheduler chooses a snapshot rate (15–90 Hz) from delayed receiver telemetry.",
       "Counterfactual learning: the simulator forks candidate actions, learns their 500 ms outcomes, and native LightGBM models score the options.",
@@ -299,12 +312,14 @@ export const PROJECTS: Project[] = [
     title: "ANEYE",
     kicker: "retinal research platform · multi-disease",
     tagline: "Eight diseases. One photograph.",
-    color: "#c6ff5d",
+    hook: "What one photograph can honestly say.",
+    blurb: "One picture of the back of the eye can carry signs of glaucoma, cataract, diabetes or high blood pressure. ANEYE is the research platform I built to read them.",
+    color: "#ffa3b4",
     image: "/work/aneye.jpg",
     imageNote: "ODIR-5K fundus and the model's actual confusion matrix",
-    context: "The broader retinal-AI research platform behind my eye-health work: multi-disease fundus classification, image quality, anatomy and explainability, built as a reusable FastAPI + React foundation.",
+    context: "ANEYE is the groundwork beneath NetraAI: classification across eight categories, image quality, retinal anatomy and explanations, built as pieces other projects can reuse. It draws on three public datasets taken with very different cameras.",
     problem:
-      "A single fundus photograph can show cataract, glaucoma, AMD, hypertensive changes, myopia or diabetic retinopathy, but labelled data is small, unbalanced and comes from different cameras. A model trained on one clinic's images quietly fails on the next.",
+      "Eye datasets are small, lopsided and shot on different machines. A model that looks brilliant on one clinic's photographs can quietly fall apart on the next, and rare diseases disappear into the average unless someone makes them count.",
     solution: [
       "Domain handling first: a CycleGAN stage translates fundus images across camera and illumination styles, alongside CLAHE and photometric augmentation.",
       "An EfficientNet-B0 backbone trained as an eight-class classifier with inverse-frequency class weights, so rare diseases still count.",
@@ -347,12 +362,14 @@ export const PROJECTS: Project[] = [
     title: "ASHACONNECT",
     kicker: "voice-first health operations",
     tagline: "Less time on registers. More time for people.",
-    color: "#ffb454",
+    hook: "Less paperwork. More people.",
+    blurb: "India's ASHA workers carry village healthcare on foot, and then carry the registers home. ASHACONNECT lets them simply say what happened, in the language they think in.",
+    color: "#ffc765",
     image: "/work/ashaconnect.jpg",
     imageNote: "Interface illustration of the staff workspace and voice dock",
-    context: "A workflow platform for India's Accredited Social Health Activists (ASHAs), the community health workers who connect villages to the public health system.",
+    context: "ASHACONNECT is a voice-first workspace for Accredited Social Health Activists, the women who link villages to the public health system. A worker speaks in Hindi, Hinglish, English or Nepali. The assistant finds the right person, does the work and says it is done only once it really is.",
     problem:
-      "ASHA workers juggle household visits, maternal care, immunisation follow-ups and reports across fragmented paper registers. Data entry is repetitive, and follow-ups get missed.",
+      "A single day can mean a pregnancy check, three vaccinations, a follow-up and a report, each in its own paper register. The same name gets written five times. What slips through is never the paperwork. It is the visit somebody was waiting for.",
     solution: [
       "ASHA AI, a live voice agent: workers speak in Hindi, Hinglish, English or Nepali, and it carries out real, authenticated actions on the records.",
       "An allow-listed action gateway: the agent can only call declared tools, resolves spoken names against the database, and asks when a match is ambiguous.",
@@ -393,12 +410,14 @@ export const PROJECTS: Project[] = [
     title: "Digi-Darshan",
     kicker: "real-time crowd intelligence",
     tagline: "Predict the crowd before it forms.",
-    color: "#ffd166",
+    hook: "See the rush before it gathers.",
+    blurb: "At a temple on a festival morning, a crowd becomes dangerous long before it looks dangerous. Digi-Darshan forecasts the build-up while there is still time to spread it out.",
+    color: "#ffcf7a",
     image: "/work/digidarshan.jpg",
     imageNote: "Interface illustration of the command centre",
-    context: "A crowd-management and booking platform for pilgrimage sites, with portals for pilgrims, temple administrators and a command centre.",
+    context: "Digi-Darshan gives pilgrims a calm way to book a time, gives temples a clear view of who is coming, and gives the command centre an early warning. One system, with three very different people looking at it.",
     problem:
-      "Large religious gatherings face overcrowding, stampede risk, manual visitor management and long waits, with no forecasting and no single view of what's happening.",
+      "Pilgrimage sites are run on experience and loudspeakers. By the time a gate is visibly packed, the people who made it so are already on the road, and nobody has one view of what is about to arrive.",
     solution: [
       "A crowd engine estimates congestion and forecasts build-up from historical and live data.",
       "Smart slot booking validates capacity so visitors are spread across the day.",
@@ -440,12 +459,14 @@ export const PROJECTS: Project[] = [
     title: "HackPath AI",
     kicker: "hackathon decision intelligence",
     tagline: "Find the problem you can actually ship.",
-    color: "#ff7a45",
+    hook: "Pick the fight you can win.",
+    blurb: "Smart India Hackathon 2026 offered 226 problem statements. HackPath AI reads your team's real skills and tells you which ones you could finish, with the reasoning in plain sight.",
+    color: "#ff9a72",
     image: "/work/hackpath.jpg",
     imageNote: "Running locally · Discover view, 226 SIH 2026 statements ranked",
-    context: "A full-stack decision-support platform built around the Smart India Hackathon 2026 catalogue: it maps a team's profile to every problem statement, ranks them by fit and shows exactly what's missing.",
+    context: "HackPath AI came out of watching teams spend their best hours choosing. It keeps what you know apart from what you wish you knew, scores every statement with a formula you can read, and hands you a dossier on the ones worth your weekend.",
     problem:
-      "Picking the problem statement decides a hackathon as much as the build does. Teams scroll through hundreds of statements and choose on instinct, without weighing their real skills, the hardware involved or the hours left.",
+      "Teams scroll through hundreds of statements and pick the one that sounds exciting. Halfway through the night they find out it needed hardware nobody owns. The choice decided the result before the first line of code.",
     solution: [
       "Team DNA: each member's role, level, skills and interests, kept separate so an interest never becomes a fake skill.",
       "A transparent, deterministic ranker scores all 226 statements on skill coverage, feasibility and a beginner signal, and returns the gaps.",
@@ -489,12 +510,14 @@ export const PROJECTS: Project[] = [
     title: "WEMATCH",
     kicker: "recommendation reliability",
     tagline: "Job matches, backed by evidence.",
-    color: "#ff8fc4",
+    hook: "It remembers what you said no to.",
+    blurb: "Job agents are good at finding roles and bad at listening. WEMATCH sits between the agent and you, and decides what deserves to be sent, checked, left out or never shown again.",
+    color: "#ffb796",
     image: "/work/wematch.jpg",
     imageNote: "Live site · wematch-3cpm.onrender.com",
-    context: "An independent prototype: a decision layer that sits after any career-recommendation engine and makes its delivery decisions explainable.",
+    context: "WEMATCH began with my own internship search. Roles I had turned down kept coming back, and a missing stipend was treated as good news. So I built the layer that was missing: not another job agent, but a memory and a set of rules for the ones that already exist.",
     problem:
-      "A career agent can understand \"I need at least ₹20k for SWE roles\" or \"stop showing me this company\", and still recommend the wrong job next week. Preferences get forgotten, listings change, and the same vacancy reappears under another alias.",
+      "Finding jobs is a solved problem. Respecting an answer isn't. If a listing leaves out the salary, the honest reply is \"ask\", not \"looks great\". And once someone says never again, it should stay never, even when the same job returns under a different title.",
     solution: [
       "Approved conversational preferences become persistent, versioned policies. An LLM may propose; only approval writes.",
       "A deterministic reliability gate decides send, verify, exclude or suppress for every pick, with linked evidence.",
@@ -556,5 +579,5 @@ export const CONTACT = {
   email: "ashishranjan1109@gmail.com",
   linkedin: "https://www.linkedin.com/in/ashish-ranjan-77a422371",
   github: "https://github.com/Ashish-Ranjan11",
-  resume: "https://drive.google.com/file/d/1UWJXhJ_u6I-sxrCFIDI6RLMnxLoXxlIh/view?usp=sharing",
+  resume: "https://drive.google.com/file/d/1wo3kBGz4tzpnCVles0voBMvzBiOF29n-/view",
 };

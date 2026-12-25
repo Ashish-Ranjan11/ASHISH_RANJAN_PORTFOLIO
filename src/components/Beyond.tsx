@@ -1,85 +1,63 @@
 "use client";
-import { useEffect, useRef } from "react";
+import dynamic from "next/dynamic";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { sfx } from "@/lib/audio";
 
 gsap.registerPlugin(ScrollTrigger);
 
-/** Each role is set like a poster: the designer side of me gets to show, not tell. */
-const POSTERS = [
+const BookScene = dynamic(() => import("./BookScene"), { ssr: false });
+
+export type Chapter = { no: string; word: string; org: string; role: string; cutout: string; caption: string; /** the story, up to its last word */ text: string; /** that last word, which jumps to the next chapter */ leaps: string };
+
+const CHAPTERS: Chapter[] = [
   {
-    no: "01", word: "ARGUE", org: "Reverbs", detail: "The Debating & Literary Club · SMIT", role: "Co-Lead",
-    line: "Co-leading the campus debating and literary club: debates, Model UN and literary events, and the people who run them.",
-    bg: "#f1ece1", ink: "#0c0b10", accent: "#ff3d9a",
+    no: "one", word: "Argue", org: "Reverbs", role: "Co-Lead, the Debating & Literary Club of SMIT", cutout: "/shop/pop-mic.webp", caption: "In which everybody disagrees",
+    text: "Two people disagree in front of a room, politely, with a clock running. That is a good evening at Reverbs, the club I co-lead. What I keep from it: say it plainly, then show how you got there. But a plain word still wants a", leaps: "picture.",
   },
   {
-    no: "02", word: "FRAME", org: "CINEMATES", detail: "SMIT", role: "Executive Director, Design",
-    line: "Leading the club's visual design: identity, posters and visual storytelling for every screening and event.",
-    bg: "#ff3d9a", ink: "#0c0b10", accent: "#f1ece1",
+    no: "two", word: "Frame", org: "CINEMATES", role: "Executive Director, Design, SMIT", cutout: "/shop/pop-film.webp", caption: "In which the lights go down",
+    text: "So the words go looking for one. At CINEMATES I direct the design: the identity, the posters, the picture you carry home from a screening. People feel a thing before they read it. Then it has to face a", leaps: "stranger.",
   },
   {
-    no: "03", word: "PERSUADE", org: "Model UN · Debate", detail: "conferences & circuits", role: "Delegate & Speaker",
-    line: "Research, rebuttal and diplomacy under a clock: the same muscle I use to defend a model's numbers.",
-    bg: "#2f3cff", ink: "#f1ece1", accent: "#d4ff3a",
+    no: "three", word: "Persuade", org: "Model UN & debate", role: "Delegate and speaker", cutout: "/shop/pop-gavel.webp", caption: "In which somebody has to agree",
+    text: "Model UN is a room full of them. You learn the other side's case better than your own, stand up, and try to leave with an agreement. I defend a model's numbers the same way. Then the book goes back on its", leaps: "shelf.",
   },
 ];
 
-/**
- * Beyond the code: a slit opens onto the stage (clip-path reveal),
- * then three role posters slide past horizontally as you scroll.
- */
+const PHONE = "(max-aspect-ratio: 9/10)";
+const watch = (cb: () => void) => { const mq = matchMedia(PHONE); mq.addEventListener("change", cb); return () => mq.removeEventListener("change", cb); };
+
+/** Life outside the lab, told as one story in three chapters, in a book off the shop's own shelf. */
 export default function Beyond() {
-  const root = useRef<HTMLElement>(null);
+  const root = useRef<HTMLElement>(null), progress = useRef(0);
+  const [live, setLive] = useState(false), [near, setNear] = useState(false);
+  const phone = useSyncExternalStore(watch, () => matchMedia(PHONE).matches, () => false);
+
   useEffect(() => {
-    const ctx = gsap.context(() => {
-      const track = root.current!.querySelector<HTMLElement>(".bp-track")!;
-      let lastPoster = -1;
-      const tl = gsap.timeline({
-        scrollTrigger: {
-          trigger: root.current, start: "top top", end: "bottom bottom", scrub: 0.7,
-          onUpdate: (s) => { const k = Math.floor(Math.max(0, s.progress - 0.35) / 0.2); if (k !== lastPoster && k >= 0 && k < 3) { lastPoster = k; sfx.whoosh(); } },
-        },
-      });
-      tl.fromTo(".bp-mask", { clipPath: "inset(30% 49.5% 30% 49.5%)" }, { clipPath: "inset(0% 49.5% 0% 49.5%)", duration: 0.35, ease: "power2.inOut" })
-        .to(".bp-mask", { clipPath: "inset(0% 0% 0% 0%)", duration: 0.7, ease: "expo.inOut" })
-        .fromTo(".bp-word", { yPercent: 110 }, { yPercent: 0, stagger: 0.1, duration: 0.5, ease: "expo.out" }, "-=0.3")
-        .to(track, { x: () => -(track.scrollWidth - innerWidth), duration: 3, ease: "none" }, "+=0.15")
-        .to({}, { duration: 0.2 });
-    }, root);
-    return () => ctx.revert();
+    let turned = 0;
+    const st = ScrollTrigger.create({
+      trigger: root.current, start: "top top", end: "bottom bottom",
+      onUpdate: (s) => {
+        progress.current = s.progress;
+        const k = Math.floor(s.progress * 8.15 - 0.55); // a rustle as each leaf goes over
+        if (k !== turned) { turned = k; sfx.whoosh(); }
+      },
+    });
+    const io = new IntersectionObserver(([e]) => setLive(e.isIntersecting), { rootMargin: "10% 0px" });
+    // the pages are printed a little before they are needed, not on the frame they appear
+    const soon = new IntersectionObserver(([e]) => { setNear(e.isIntersecting); }, { rootMargin: "150% 0px" });
+    io.observe(root.current!); soon.observe(root.current!);
+    return () => { st.kill(); io.disconnect(); soon.disconnect(); };
   }, []);
 
   return (
-    <section className="beyond" ref={root} id="beyond">
-      <div className="bp-stage">
-        <div className="bp-mask">
-          <div className="bp-track">
-            <div className="bp-intro">
-              <div className="mono bp-k">BEYOND THE CODE</div>
-              <h2 className="display bp-title">
-                <span className="bp-line"><span className="bp-word">I <span className="serif">design,</span></span></span>
-                <span className="bp-line"><span className="bp-word">I <span className="cond">DEBATE,</span></span></span>
-                <span className="bp-line"><span className="bp-word"><span className="serif">and</span> I LEAD.</span></span>
-              </h2>
-              <p className="serif bp-sub">The rooms outside the lab: where I learned to argue for an idea, and to make it look right.</p>
-              <div className="mono bp-scroll">keep scrolling →</div>
-            </div>
-            {POSTERS.map((p) => (
-              <article key={p.no} className="bp-poster" style={{ background: p.bg, color: p.ink, ["--acc" as string]: p.accent }} onMouseEnter={() => sfx.hover()}>
-                <div className="bp-ptop mono"><span>{p.no} / 03</span><span>{p.detail}</span></div>
-                <div className="bp-giant display">{p.word}</div>
-                <div className="bp-pbottom">
-                  <div>
-                    <div className="display bp-org">{p.org}</div>
-                    <div className="serif bp-role">{p.role}</div>
-                  </div>
-                  <p>{p.line}</p>
-                </div>
-              </article>
-            ))}
-          </div>
-        </div>
+    <section className="beyond bk" ref={root} id="beyond">
+      <div className="bk-stage" aria-hidden>{near && <BookScene live={live} phone={phone} progress={progress} chapters={CHAPTERS} />}</div>
+      <div className="sr-only">
+        <h2>Beyond the code</h2>
+        {CHAPTERS.map((c) => <article key={c.no}><h3>{c.org}</h3><p>{c.role}</p><p>{c.text} {c.leaps}</p></article>)}
       </div>
     </section>
   );

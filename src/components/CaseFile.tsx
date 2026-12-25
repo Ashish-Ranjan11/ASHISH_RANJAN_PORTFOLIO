@@ -5,7 +5,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 import { LANES, PROJECTS, SYSTEM_KEYS, type Project } from "@/data/projects";
 import { DEEP, type Pipeline } from "@/data/deep";
-import { sfx } from "@/lib/audio";
+import { isMuted, sfx } from "@/lib/audio";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -223,14 +223,13 @@ export default function CaseFile({ p, onClose, onNav, onClosing }: { p: Project 
   const d = DEEP[p.id];
   const i0 = PROJECTS.findIndex((x) => x.id === p.id);
   const next = PROJECTS[(i0 + 1) % PROJECTS.length];
-  const shot = d?.gallery[0] ?? { src: p.image, note: p.imageNote };
-  const walkShots = d ? d.gallery.slice(d.gallery.length > 1 ? 1 : 0) : [];
+  const walkShots = d ? d.gallery : [];
   const jump = (k: number) => { const t = ref.current?.querySelector<HTMLElement>(`[data-chap="${k}"]`); if (t && ref.current) ref.current.scrollTo({ top: t.offsetTop - 40, behavior: "smooth" }); sfx.tick(); };
 
   return (
     <div className="casefile" ref={ref} tabIndex={-1} data-lenis-prevent role="dialog" aria-modal="true" aria-label={`${p.title} case file`} style={{ ["--accent" as string]: p.color, outline: "none" }}>
       <div className="cf-ghost display" aria-hidden>{p.title} · {p.title} · {p.title}</div>
-      <button className="cf-close mono" onClick={() => shutRef.current()} onMouseEnter={() => sfx.hover()} data-cursor="close">CLOSE ✕</button>
+      <button className="cf-close mono" onClick={() => shutRef.current()} onMouseEnter={() => sfx.hover()} data-cursor="close">Close ✕</button>
       <nav className="cf-index mono" aria-label="Case file sections">
         <div className="cf-progress"><i /></div>
         {CHAPTERS.map((c, k) => (
@@ -243,7 +242,7 @@ export default function CaseFile({ p, onClose, onNav, onClosing }: { p: Project 
       <div className="cf-inner" ref={inner}>
         <header className="cf-hero">
           <div className="cf-headtext">
-            <div className="mono cf-in" style={{ color: p.color }}>CASE FILE · {String(i0 + 1).padStart(2, "0")} / {String(PROJECTS.length).padStart(2, "0")} · {p.kicker.toUpperCase()}</div>
+            <div className="mono cf-in" style={{ color: p.color }}>{p.kicker}</div>
             <h2 className="display cf-title" style={{ fontSize: `min(150px, ${(29 / (p.title.length * 0.8)).toFixed(2)}vw)` }}>
               <span className="serif cf-in">the case of</span>
               <span className="cf-split" aria-label={p.title}>{p.title.split("").map((c, k) => <span key={k} className="ch" aria-hidden>{c}</span>)}</span>
@@ -255,33 +254,32 @@ export default function CaseFile({ p, onClose, onNav, onClosing }: { p: Project 
           <figure className="cf-shot">
             <div className="cf-browser"><i /><i /><i /><span className="mono">{p.live?.[0]?.href.replace("https://", "") ?? p.github.replace("https://", "")}</span></div>
             <div className="cf-shotimg">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={shot.src} alt={`${p.title}: ${shot.note}`} />
+              <video src={`/films/${p.id}.mp4`} poster={`/films/${p.id}.jpg`} ref={(el) => { if (el) { el.volume = 0.5; el.muted = isMuted(); if (matchMedia("(prefers-reduced-motion: reduce)").matches) { el.controls = true; return; } el.play().catch(() => { el.muted = true; el.play().catch(() => {}); }); } }} loop playsInline aria-label={`${p.title}, the short film`} />
             </div>
-            <figcaption className="mono">{shot.note}</figcaption>
+            <figcaption className="mono">{p.title}, the short film</figcaption>
           </figure>
         </header>
 
         <section className="cf-grid" data-chap="0">
           <div className="glass cf-card cf-r">
-            <h3 className="mono cf-h">01 · PROBLEM</h3>
+            <h3 className="mono cf-h">The problem</h3>
             <p className="cf-big">{p.problem}</p>
           </div>
           <div className="glass cf-card cf-r" data-chap="1">
-            <h3 className="mono cf-h">02 · APPROACH</h3>
+            <h3 className="mono cf-h">What I did</h3>
             <ol className="cf-steps">{p.solution.map((s, k) => <li key={k}><span className="mono">{String(k + 1).padStart(2, "0")}</span>{s}</li>)}</ol>
           </div>
         </section>
 
         <section className="glass cf-card cf-wide cf-r" data-chap="2">
-          <h3 className="mono cf-h">03 · SYSTEM OVERVIEW</h3>
+          <h3 className="mono cf-h">The whole system</h3>
           <p className="cf-lede">The whole system on one page. Dots are requests moving through it.</p>
           <Diagram p={p} />
         </section>
 
         {d && (
           <section className="cf-wide cf-pipes" data-chap="3">
-            <h3 className="mono cf-h cf-sec">04 · PIPELINES</h3>
+            <h3 className="mono cf-h cf-sec">The pipelines</h3>
             <p className="cf-lede cf-r">
               <span className="display cf-pcount">{d.pipelines.length}</span> pipelines run inside {p.title}. Each one below is a separate path, stage by stage.
             </p>
@@ -293,7 +291,7 @@ export default function CaseFile({ p, onClose, onNav, onClosing }: { p: Project 
           <section className="cf-walk" data-chap="4" style={{ height: `${70 + (d.walk.length + walkShots.length) * 42}vh` }}>
             <div className="cf-walkstick">
               <div className="cf-walklabel">
-                <h3 className="mono">05 · WALKTHROUGH</h3>
+                <h3 className="mono">A walk through it</h3>
                 <div className="display cf-walktitle">Follow <span className="serif">{d.in}</span> through it.</div>
               </div>
               <div className="cf-walktrack">
@@ -323,7 +321,7 @@ export default function CaseFile({ p, onClose, onNav, onClosing }: { p: Project 
         )}
 
         <section className="cf-card cf-wide" data-chap="5">
-          <h3 className="mono cf-h">06 · SYSTEM DESIGN</h3>
+          <h3 className="mono cf-h">How it is built</h3>
           <div className="cf-sys">
             {SYSTEM_KEYS.map((k) => (
               <div key={k} className="glass cf-sysitem cf-r"><b>{k}</b><p>{p.system[k]}</p></div>
@@ -332,7 +330,7 @@ export default function CaseFile({ p, onClose, onNav, onClosing }: { p: Project 
         </section>
 
         <section className="cf-card cf-wide" data-chap="6">
-          <h3 className="mono cf-h">07 · RESULTS</h3>
+          <h3 className="mono cf-h">What came out</h3>
           <div className="cf-results">
             {p.results.map((r) => (<div key={r.k} className="cf-r"><div className="display cf-num" data-v={r.v}>{r.v}</div><div className="mono dim">{r.k}</div></div>))}
           </div>
@@ -344,7 +342,7 @@ export default function CaseFile({ p, onClose, onNav, onClosing }: { p: Project 
         </section>
 
         <button className="cf-next" onClick={() => { sfx.whoosh(); onNav?.(next); }} onMouseEnter={() => sfx.hover()} data-cursor="open" style={{ ["--next" as string]: next.color }}>
-          <span className="mono">NEXT CASE · {String(((i0 + 1) % PROJECTS.length) + 1).padStart(2, "0")}</span>
+          <span className="mono">Next</span>
           <span className="display">{next.title} →</span>
           <span className="serif">{next.tagline}</span>
         </button>

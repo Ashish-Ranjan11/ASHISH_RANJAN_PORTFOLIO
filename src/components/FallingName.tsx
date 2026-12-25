@@ -109,7 +109,7 @@ export default function FallingName() {
 
   return (
     <div className="fn" ref={box} aria-label="Ashish Ranjan">
-      {NAME.split("").map((c, i) => (c === " " ? null : <span key={i} className="fn-l" aria-hidden>{c}</span>))}
+      {NAME.split("").map((c, i) => (c === " " ? null : <span key={i} className={`fn-l t${i % 5}`} aria-hidden>{c}</span>))}
     </div>
   );
 }

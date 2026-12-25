@@ -1,73 +1,65 @@
 "use client";
-import dynamic from "next/dynamic";
-import { useEffect, useRef } from "react";
-import { CONTACT } from "@/data/projects";
-import { sfx } from "@/lib/audio";
-import { useMagnetic } from "@/lib/magnetic";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import ShopScene, { TALL, WIDE } from "./ShopScene";
+import { useSound } from "@/lib/useSound";
 
-const GlassSurface = dynamic(() => import("./rb/GlassSurface"), { ssr: false });
+gsap.registerPlugin(ScrollTrigger);
 
-// One look for every piece of glass on the screen, so they read as the same material.
-const GLASS = {
-  refraction: 1.4,
-  depth: 22,
-  dispersion: 0.55,
-  frost: 9,
-  tint: "#ffffff",
-  tintOpacity: 0.1,
-  shine: 2.4,
-  shadow: 0.55,
-  adaptive: false,
-} as const;
+const UPRIGHT = "(max-aspect-ratio: 9/10)";
+const watch = (cb: () => void) => {
+  const mq = matchMedia(UPRIGHT);
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+};
 
 /**
- * Opening screen. A small portrait in a lens of glass, the name in plain, confident type,
- * and a glass dock for the two things people come here for. The colour behind is a still
- * wash painted on the hero itself, which is exactly what the glass reads and bends.
+ * Opening screen: a small old bookshop with my name painted over the door. The picture does the
+ * talking, so there is one line of type and nothing else. The gramophone really plays. Scrolling
+ * walks through the door and out onto the paper of the next section.
  */
 export default function Hero({ active }: { active: boolean }) {
   const root = useRef<HTMLDivElement>(null);
-  useMagnetic(root, ".hero-btn");
+  const progress = useRef(0);
+  const upright = useSyncExternalStore(watch, () => matchMedia(UPRIGHT).matches, () => false);
+  const [ready, setReady] = useState(false);
+  const { on, toggle } = useSound();
+  const frame = upright ? TALL : WIDE;
 
   useEffect(() => {
-    const el = root.current!;
-    el.classList.toggle("is-paused", !active);
-    if (active) el.classList.add("is-in");
-  }, [active]);
+    const words = root.current!.querySelector<HTMLElement>(".hero-words")!;
+    const horn = root.current!.querySelector<HTMLElement>(".hero-horn")!;
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const st = ScrollTrigger.create({
+      trigger: ".sec-hero", start: "top top", end: "bottom bottom",
+      onUpdate: (s) => {
+        progress.current = still ? 0 : s.progress;
+        const o = Math.max(0, 1 - s.progress * 4);
+        words.style.opacity = horn.style.opacity = String(o);
+        horn.style.visibility = o > 0.05 ? "visible" : "hidden";
+      },
+    });
+    return () => st.kill();
+  }, []);
 
-  const goWork = () => {
-    sfx.click();
-    window.dispatchEvent(new CustomEvent("go-to", { detail: ".work-intro" }));
-  };
+  const onReady = useCallback(() => setReady(true), []);
 
   return (
-    <div className="hero" ref={root}>
-      <div className="hero-center">
-        <div className="hero-portrait hero-rise">
-          <GlassSurface {...GLASS} width={132} height={132} borderRadius={66} backdrop={root} depth={18} aria-hidden>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/me/avatar.jpg" alt="" width={104} height={104} />
-          </GlassSurface>
-        </div>
-
-        <h1 className="hero-name hero-rise">Ashish Ranjan</h1>
-        <p className="hero-line hero-rise">AI Engineer &amp; Creative Designer</p>
-        <p className="hero-quote hero-rise">&ldquo;Intelligence you can see through.&rdquo;</p>
-
-        <div className="hero-actions hero-rise">
-          <GlassSurface {...GLASS} width={300} height={60} borderRadius={30} backdrop={root} className="hero-dock">
-            <button type="button" className="hero-btn primary" onClick={goWork} onMouseEnter={() => sfx.hover()} data-cursor="open">
-              View work <span aria-hidden>↘</span>
-            </button>
-            <a href={CONTACT.resume} target="_blank" rel="noreferrer" className="hero-btn" onClick={() => sfx.click()} onMouseEnter={() => sfx.hover()} data-cursor="open">
-              Resume <span aria-hidden>↗</span>
-            </a>
-          </GlassSurface>
-        </div>
-      </div>
-
-      <div className="hero-scroll" aria-hidden>
-        <span className="hero-scroll-line" />
+    <div className={`hero${active ? " is-in" : ""}${ready ? " is-ready" : ""}`} ref={root}>
+      <h1 className="sr-only">Ashish Ranjan, AI Engineer &amp; Creative Designer</h1>
+      <picture className="hero-still" aria-hidden>
+        <source media={UPRIGHT} srcSet={TALL.src} />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={WIDE.src} alt="" fetchPriority="high" />
+      </picture>
+      {(active || !ready) && <ShopScene key={frame.src} live={active} frame={frame} progress={progress} onReady={onReady} />}
+      <button type="button" className={`hero-horn${on ? " on" : ""}`} onClick={toggle} aria-pressed={on} aria-label={on ? "Stop the record" : "Play the record"}>
+        <span>{on ? "Stop the record" : "Play the record"}</span>
+      </button>
+      <div className="hero-words">
+        <p className="hero-quote">Engineered to think. <em>Designed to be felt.</em></p>
+        <p className="hero-hint">Come in<i aria-hidden /></p>
       </div>
     </div>
   );

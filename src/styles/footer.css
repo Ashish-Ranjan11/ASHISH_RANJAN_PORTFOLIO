@@ -155,6 +155,27 @@ html.at-end .hud-bl, html.at-end .hud-br { opacity: 0; pointer-events: none; }
 .hud-tl, .hud-tc { transition: opacity .4s; }
 html.in-ft .hud-tl, html.in-ft .hud-tc { opacity: 0; pointer-events: none; }
 
-/* footer type in Geist, like the rest of the new pages */
-.ft { font-family: "Geist", system-ui, sans-serif; }
-.ft .ft-statement { font-family: "Geist", system-ui, sans-serif; font-style: normal; font-weight: 500; letter-spacing: -.035em; line-height: 1.12; }
+/* ---- footer, in the same loud type as the rest of the site ---- */
+.ft { background: #0c0b10; }
+.ftx-top { display: block; }
+.ftx-k { color: rgba(241, 236, 225, .5); font-size: 11px; }
+.ftx-say { margin-top: 22px; font-size: clamp(46px, 7.4vw, 128px); line-height: .88; color: var(--cream); }
+.ftx-say .serif { font-size: 1.1em; text-transform: none; }
+.ftx-say .lime { color: var(--lime); }
+.ftx-say .pink { color: var(--pink); }
+.ft .ft-h { color: var(--lime); }
+.ft .ft-a { font-family: "Archivo", sans-serif; font-weight: 700; font-stretch: 112%; letter-spacing: -.01em; }
+.ft .ft-a:hover { color: var(--pink); }
+.ft-bar { color: rgba(241, 236, 225, .55); }
+
+/* the name at the bottom, as physical letters */
+.fn { position: relative; height: clamp(230px, 30vw, 470px); overflow: hidden; margin: 0 calc(50% - 50vw); user-select: none; touch-action: pan-y; cursor: grab; }
+.fn.is-grab { cursor: grabbing; }
+.fn-l { position: absolute; left: 0; top: 0; font-family: "Archivo", sans-serif; font-weight: 900; font-stretch: 125%; font-size: clamp(64px, 11.4vw, 210px); line-height: 1; letter-spacing: -.02em;
+  color: var(--cream); will-change: transform; transform: translateY(-200%); }
+.fn-l.t1 { color: var(--lime); }
+.fn-l.t3 { color: var(--pink); }
+@media (prefers-reduced-motion: reduce) {
+  .fn { display: flex; justify-content: space-between; align-items: flex-end; padding: 0 3vw; }
+  .fn-l { position: static; transform: none; }
+}

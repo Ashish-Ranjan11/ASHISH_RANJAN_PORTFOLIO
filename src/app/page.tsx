@@ -4,8 +4,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Lenis from "lenis";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import DotNav from "@/components/DotNav";
+import Glass from "@/components/Glass";
+import Kinetic from "@/components/Kinetic";
+import Liquid from "@/components/Liquid";
+import Peek from "@/components/Peek";
 import Loader from "@/components/Loader";
-import { Cursor, HUD, ThemeSwitch } from "@/components/Chrome";
+import { Cursor, HUD } from "@/components/Chrome";
 import { Statement, WorkIntro } from "@/components/Sections";
 import Finale from "@/components/Finale";
 import About from "@/components/About";
@@ -33,26 +38,23 @@ function useNear(sel: string) {
   return near;
 }
 
-type Scene = { label: string; color?: string };
-
 /** The project named by a #case-<id> hash, if there is one. */
 const caseInUrl = () => (location.hash.startsWith("#case-") ? PROJECTS.find((x) => x.id === location.hash.slice(6)) ?? null : null);
 
 /** Page progress changes on every scroll frame, so only the HUD should re-render for it. */
-function PageHUD({ scene }: { scene: Scene }) {
+function PageHUD() {
   const [prog, setProg] = useState(0);
   useEffect(() => {
     const st = ScrollTrigger.create({ start: 0, end: "max", onUpdate: (s) => setProg(s.progress) });
     return () => st.kill();
   }, []);
-  return <HUD scene={scene} progress={prog} />;
+  return <HUD progress={prog} />;
 }
 
 export default function Home() {
   const [entered, setEntered] = useState(false);
   const [open, setOpen] = useState<Project | null>(null);
   const [closing, setClosing] = useState(false);
-  const [scene, setScene] = useState<Scene>({ label: "INTRO" });
   const lenis = useRef<Lenis | null>(null);
   const heroNear = useNear(".sec-hero");
   const stackNear = useNear(".sec-stack");
@@ -116,10 +118,13 @@ export default function Home() {
     const onScroll = () => document.documentElement.classList.toggle("past-hero", window.scrollY > heroEl.offsetHeight - window.innerHeight * 0.6);
     window.addEventListener("scroll", onScroll, { passive: true });
     onScroll();
-    const zones: [string, number, string][] = [[".sec-hero", 0.1, "INTRO"], [".statement", 0.3, "INTRODUCTION"], [".about", 0.55, "EXPERIENCE"], [".beyond", 0.45, "BEYOND THE CODE"], [".work-intro", 0.7, "SELECTED WORK"], [".sec-work", 0.7, "SELECTED WORK"], [".sec-stack", 0.6, "STACK"], [".lb", 0.3, "CONTACT"], [".ft", 0.2, "FIN"]];
-    const zs = zones.map(([sel, v, label]) => ScrollTrigger.create({ trigger: sel, start: "top 50%", end: "bottom 50%", onToggle: (s) => { if (s.isActive) { setIntensity(v); setScene({ label }); sfx.whoosh(); } } }));
+    // how busy the music gets in each section
+    const zones: [string, number][] = [[".sec-hero", 0.1], [".statement", 0.3], [".about", 0.55], [".beyond", 0.45], [".work-intro", 0.7], [".sec-work", 0.7], [".sec-stack", 0.6], [".lb", 0.3], [".ft", 0.2]];
+    // the name in the corner turns to ink over the light sections
+    const light = [".statement", ".about", ".ft"].map((sel) => ScrollTrigger.create({ trigger: sel, start: "top 40px", end: "bottom 40px", toggleClass: { targets: document.documentElement, className: "on-light" } }));
+    const zs = zones.map(([sel, v]) => ScrollTrigger.create({ trigger: sel, start: "top 50%", end: "bottom 50%", onToggle: (s) => { if (s.isActive) { setIntensity(v); sfx.whoosh(); } } }));
     return () => {
-      window.removeEventListener("scroll", onScroll); zs.forEach((s) => s.kill()); gsap.ticker.remove(tick);
+      window.removeEventListener("scroll", onScroll); [...zs, ...light].forEach((s) => s.kill()); gsap.ticker.remove(tick);
       window.removeEventListener("go-top", goTop); window.removeEventListener("go-to", goTo); window.removeEventListener("go-to-y", goToY);
       window.removeEventListener("touchstart", stopGlide); cancelAnimationFrame(watch);
       l?.destroy();
@@ -168,9 +173,12 @@ export default function Home() {
   return (
     <main className={entered ? "on" : ""}>
       <Cursor />
+      <Liquid />
+      <Kinetic />
+      <Glass />
+      <Peek />
       <Loader onEnter={enter} />
-      {entered && <PageHUD scene={scene} />}
-      {entered && <ThemeSwitch />}
+      {entered && <><PageHUD /><DotNav /></>}
 
       <section className="sec-hero">
         <div className="sticky hero-stage">
@@ -187,11 +195,11 @@ export default function Home() {
       <section className="sec-stack">
         <div className="sticky">
           <div className="stack-head">
-            <div className="mono dim">STACK · WHAT I BUILD WITH</div>
-            <h2 className="display outline">TOOLS <span className="serif">of the</span><br /><span className="cond">TRADE</span></h2>
+            <div className="stack-k">What I build with</div>
+            <h2 className="stack-title display">Tools <span className="serif">of the</span> trade</h2>
           </div>
           <StackCarousel active={stackNear && (!open || closing)} />
-          <div className="stack-hint mono dim">drag to spin · scroll to whip it</div>
+          <div className="stack-hint">Drag to spin it</div>
         </div>
       </section>
 

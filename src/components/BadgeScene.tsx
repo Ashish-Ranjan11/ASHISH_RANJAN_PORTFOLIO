@@ -448,7 +448,7 @@ function Lanyard({ faces, live, still }: { faces: Faces; live: boolean; still: b
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   }), []);
-  const metal = useMemo(() => new THREE.MeshStandardMaterial({ color: "#c9c6cf", metalness: 1, roughness: 0.22, envMapIntensity: 1.3 }), []);
+  const metal = useMemo(() => new THREE.MeshStandardMaterial({ color: "#e2c48a", metalness: 1, roughness: 0.22, envMapIntensity: 1.3 }), []);
   useEffect(() => () => { glass.dispose(); metal.dispose(); }, [glass, metal]);
 
   return (
@@ -502,8 +502,8 @@ function Lights() {
           <Lightformer form="circle" intensity={2} rotation-y={Math.PI / 2} position={[-5, -1, -1]} scale={2} />
           <Lightformer form="circle" intensity={2} rotation-y={-Math.PI / 2} position={[10, 1, 0]} scale={8} />
         </group>
-        <Lightformer form="rect" intensity={3} color="#ff3d9a" position={[-6, 2, 4]} rotation-y={Math.PI / 3} scale={[2, 8, 1]} />
-        <Lightformer form="rect" intensity={3} color="#4de1ff" position={[6, -1, 4]} rotation-y={-Math.PI / 3} scale={[2, 8, 1]} />
+        <Lightformer form="rect" intensity={3} color="#ff9a4d" position={[-6, 2, 4]} rotation-y={Math.PI / 3} scale={[2, 8, 1]} />
+        <Lightformer form="rect" intensity={3} color="#ffd9a0" position={[6, -1, 4]} rotation-y={-Math.PI / 3} scale={[2, 8, 1]} />
         <Lightformer form="rect" intensity={5} position={[-4, 6, 6]} rotation={[0.6, -0.4, 0]} scale={[6, 0.3, 1]} />
       </Environment>
     </>
