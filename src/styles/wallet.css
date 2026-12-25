@@ -26,6 +26,9 @@
 .wl-card a:hover { translate: 0 -16px; }
 .wl-card a:focus-visible { outline: 2px solid #f4f2ee; outline-offset: 3px; }
 
+.wl-card { will-change: transform; }
+@media (pointer: coarse) { .wl-foil, .wl-card a::before { mix-blend-mode: normal; } .wl-foil { opacity: .16; } .f-resume a::before { opacity: .12; } .f-email a::before { opacity: .55; } .wl-card a { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), 0 8px 18px rgba(0, 0, 0, .35); } .badge-strap-print { display: none; } }
+
 /* foil: a light that follows the pointer */
 .wl-foil { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: overlay;
   background: radial-gradient(60% 80% at var(--mx) var(--my), rgba(255, 255, 255, .55), transparent 60%),

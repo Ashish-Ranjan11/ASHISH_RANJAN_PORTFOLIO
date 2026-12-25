@@ -8,7 +8,6 @@ import DotNav from "@/components/DotNav";
 import Glass from "@/components/Glass";
 import Kinetic from "@/components/Kinetic";
 import Liquid from "@/components/Liquid";
-import Peek from "@/components/Peek";
 import Loader from "@/components/Loader";
 import { Cursor, HUD } from "@/components/Chrome";
 import { Statement, WorkIntro } from "@/components/Sections";
@@ -176,7 +175,6 @@ export default function Home() {
       <Liquid />
       <Kinetic />
       <Glass />
-      <Peek />
       <Loader onEnter={enter} />
       {entered && <><PageHUD /><DotNav /></>}
 
@@ -199,7 +197,6 @@ export default function Home() {
             <h2 className="stack-title display">Tools <span className="serif">of the</span> trade</h2>
           </div>
           <StackCarousel active={stackNear && (!open || closing)} />
-          <div className="stack-hint">Drag to spin it</div>
         </div>
       </section>
 

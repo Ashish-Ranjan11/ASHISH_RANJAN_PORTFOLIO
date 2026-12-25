@@ -5,13 +5,13 @@ My personal site. It opens on a small old Delhi bookshop with my name painted ov
 **What is where**
 - **The shop.** A ray-traced picture I modelled for this page, brought to life in a small WebGL shader: it shifts with the pointer, the creepers sway, the bulbs breathe, petals fall, and a layer of liquid drags about under the cursor. The gramophone plays.
 - **Introduction and experience.**
-- **Selected work.** Ten projects as glass cards round a flowering stem, with a neural graph behind. Each card plays a short film about its project, and no two share a look or a soundtrack. A card opens a full case file.
-- **Tools**, as a sphere of tiles that files itself on to shelves.
+- **Selected work.** Ten projects as glass cards round a flowering stem, with a neural graph behind. Each card plays a short film about its project, and no two share a look. A card opens a full case file.
+- **Tools of the trade**, a painted cabinet of drawers. Point at one and it slides open with a card saying which projects used it.
 - **Beyond the code**, a storybook. A quill writes the pages in, each chapter's picture stands up as a paper cut-out, the last word of a chapter jumps over to start the next, and at the end the book goes back on the shelf.
 - **Get in touch**, a leather wallet with four cards.
 - **Closing time.** A record player you can spin by hand, then the shop again after dark, with lamps you can switch on and off.
 
-**Sound.** The music is written in code with Tone.js and each film has its own effects track. Everything is off until you press play. To use your own track, put a file you have the rights to in `public/audio/` and set its path in `src/lib/config.ts`.
+**Sound.** The music is written in code with Tone.js and stays off until you press play. The films are silent. To use your own track, put a file you have the rights to in `public/audio/` and set its path in `src/lib/config.ts`.
 
 **Built with** Next.js, three.js and React Three Fiber, GLSL, GSAP ScrollTrigger, Lenis, matter-js and Tone.js. Type is Instrument Serif and Bricolage Grotesque. `Silk` comes from React Bits.
 
@@ -23,6 +23,6 @@ npm run build && npm start
 
 Project text lives in `src/data/projects.ts`. Any case file can be linked directly, for example `/#case-forge`.
 
-`tools/bookshop` holds the Blender (`bpy`) scripts behind the shop, wall and leather pictures, and `tools/films` the page the project films are recorded from and the script that makes their sound. They are kept for reference; the site doesn't need them to run.
+`tools/bookshop` holds the Blender (`bpy`) scripts behind the shop, wall and leather pictures, and `tools/cabinet` the painted drawers, and `tools/films` the page the project films are recorded from and the script that makes their sound. They are kept for reference; the site doesn't need them to run.
 
 **Pictures in the films.** The project screens are the projects themselves, and the temple footage is Digi-Darshan's own hero video. The pagoda ([danielbuechele](https://www.flickr.com/photos/danielbuechele/6061409035/)) and the dahlia ([vultilion](https://www.flickr.com/photos/vultilion/6056698931/)) are CC BY 2.0, cropped and colour-graded, and the second pagoda in the FORGE film was pasted in on purpose. The Earth textures are NASA's. The remaining sample photos ship with scikit-image.

@@ -8,7 +8,7 @@ type Pt = { x: number; y: number; px: number; py: number };
 const POINTS = 10; // strap points; the card's top and centre are two more
 const STRAP_LEN = 130;
 const STEP = 1000 / 60;
-const FRAME_MIN = 1000 / 30 - 2; // draw at ~30 fps, the steps stay at 60 Hz
+const FRAME_MIN = 0; // one draw per frame: at half that the swing visibly stutters
 const GRAVITY = 0.5;
 const DAMPING = 0.986;
 const ITERATIONS = 8;
@@ -141,8 +141,8 @@ export default function BadgeLite() {
     if (still) { draw(); el.classList.add("is-in"); }
     const io = new IntersectionObserver(([e]) => {
       visible = e.isIntersecting;
-      if (!visible) return sleep();
-      if (!started && e.intersectionRatio > 0.3) {
+      if (!visible) { if (!still) { started = false; el.classList.remove("is-in"); } return sleep(); }
+      if (!started && e.intersectionRatio > 0.55) {
         // first time in view: the badge falls in from above and swings to rest
         started = true;
         anchorX = ax + 24; anchorY = ay - 480; anchorVel = 0; dropping = true;
@@ -156,7 +156,7 @@ export default function BadgeLite() {
         el.classList.add("is-in");
       }
       if (started && !still) wake();
-    }, { threshold: [0, 0.3] });
+    }, { threshold: [0, 0.55] });
     io.observe(el);
     const onVis = () => (document.hidden ? sleep() : wake());
     document.addEventListener("visibilitychange", onVis);

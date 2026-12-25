@@ -1,6 +1,7 @@
 "use client";
 import { PROJECTS } from "@/data/projects";
 import InkField from "./InkField";
+import Peek from "./Peek";
 import Trail from "./Trail";
 import { useEffect, useRef } from "react";
 import gsap from "gsap";
@@ -29,33 +30,26 @@ export function Statement() {
   return (
     <section className="statement" ref={root}>
       <InkField paper="#f6ead2" inks={["#8e1d24", "#d8953a", "#1d6156"]} strength={0.62} />
+      <Peek />
       <p className="st-p">{words.map(({ w, em, k }, i) => <span key={i}><span className="st-w">{em ? <em data-peek={PEEK[k]}>{w}</em> : w}</span> </span>)}</p>
     </section>
   );
 }
 
-/** The push into the work: the title assembles, then the camera dives through it. */
+/** The way into the work: the title assembles, holds, then clears to the first project. */
 export function WorkIntro() {
   const root = useRef<HTMLElement>(null);
   useEffect(() => {
-    // zoom straight through the counter of the o in work
-    const origin = () => {
-      const t = root.current!.querySelector<HTMLElement>(".wi-title")!, o = root.current!.querySelector<HTMLElement>(".wi-o")!;
-      const tw = t.offsetWidth, th = t.offsetHeight;
-      let x = o.offsetLeft + o.offsetWidth / 2, y = o.offsetTop + o.offsetHeight * 0.56;
-      for (let e = o.offsetParent as HTMLElement | null; e && e !== t; e = e.offsetParent as HTMLElement | null) { x += e.offsetLeft; y += e.offsetTop; }
-      return `${(x / tw) * 100}% ${(y / th) * 100}%`;
-    };
     const ctx = gsap.context(() => {
       const tl = gsap.timeline({ scrollTrigger: { trigger: root.current, start: "top top", end: "bottom bottom", scrub: 0.6, invalidateOnRefresh: true } });
       tl.fromTo(".wi-a", { xPercent: -120 }, { xPercent: 0, duration: 1, ease: "power3.out" })
         .fromTo(".wi-b", { xPercent: 120 }, { xPercent: 0, duration: 1, ease: "power3.out" }, "<")
         .fromTo(".wi-sub", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6 }, "-=0.4")
         .fromTo(".wi-marquee", { xPercent: 0 }, { xPercent: -45, duration: 2.4, ease: "none" }, 0)
-        .to(".wi-title", { scale: 90, duration: 1.6, ease: "power3.in", transformOrigin: () => origin() }, "+=0.3")
-        .to(".wi-sub, .wi-marquee, .wi-k", { opacity: 0, duration: 0.4 }, "<")
-        // the first project is already pinned underneath, so the letter opens straight onto it
-        .to(".wi-stage", { opacity: 0, duration: 0.45, ease: "none" }, "-=0.5");
+        // the title lifts off and the first project comes up through the colour behind it
+        .to(".wi-a, .wi-b", { yPercent: -34, opacity: 0, duration: 0.7, ease: "power2.in", stagger: 0.1 }, "+=0.35")
+        .to(".wi-sub, .wi-marquee, .wi-k", { opacity: 0, duration: 0.5 }, "<")
+        .to(".wi-stage", { opacity: 0, duration: 1, ease: "power1.inOut" }, "-=0.08");
     }, root);
     return () => ctx.revert();
   }, []);
@@ -66,7 +60,7 @@ export function WorkIntro() {
         <InkField paper="#5b131b" inks={["#a3242e", "#d8953a", "#2c070c"]} strength={0.85} />
         <Trail />
         <div className="mono wi-k">{PROJECTS.length} projects, 2024 to now</div>
-        <h2 className="display wi-title"><span className="wi-a">Selected</span><br /><span className="wi-b"><span className="serif">the</span> w<span className="wi-o">o</span>rk</span></h2>
+        <h2 className="display wi-title"><span className="wi-a">Selected</span><br /><span className="wi-b"><span className="serif">the</span> work</span></h2>
         <p className="wi-sub">Each one starts with somebody&apos;s problem. Open a card for the whole story.</p>
         <div className="wi-marquee">{[...PROJECTS, ...PROJECTS.slice(0, 3)].map((p) => p.title).join(", ")}</div>
       </div>

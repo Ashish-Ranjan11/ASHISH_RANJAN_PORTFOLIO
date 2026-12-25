@@ -34,6 +34,8 @@ export default function Kinetic() {
         const tw = gsap.from(split.chars, { ...from, opacity: 0, ease: "back.out(1.5)", stagger: 0.045, duration: 0.6, scrollTrigger: { trigger: el, start: "top 94%", end: "top 46%", scrub: 0.7, ...st } });
         undo.push(() => { tw.scrollTrigger?.kill(); tw.kill(); split.revert(); });
       }
+      // the lean is for a mouse wheel; on a phone it only costs frames
+      if (matchMedia("(pointer: coarse)").matches) return;
       const els = gsap.utils.toArray<HTMLElement>(LEAN), lean = { v: 0 };
       const paint = () => { const s = Math.abs(lean.v) < 0.02 ? "" : `skewY(${lean.v.toFixed(2)}deg)`; els.forEach((e) => { e.style.transform = s; }); };
       const spring = gsap.quickTo(lean, "v", { duration: 0.7, ease: "power3.out", onUpdate: paint });

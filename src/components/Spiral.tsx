@@ -5,7 +5,6 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { PROJECTS, type Project } from "@/data/projects";
 import { sfx } from "@/lib/audio";
-import { useSound } from "@/lib/useSound";
 import { useMagnetic } from "@/lib/magnetic";
 import Scene from "./Scene";
 import type { SpiralView } from "./SpiralScene";
@@ -44,9 +43,8 @@ export default function Spiral({ onOpen }: { onOpen: (p: Project) => void }) {
   const info = useRef<HTMLDivElement>(null);
   const view = useRef<SpiralView>({ f: 0, color: PROJECTS[0].color });
   const [active, setActive] = useState(0);
-  const [live, setLive] = useState(false);
+  const [live, setLive] = useState(false), [films, setFilms] = useState(false);
   const phone = useSyncExternalStore(watch, () => matchMedia(PHONE).matches, () => false);
-  const { on, toggle } = useSound();
   const p = PROJECTS[active];
   useMagnetic(info, ".sp-open");
 
@@ -79,11 +77,12 @@ export default function Spiral({ onOpen }: { onOpen: (p: Project) => void }) {
         if (!raf) raf = requestAnimationFrame(tick);
       },
     });
-    // only draw the scene while the section is on screen
-    const io = new IntersectionObserver(([e]) => setLive(e.isIntersecting), { rootMargin: "200px 0px" });
-    io.observe(sec);
+    // Draw only while there is something to see: from the moment the title starts to clear until
+    // the stage lets go at the end, when the last frame is simply held. Two scenes never run at once.
+    const on = ScrollTrigger.create({ trigger: ".work-intro", start: "38% top", endTrigger: sec, end: "bottom bottom", onToggle: (s) => setLive(s.isActive) });
+    const roll = ScrollTrigger.create({ trigger: ".work-intro", start: "bottom 118%", endTrigger: sec, end: "bottom bottom", onToggle: (s) => setFilms(s.isActive) });
     tick();
-    return () => { trig.kill(); io.disconnect(); cancelAnimationFrame(raf); };
+    return () => { trig.kill(); on.kill(); roll.kill(); cancelAnimationFrame(raf); };
   }, []);
 
   // jump the page to the point where project i is at the front
@@ -106,7 +105,7 @@ export default function Spiral({ onOpen }: { onOpen: (p: Project) => void }) {
         <div className="sp-glow" aria-hidden />
         <div className="sp-gl" aria-hidden>
           <Scene flat={<video key={p.id} className="sp-flat" src={`/films/${p.id}.mp4`} poster={`/films/${p.id}.jpg`} autoPlay muted loop playsInline />}>
-            <SpiralScene view={view} onPick={onPick} live={live} phone={phone} />
+            <SpiralScene view={view} onPick={onPick} live={live} films={films} phone={phone} />
           </Scene>
         </div>
 
@@ -127,7 +126,6 @@ export default function Spiral({ onOpen }: { onOpen: (p: Project) => void }) {
                 Open case file <span aria-hidden>→</span>
               </button>
               <a className="sp-link" href={p.github} target="_blank" rel="noreferrer" onClick={() => sfx.click()}>GitHub ↗</a>
-              <button type="button" className="sp-sound" onClick={toggle} aria-pressed={on} aria-label={on ? "Turn sound off" : "Turn sound on"}><i className={on ? "on" : ""} aria-hidden><b /><b /><b /></i>{on ? "Sound on" : "Sound off"}</button>
             </div>
           </div>
         </div>

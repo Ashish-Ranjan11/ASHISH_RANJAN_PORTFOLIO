@@ -37,19 +37,19 @@ export default function Wallet() {
     const el = root.current!;
     const cards = Array.from(el.querySelectorAll<HTMLElement>(".wl-card"));
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const n = cards.length;
+    const n = cards.length, small = matchMedia("(max-width: 900px)"), touch = matchMedia("(pointer: coarse)").matches;
     const set = (p: number) => {
       cards.forEach((c, i) => {
         const t = Math.max(0, Math.min(1, (p * 1.4 - i * 0.17) / 0.5));
         const e = t <= 0 ? 0 : backOut(t);
-        c.style.setProperty("--up", e.toFixed(4));
-        c.style.setProperty("--fan", (Math.min(1, e) * (i - (n - 1) / 2)).toFixed(4));
-        // the foil drifts as the cards rise, so phones get the shimmer too
-        c.style.setProperty("--sheen", (p * 100 + i * 18).toFixed(1));
+        const fan = Math.min(1, e) * (i - (n - 1) / 2), [dx, di, up, deg] = small.matches ? [36, 12, 98, 9] : [108, 15, 142, 7];
+        c.style.transform = `translate3d(${(fan * dx).toFixed(2)}px, ${(-i * di - e * up).toFixed(2)}px, 0) rotate(${(fan * deg).toFixed(3)}deg)`;
+        // the foil drifts as the cards rise; phones keep a still sheen, since moving it repaints every card
+        if (!touch) c.style.setProperty("--sheen", (p * 100 + i * 18).toFixed(1));
       });
     };
     if (still) set(1);
-    const st = still ? null : ScrollTrigger.create({ trigger: el, start: "top 65%", end: "bottom bottom", scrub: 0.5, onUpdate: (s) => set(s.progress) });
+    const st = still ? null : ScrollTrigger.create({ trigger: el, start: "top 24%", end: "bottom bottom", scrub: 0.5, onUpdate: (s) => set(s.progress) });
     if (!still) set(0);
 
     // pointer tilt, mouse only
@@ -72,9 +72,11 @@ export default function Wallet() {
       });
     }
 
-    const io = new IntersectionObserver(([e]) => setLive(e.isIntersecting), { rootMargin: "100px 0px" });
+    // on a phone the silk behind is drawn once and left; the cards need the time more
+    let rest = 0;
+    const io = new IntersectionObserver(([e]) => { clearTimeout(rest); setLive(e.isIntersecting); if (touch && e.isIntersecting) rest = window.setTimeout(() => setLive(false), 900); }, { rootMargin: "100px 0px" });
     io.observe(el);
-    return () => { st?.kill(); io.disconnect(); offs.forEach((f) => f()); };
+    return () => { st?.kill(); clearTimeout(rest); io.disconnect(); offs.forEach((f) => f()); };
   }, []);
 
   const copy = async () => {

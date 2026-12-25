@@ -5,7 +5,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 import { LANES, PROJECTS, SYSTEM_KEYS, type Project } from "@/data/projects";
 import { DEEP, type Pipeline } from "@/data/deep";
-import { isMuted, sfx } from "@/lib/audio";
+import { sfx } from "@/lib/audio";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -254,7 +254,7 @@ export default function CaseFile({ p, onClose, onNav, onClosing }: { p: Project 
           <figure className="cf-shot">
             <div className="cf-browser"><i /><i /><i /><span className="mono">{p.live?.[0]?.href.replace("https://", "") ?? p.github.replace("https://", "")}</span></div>
             <div className="cf-shotimg">
-              <video src={`/films/${p.id}.mp4`} poster={`/films/${p.id}.jpg`} ref={(el) => { if (el) { el.volume = 0.5; el.muted = isMuted(); if (matchMedia("(prefers-reduced-motion: reduce)").matches) { el.controls = true; return; } el.play().catch(() => { el.muted = true; el.play().catch(() => {}); }); } }} loop playsInline aria-label={`${p.title}, the short film`} />
+              <video src={`/films/${p.id}.mp4`} poster={`/films/${p.id}.jpg`} ref={(el) => { if (!el) return; el.muted = true; if (matchMedia("(prefers-reduced-motion: reduce)").matches) el.controls = true; else el.play().catch(() => {}); }} muted loop playsInline aria-label={`${p.title}, the short film`} />
             </div>
             <figcaption className="mono">{p.title}, the short film</figcaption>
           </figure>

@@ -327,13 +327,14 @@ function Lanyard({ faces, live, still }: { faces: Faces; live: boolean; still: b
   // start the drop the first time the badge is properly in view
   useEffect(() => {
     const sim = (simRef.current ??= createSim());
-    if (!live || sim.started) return;
+    if (!live) { if (!still) sim.started = false; return; }
+    if (sim.started) return;
     sim.started = true;
     sim.dropping = true;
     sim.anchorVel = 0;
     sim.anchor.set(0.3, ANCHOR_Y + DROP_HEIGHT, 0);
     layRest(sim, 0.45);
-  }, [live]);
+  }, [live, still]);
 
   // pointer: grab on the card, follow and release on the window so a fast drag never slips off
   useEffect(() => {
@@ -414,7 +415,7 @@ function Lanyard({ faces, live, still }: { faces: Faces; live: boolean; still: b
 
   useFrame((state, delta) => {
     const sim = getSim();
-    if (!sim.started) return;
+    if (!sim.started) { card.current!.visible = false; strapMesh.current!.visible = false; return; }
     if (!still || sim.grab) {
       sim.acc += Math.min(delta, 0.1);
       let n = 0;
@@ -521,8 +522,9 @@ export default function BadgeScene() {
     const el = wrap.current!;
     const io = new IntersectionObserver(([e]) => {
       setVisible(e.isIntersecting);
-      if (e.intersectionRatio > 0.3) setLive(true);
-    }, { threshold: [0, 0.3] });
+      // wait until most of it is on screen, or the fall is over before anyone is looking
+      if (e.intersectionRatio > 0.62) setLive(true); else if (!e.isIntersecting) setLive(false);
+    }, { threshold: [0, 0.62] });
     io.observe(el);
     return () => io.disconnect();
   }, []);
@@ -535,13 +537,13 @@ export default function BadgeScene() {
         className="badge-gl"
         eventSource={wrap as React.RefObject<HTMLElement>}
         eventPrefix="client"
-        dpr={[1, 1.75]}
+        dpr={[1, 1.5]}
         frameloop={frameloop}
         camera={{ position: [0, 0, 12], fov: 20, near: 1, far: 40 }}
         gl={{ alpha: true, antialias: true, powerPreference: "high-performance" }}
       >
         <Lights />
-        <Badge3D live={live && visible} still={still} />
+        <Badge3D live={live} still={still} />
       </Canvas>
     </div>
   );

@@ -12,7 +12,7 @@ const SRC = {
   splat: `uniform vec2 at; uniform vec3 add; uniform float r, ar; void main(){ vec2 d = (v - at) * vec2(ar, 1.); o = vec4(texture(a, v).xyz + add * exp(-dot(d, d) / r), 1.); }`,
   curl: `void main(){ float l = texture(a, v - vec2(px.x, 0.)).y, r = texture(a, v + vec2(px.x, 0.)).y, t = texture(a, v + vec2(0., px.y)).x, d = texture(a, v - vec2(0., px.y)).x; o = vec4(.5 * (r - l - t + d), 0., 0., 1.); }`,
   swirl: `uniform float dt; void main(){ float l = texture(b, v - vec2(px.x, 0.)).x, r = texture(b, v + vec2(px.x, 0.)).x, t = texture(b, v + vec2(0., px.y)).x, d = texture(b, v - vec2(0., px.y)).x, c = texture(b, v).x;
-    vec2 f = .5 * vec2(abs(t) - abs(d), abs(r) - abs(l)); f /= length(f) + 1e-4; f *= 5. * c * vec2(1., -1.); o = vec4(clamp(texture(a, v).xy + f * dt, -900., 900.), 0., 1.); }`,
+    vec2 f = .5 * vec2(abs(t) - abs(d), abs(r) - abs(l)); f /= length(f) + 1e-4; f *= 2.2 * c * vec2(1., -1.); o = vec4(clamp(texture(a, v).xy + f * dt, -900., 900.), 0., 1.); }`,
   div: `void main(){ float l = texture(a, v - vec2(px.x, 0.)).x, r = texture(a, v + vec2(px.x, 0.)).x, t = texture(a, v + vec2(0., px.y)).y, d = texture(a, v - vec2(0., px.y)).y; vec2 c = texture(a, v).xy;
     if (v.x < px.x) l = -c.x; if (v.x > 1. - px.x) r = -c.x; if (v.y > 1. - px.y) t = -c.y; if (v.y < px.y) d = -c.y; o = vec4(.5 * (r - l + t - d), 0., 0., 1.); }`,
   press: `void main(){ float s = texture(a, v - vec2(px.x, 0.)).x + texture(a, v + vec2(px.x, 0.)).x + texture(a, v + vec2(0., px.y)).x + texture(a, v - vec2(0., px.y)).x; o = vec4((s - texture(b, v).x) * .25, 0., 0., 1.); }`,
@@ -29,7 +29,7 @@ export class Fluid {
   private gl: WebGL2RenderingContext;
   private prog = {} as Record<Name, { p: WebGLProgram; u: (n: string) => WebGLUniformLocation | null }>;
   private vel: [Side, Side]; private ink: [Side, Side]; private prs: [Side, Side]; private crl: Side; private dvg: Side;
-  private vao: WebGLVertexArrayObject; private buf: WebGLBuffer; private clock = Math.random() * 50; private last: Pointer = { x: 0.5, y: 0.5, on: false };
+  private vao: WebGLVertexArrayObject; private buf: WebGLBuffer; private clock = Math.random() * 50; private last: Pointer = { x: 0.5, y: 0.5, on: false }; private hand = { x: 0.5, y: 0.5 };
   private w: number; private h: number; private steps: number;
 
   constructor(gl: WebGL2RenderingContext, light = false) {
@@ -77,17 +77,21 @@ export class Fluid {
     const { gl } = this, d = Math.min(dt, 1 / 40); this.clock += d;
     gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.disable(gl.SCISSOR_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.STENCIL_TEST); gl.colorMask(true, true, true, true);
     gl.bindVertexArray(this.vao); gl.viewport(0, 0, this.w, this.h);
-    const dx = ptr.x - this.last.x, dy = ptr.y - this.last.y, fast = Math.hypot(dx * ar, dy);
+    // the liquid follows a little behind the hand, so a jerk of the mouse arrives as a push
+    const h = this.hand, near = 1 - Math.exp(-d * 8);
+    if (ptr.on && !this.last.on) { h.x = ptr.x; h.y = ptr.y; }
+    const hx = h.x, hy = h.y; h.x += (ptr.x - hx) * near; h.y += (ptr.y - hy) * near;
+    const dx = h.x - hx, dy = h.y - hy, fast = Math.hypot(dx * ar, dy);
     if (ptr.on && this.last.on && fast > 0.0004) {
       // speed, not distance, so it feels the same at 30 frames a second as at 120
-      const k = Math.min(1, 0.03 / fast) * Math.min(1.6, 1 / (60 * d)) * 2600;
-      this.poke(ptr.x, ptr.y, dx * k, dy * k, 0.007, ar, Math.min(0.16, fast * 5));
+      const k = Math.min(1, 0.022 / fast) * Math.min(1.6, 1 / (60 * d)) * 1500;
+      this.poke(h.x, h.y, dx * k, dy * k, 0.009, ar, Math.min(0.13, fast * 5.5));
     }
     this.last = { ...ptr };
     // left alone, it still turns over slowly, so nothing on screen is ever quite still
     const t = this.clock, ix = 0.5 + 0.38 * Math.sin(t * 0.31) * Math.cos(t * 0.17), iy = 0.5 + 0.36 * Math.sin(t * 0.23 + 1.3), a = t * 0.9 + Math.sin(t * 0.4) * 2;
-    this.poke(ix, iy, Math.cos(a) * 6, Math.sin(a) * 6, 0.012, ar, 0.006);
-    if (stir > 0.02) this.poke(0.5 + 0.35 * Math.sin(t * 5), 0.5, Math.cos(t * 3) * 60 * stir, (Math.sin(t * 2.2) > 0 ? 1 : -1) * 150 * stir, 0.03, ar, 0.05 * stir);
+    this.poke(ix, iy, Math.cos(a) * 3, Math.sin(a) * 3, 0.012, ar, 0.006);
+    if (stir > 0.02) this.poke(0.5 + 0.35 * Math.sin(t * 5), 0.5, Math.cos(t * 3) * 34 * stir, (Math.sin(t * 2.2) > 0 ? 1 : -1) * 80 * stir, 0.03, ar, 0.05 * stir);
 
     this.run("curl", this.crl, this.vel[0].tex, null);
     this.run("swirl", this.vel[1], this.vel[0].tex, this.crl.tex, (u) => gl.uniform1f(u("dt"), d)); this.vel.reverse();
@@ -95,7 +99,7 @@ export class Fluid {
     for (let i = 0; i < this.steps; i++) { this.run("press", this.prs[1], this.prs[0].tex, this.dvg.tex); this.prs.reverse(); }
     this.run("proj", this.vel[1], this.vel[0].tex, this.prs[0].tex); this.vel.reverse();
     this.run("move", this.vel[1], this.vel[0].tex, this.vel[0].tex, (u) => { gl.uniform1f(u("dt"), d); gl.uniform1f(u("fade"), 1.5); }); this.vel.reverse();
-    this.run("move", this.ink[1], this.vel[0].tex, this.ink[0].tex, (u) => { gl.uniform1f(u("dt"), d); gl.uniform1f(u("fade"), 1.5); }); this.ink.reverse();
+    this.run("move", this.ink[1], this.vel[0].tex, this.ink[0].tex, (u) => { gl.uniform1f(u("dt"), d); gl.uniform1f(u("fade"), 1.25); }); this.ink.reverse();
     this.velocity = this.vel[0].tex; this.dye = this.ink[0].tex;
     gl.bindVertexArray(null); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
@@ -117,11 +121,13 @@ vec2 liquid(sampler2D vel, sampler2D dye, vec2 v, out vec2 slope, out float thic
   vec2 e = vec2(1. / 144., 1. / 96.);
   thick = texture(dye, v).x;
   slope = vec2(texture(dye, v + vec2(e.x, 0.)).x - texture(dye, v - vec2(e.x, 0.)).x, texture(dye, v + vec2(0., e.y)).x - texture(dye, v - vec2(0., e.y)).x);
-  return clamp(texture(vel, v).xy * .00042, -.045, .045) + clamp(slope * .05, -.02, .02);
+  return clamp(texture(vel, v).xy * .00034, -.02, .02) + clamp(slope * .085, -.016, .016);
 }
 vec3 gloss(vec2 slope, float thick){
   float s = length(slope), body = clamp(thick, 0., 1.);
   vec3 film = .5 + .5 * cos(6.2832 * (thick * 1.35 + vec3(0., .33, .67)) + slope.x * 7.);
   float lit = pow(clamp(dot(normalize(vec3(-slope * 5., 1.)), normalize(vec3(-.45, .65, .62))), 0., 1.), 18.);
-  return film * smoothstep(.01, .16, s) * body * .16 + vec3(1., .95, .84) * lit * smoothstep(.02, .16, s) * .30;
+  // a thin bright line where the surface turns, the way a real pane shows its edge
+  float edge = smoothstep(.022, .05, s) * (1. - smoothstep(.05, .11, s)), side = .35 + .65 * clamp(dot(slope / max(s, 1e-4), vec2(-.7, .71)) * .5 + .5, 0., 1.);
+  return film * smoothstep(.01, .16, s) * body * .10 + vec3(1., .95, .84) * (lit * smoothstep(.02, .16, s) * .24 + edge * side * .13);
 }`;

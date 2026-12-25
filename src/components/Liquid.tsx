@@ -15,10 +15,11 @@ export default function Liquid() {
 
   useEffect(() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const touch = matchMedia("(pointer: coarse)").matches;
     let el: HTMLElement | null = null, amt = 0, want = 0, raf = 0, x = 0, y = 0, t = 0, top = scrollY;
     const drop = () => { if (el) el.style.filter = ""; el = null; };
     const tick = () => {
-      want *= 0.9; amt += (want - amt) * 0.16; t += 0.012;
+      want *= 0.94; amt += (want - amt) * 0.08; t += 0.012;
       if (amt < 0.4 && want < 0.4) { drop(); amt = 0; raf = 0; return; }
       push.current!.setAttribute("scale", amt.toFixed(1));
       noise.current!.setAttribute("baseFrequency", `${(0.008 + Math.sin(t) * 0.0016).toFixed(5)} ${(0.015 + Math.cos(t * 0.8) * 0.0025).toFixed(5)}`);
@@ -27,28 +28,29 @@ export default function Liquid() {
     const stir = (target: HTMLElement | null, force: number) => {
       if (!target) return;
       if (target !== el) { drop(); el = target; el.style.filter = "url(#liquid)"; amt *= 0.4; }
-      want = Math.min(46, Math.max(want, force));
+      want = Math.min(22, Math.max(want, force));
       if (!raf) raf = requestAnimationFrame(tick);
     };
     const wet = (n: EventTarget | null) => (n as HTMLElement | null)?.closest?.<HTMLElement>(WET) ?? null;
+    let moving = 0;
+    const still = () => { moving = performance.now(); if (!touch && el) { want = 0; amt = 0; drop(); } };
     const move = (e: PointerEvent) => {
       const d = Math.hypot(e.clientX - x, e.clientY - y); x = e.clientX; y = e.clientY;
-      if (e.pointerType === "mouse") stir(wet(e.target), d * 0.85);
+      if (e.pointerType === "mouse" && performance.now() - moving > 140) stir(wet(e.target), d * 0.4);
     };
-    const tap = (e: PointerEvent) => { if (e.pointerType !== "mouse") stir(wet(e.target), 34); };
+    const tap = (e: PointerEvent) => { if (e.pointerType !== "mouse") stir(wet(e.target), 18); };
     // a quick flick on a phone stirs whichever headline is passing the middle of the screen
-    const touch = matchMedia("(pointer: coarse)").matches;
     let calm = 0;
     const scroll = () => {
       const d = Math.abs(scrollY - top); top = scrollY;
       if (d < 26 || performance.now() < calm) return;
       calm = performance.now() + 220;
       const n = wet(document.elementFromPoint(innerWidth / 2, innerHeight * 0.4));
-      if (n && !n.matches(".bp-poster, .st-p")) stir(n, Math.min(26, d * 0.5));
+      if (n && !n.matches(".bp-poster, .st-p")) stir(n, Math.min(14, d * 0.25));
     };
     addEventListener("pointermove", move, { passive: true }); addEventListener("pointerdown", tap, { passive: true });
-    if (touch) addEventListener("scroll", scroll, { passive: true });
-    return () => { cancelAnimationFrame(raf); drop(); removeEventListener("pointermove", move); removeEventListener("pointerdown", tap); removeEventListener("scroll", scroll); };
+    addEventListener("scroll", touch ? scroll : still, { passive: true });
+    return () => { cancelAnimationFrame(raf); drop(); removeEventListener("pointermove", move); removeEventListener("pointerdown", tap); removeEventListener("scroll", scroll); removeEventListener("scroll", still); };
   }, []);
 
   return (

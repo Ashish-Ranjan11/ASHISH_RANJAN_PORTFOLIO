@@ -1,5 +1,5 @@
 "use client";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import gsap from "gsap";
 
 const BTN = "button.lg, .hero-horn, .sp-open, .sp-sound, .sp-link, .cf-linkrow .btn, .cf-close, .cf-next";
@@ -9,7 +9,31 @@ const BTN = "button.lg, .hero-horn, .sp-open, .sp-sound, .sp-link, .cf-linkrow .
  * wide and flat, a drag stretches it a little that way, and letting go springs it back.
  * It writes the standalone `scale` property, so it adds to whatever the button already does.
  */
+/**
+ * How a slab with rounded sides bends what is behind it: nothing in the middle, more and more
+ * towards the rim, always pulled inwards. Red is sideways, green is up and down.
+ */
+function bevel(w: number, h: number, r: number, rim: number) {
+  const c = document.createElement("canvas"), k = 0.5; c.width = Math.round(w * k); c.height = Math.round(h * k);
+  const g = c.getContext("2d")!, im = g.createImageData(c.width, c.height);
+  for (let j = 0; j < c.height; j++) for (let i = 0; i < c.width; i++) {
+    const x = (i + 0.5) / k - w / 2, y = (j + 0.5) / k - h / 2, qx = Math.abs(x) - w / 2 + r, qy = Math.abs(y) - h / 2 + r, mx = Math.max(qx, 0), my = Math.max(qy, 0), out = Math.hypot(mx, my);
+    const depth = -(out + Math.min(Math.max(qx, qy), 0) - r), t = Math.max(0, 1 - depth / rim), m = t * t * t;
+    const nx = out > 0 ? (mx / out) * Math.sign(x) : qx > qy ? Math.sign(x) : 0, ny = out > 0 ? (my / out) * Math.sign(y) : qx > qy ? 0 : Math.sign(y), o = (j * c.width + i) * 4;
+    im.data[o] = 128 - nx * m * 127; im.data[o + 1] = 128 - ny * m * 127; im.data[o + 2] = 128; im.data[o + 3] = 255;
+  }
+  g.putImageData(im, 0, 0); return c.toDataURL();
+}
+const PANES: [string, number, number, number, number, number][] = [["gx-panel", 340, 340, 30, 34, 58], ["gx-pill", 230, 48, 24, 17, 30], ["gx-disc", 76, 76, 38, 26, 26]];
+
 export default function Glass() {
+  // only Chromium can bend a backdrop through a filter; elsewhere the glass is blur, tint and rim
+  const [maps, setMaps] = useState<string[]>([]);
+  useEffect(() => {
+    if (!/Chrom(e|ium)\//.test(navigator.userAgent) || matchMedia("(pointer: coarse)").matches) return;
+    const id = setTimeout(() => { setMaps(PANES.map(([, w, h, r, rim]) => bevel(w, h, r, rim))); document.documentElement.classList.add("gx"); }, 60);
+    return () => { clearTimeout(id); document.documentElement.classList.remove("gx"); };
+  }, []);
   useEffect(() => {
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let held: HTMLElement | null = null, sx = 0, sy = 0;
@@ -21,6 +45,9 @@ export default function Glass() {
     const find = (n: EventTarget | null) => (n as HTMLElement | null)?.closest?.<HTMLElement>(BTN) ?? null;
     const light = (el: HTMLElement, e: PointerEvent) => { const r = el.getBoundingClientRect(); el.style.setProperty("--gx", `${e.clientX - r.left}px`); el.style.setProperty("--gy", `${e.clientY - r.top}px`); };
     const move = (e: PointerEvent) => {
+      // the bright lip of a pane turns to face the pointer
+      const pane = (e.target as HTMLElement | null)?.closest?.<HTMLElement>(".lg");
+      if (pane) { const r = pane.getBoundingClientRect(); pane.style.setProperty("--ga", `${((Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2) * 180) / Math.PI + 90).toFixed(0)}deg`); }
       const el = held ?? find(e.target);
       if (!el) return;
       light(el, e);
@@ -33,5 +60,14 @@ export default function Glass() {
     document.documentElement.classList.add("gl");
     return () => { removeEventListener("pointermove", move); removeEventListener("pointerdown", down); removeEventListener("pointerup", up); removeEventListener("pointercancel", up); };
   }, []);
-  return null;
+  return maps.length ? (
+    <svg className="liquid-defs" aria-hidden width="0" height="0">
+      {PANES.map(([id, , , , , pull], i) => (
+        <filter key={id} id={id} x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
+          <feImage href={maps[i]} preserveAspectRatio="none" result="m" />
+          <feDisplacementMap in="SourceGraphic" in2="m" scale={pull} xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+      ))}
+    </svg>
+  ) : null;
 }

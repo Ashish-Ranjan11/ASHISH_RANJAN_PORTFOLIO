@@ -1,0 +1,19 @@
+<!doctype html><meta charset=utf8><style>@font-face{font-family:Ser;src:url(/films/serif.woff2)}@font-face{font-family:Ser;font-style:italic;src:url(/films/serif-italic.woff2)}@font-face{font-family:Bri;src:url(/films/bricolage-wdth.woff2);font-weight:200 800}</style><script>
+// paints the drawer fronts and prints the index cards, eight to a row
+const im=s=>new Promise(k=>{const i=new Image();i.onload=()=>k(i);i.src=s});
+async function make(T,ICONS){await Promise.all([...document.fonts].map(f=>f.load()));const base=await im("/assets/out/drawer.png"),mask=await im("/assets/out/drawer-mask.png");const W=384,H=256,cv=(w,h)=>{const c=document.createElement("canvas");c.width=w;c.height=h;return c};
+ const px=(i,w,h)=>{const c=cv(w,h),g=c.getContext("2d");g.drawImage(i,0,0,w,h);return g.getImageData(0,0,w,h)};const B=px(base,W,H),M=px(mask,W,H);
+ const F=cv(W*8,H*4),f=F.getContext("2d"),CW=320,CH=400,C=cv(CW*8,CH*4),c=C.getContext("2d");
+ const logo=(g,key,x,y,s,over)=>{const k=ICONS[key];if(!k)return;const n=parseInt(k.h,16),l=(.299*(n>>16)+.587*(n>>8&255)+.114*(n&255));g.save();g.translate(x-s/2,y-s/2);g.scale(s/24,s/24);g.fillStyle=over||(l>190?"#2a1710":"#"+k.h);g.fill(new Path2D(k.p));g.restore()};
+ T.forEach((t,i)=>{const x=i%8*W,y=(i/8|0)*H,o=new ImageData(W,H),p=[1,3,5].map(q=>parseInt(t.paint.slice(q,q+2),16)/255);
+  for(let j=0;j<W*H;j++){const X=j%W,Y=j/W|0,inl=X>54&&X<330&&Y>34&&Y<155,m=inl?0:M.data[j*4]/255;for(let q=0;q<3;q++){const b=B.data[j*4+q]/255,l=(B.data[j*4]+B.data[j*4+1]+B.data[j*4+2])/765;const tint=Math.min(1,Math.pow(l,1.15)*1.22*p[q]+Math.pow(l,9)*.10);o.data[j*4+q]=255*(b*(1-m)+tint*m)}o.data[j*4+3]=255}
+  const tmp=cv(W,H);tmp.getContext("2d").putImageData(o,0,0);f.drawImage(tmp,x,y);
+  // the label: mark on the left, name set to fit
+  f.save();f.translate(x,y);const L=67,R=317,cy=95;logo(f,t.key,L+38,cy,46);let s=52;f.font=`${s}px Ser`;f.letterSpacing="-1.5px";while(f.measureText(t.label).width>R-L-82){s--;f.font=`${s}px Ser`}f.fillStyle="#2a1710";f.textBaseline="middle";f.fillText(t.label,L+72,cy+2);f.restore();
+  // the card
+  const u=i%8*CW,v=(i/8|0)*CH;c.save();c.translate(u,v);c.fillStyle="#f7ecd2";c.fillRect(0,0,CW,CH);const gr=c.createLinearGradient(0,0,CW,CH);gr.addColorStop(0,"rgba(255,255,255,.35)");gr.addColorStop(1,"rgba(150,96,40,.16)");c.fillStyle=gr;c.fillRect(0,0,CW,CH);c.fillStyle=t.paint;c.fillRect(0,0,CW,16);
+  c.strokeStyle="rgba(163,36,46,.55)";c.lineWidth=1.5;c.beginPath();c.moveTo(0,236);c.lineTo(CW,236);c.stroke();c.strokeStyle="rgba(60,90,130,.24)";for(let k=0;k<5;k++){c.beginPath();c.moveTo(0,270+k*32);c.lineTo(CW,270+k*32);c.stroke()}
+  logo(c,t.key,CW/2,102,122);let z=62;c.font=`${z}px Ser`;c.letterSpacing="-2px";c.textAlign="center";while(c.measureText(t.label).width>CW-36){z--;c.font=`${z}px Ser`}c.fillStyle="#2a1710";c.fillText(t.label,CW/2,222);
+  c.textAlign="left";c.letterSpacing="0px";c.font="italic 25px Ser";c.fillStyle="#7a4a34";c.fillText(t.used.length?"used in":t.kind,22,263);c.font="600 23px Bri";c.letterSpacing="-.6px";c.fillStyle="#2a1710";t.used.slice(0,4).forEach((q,k)=>c.fillText(q,22,295+k*32));c.restore()});
+ return[F.toDataURL("image/png"),C.toDataURL("image/png")]}
+</script>

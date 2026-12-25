@@ -3,7 +3,6 @@ import { Suspense, useEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { PerformanceMonitor, useTexture } from "@react-three/drei";
 import * as THREE from "three";
-import { isMuted, onMute } from "@/lib/audio";
 import LiquidPass, { type LiquidState } from "./LiquidPass";
 import { PROJECTS } from "@/data/projects";
 
@@ -172,12 +171,6 @@ function Flora({ blossoms, dust }: { blossoms: number; dust: number }) {
   );
 }
 
-/** Play with sound if the visitor has turned it on; if the browser won't have that, play silent. */
-const start = (el: HTMLVideoElement) => {
-  el.muted = isMuted();
-  el.play().catch(() => { el.muted = true; el.play().catch(() => { /* low-power mode: the still stays */ }); });
-};
-
 /**
  * One short film per project. The video element is made when its card first comes near and only
  * the card at the front plays, so a phone never decodes more than one at a time.
@@ -189,7 +182,6 @@ function useFilms(view: React.RefObject<SpiralView>, playing: boolean) {
     const all = films.current;
     return () => { all.forEach(({ el, tex }) => { el.pause(); el.removeAttribute("src"); el.load(); tex.dispose(); }); all.clear(); };
   }, []);
-  useEffect(() => onMute((m) => { const f = films.current.get(front.current); if (f && !f.el.paused) f.el.muted = m; }), []);
   useEffect(() => {
     if (playing) { front.current = -1; return; }
     films.current.forEach((f) => f.el.pause());
@@ -198,7 +190,7 @@ function useFilms(view: React.RefObject<SpiralView>, playing: boolean) {
     let f = films.current.get(i);
     if (!f) {
       const el = document.createElement("video");
-      el.muted = isMuted(); el.volume = 0.5; el.loop = true; el.playsInline = true; el.preload = "auto"; el.src = `/films/${PROJECTS[i].id}.mp4`;
+      el.muted = true; el.loop = true; el.playsInline = true; el.preload = "auto"; el.src = `/films/${PROJECTS[i].id}.mp4`;
       const tex = new THREE.VideoTexture(el);
       tex.colorSpace = THREE.SRGBColorSpace;
       const made = { el, tex, ok: false };
@@ -209,13 +201,14 @@ function useFilms(view: React.RefObject<SpiralView>, playing: boolean) {
   };
   /** Called every frame; returns the film to show on the front card once it has a picture. */
   return () => {
+    if (!playing) return null;
     const v = view.current!, k = Math.max(0, Math.min(N - 1, Math.round(v.f)));
     if (k !== front.current && Math.abs(v.f - k) < 0.3) {
       const old = films.current.get(front.current);
       old?.el.pause();
       front.current = k;
       const f = get(k);
-      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) { f.el.currentTime = 0; start(f.el); }
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) { f.el.currentTime = 0; f.el.play().catch(() => { /* low-power mode: the still stays */ }); }
       if (k + 1 < N) get(k + 1);
     }
     const f = films.current.get(front.current);
@@ -408,9 +401,9 @@ function Pace({ max }: { max: number }) {
   return <PerformanceMonitor onChange={({ factor }) => setDpr(Math.round((0.8 + (max - 0.8) * factor) * 20) / 20)} factor={0.75} flipflops={4} onFallback={() => setDpr(1)} />;
 }
 
-export default function SpiralScene({ view, onPick, live, phone }: { view: React.RefObject<SpiralView>; onPick: (i: number) => void; live: boolean; phone: boolean }) {
+export default function SpiralScene({ view, onPick, live, films, phone }: { view: React.RefObject<SpiralView>; onPick: (i: number) => void; live: boolean; films: boolean; phone: boolean }) {
   const state = useRef<LiquidState>({ wave: 0, fade: 0 });
-  const max = Math.min(typeof devicePixelRatio === "number" ? devicePixelRatio : 1, phone ? 1.6 : 1.75);
+  const max = Math.min(typeof devicePixelRatio === "number" ? devicePixelRatio : 1, phone ? 1.5 : 1.5);
   return (
     <Canvas
       className="sp-canvas"
@@ -423,7 +416,7 @@ export default function SpiralScene({ view, onPick, live, phone }: { view: React
       <Pace max={max} />
       <Neurons view={view} count={phone ? 90 : 170} />
       <Suspense fallback={null}>
-        <Helix view={view} onPick={onPick} phone={phone} live={live} />
+        <Helix view={view} onPick={onPick} phone={phone} live={live && films} />
       </Suspense>
       <Ripple view={view} state={state} />
       <LiquidPass state={state} />

@@ -49,9 +49,9 @@ export default function Beyond() {
         if (k !== turned) { turned = k; sfx.whoosh(); }
       },
     });
-    const io = new IntersectionObserver(([e]) => setLive(e.isIntersecting), { rootMargin: "10% 0px" });
+    const io = new IntersectionObserver(([e]) => setLive(e.isIntersecting));
     // the pages are printed a little before they are needed, not on the frame they appear
-    const soon = new IntersectionObserver(([e]) => { setNear(e.isIntersecting); }, { rootMargin: "150% 0px" });
+    const soon = new IntersectionObserver(([e]) => { setNear(e.isIntersecting); }, { rootMargin: "260% 0px" });
     io.observe(root.current!); soon.observe(root.current!);
     return () => { st.kill(); io.disconnect(); soon.disconnect(); };
   }, [can3D]);

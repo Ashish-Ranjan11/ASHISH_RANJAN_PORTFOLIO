@@ -19,7 +19,7 @@ export default function Trail() {
     const cards = Array.from(box.children) as HTMLElement[];
     let n = 0, pic = 0, lx = -1, ly = -1;
     const deal = (x: number, y: number) => {
-      // only while the title is up: not on the way in, and not once the camera dives through it
+      // only while the title is up: not on the way in, and not once the title clears
       const h = host.getBoundingClientRect(), at = -h.top / (h.height - innerHeight); if (at < -0.15 || at > 0.62) { lx = -1; return; }
       if (lx < 0) { lx = x; ly = y; return; }
       const dx = x - lx, dy = y - ly, d = Math.hypot(dx, dy); if (d < STEP) return;

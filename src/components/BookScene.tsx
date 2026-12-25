@@ -91,8 +91,6 @@ const last: Draw = (g) => {
   const cx = PW / 2 - 30; g.textAlign = "center"; g.fillStyle = RED; serif(g, 170, true, -5); g.fillText("The end,", cx, 560);
   g.fillStyle = INK; serif(g, 56); ["until somebody", "opens it again."].forEach((l, i) => g.fillText(l, cx, 664 + i * 66));
 };
-/** The same sheet twice, before and after the ink. */
-const sheet = (seed: number, gutter: "left" | "right", print?: Draw): [THREE.Texture, THREE.Texture | null] => [page((g) => paper(g, seed, gutter)), print ? page((g) => { paper(g, seed, gutter); print(g); }) : null];
 const wordTex = (word: string, px = 150) => page((g) => { serif(g, px, true, -3); g.textAlign = "center"; g.fillStyle = RED; g.fillText(word, 320, 150); }, 640, 210);
 /** A goose feather, cut for writing. The nib is the bottom left corner. */
 const quill: Draw = (g) => {
@@ -169,6 +167,29 @@ function bend(g: THREE.BufferGeometry, t: number, stiff: number, lift: number, l
   }
   p.needsUpdate = true; g.computeVertexNormals();
 }
+
+/**
+ * The print run. Drawing every page at once would hold the browser up for a second or more, so
+ * each one is its own job, done while nothing else is going on, and kept for the next visit.
+ */
+type Prints = Record<string, THREE.Texture>;
+const PRINTS: Prints = {};
+const run = (im: CanvasImageSource, c: Chapter[]): [string, () => THREE.Texture][] => {
+  const both = (k: string, seed: number, g: "left" | "right", d: Draw): [string, () => THREE.Texture][] => [[k, () => page((x) => paper(x, seed, g))], [`${k}+`, () => page((x) => { paper(x, seed, g); d(x); })]];
+  return [
+    ["cover", () => page(board(im, true))], ["spine", () => page(spineBack(im), 128, 1500)], ["edges", () => page(goldEdge, 64, 256)], ["feather", () => page(quill, 512, 512)], ["endR", () => page(marble("right"))],
+    ...both("title", 5, "left", title), ["plate0", () => page(plate(c[0], 31))],
+    ...c.flatMap((q, i) => [...both(`text${i}`, 41 + i * 7, "left", chapter(q, 3 + i * 2)), ...(i < 2 ? [[`plate${i + 1}`, () => page(plate(c[i + 1], 61 + i * 5))] as [string, () => THREE.Texture]] : both("last", 23, "right", last))]),
+    ["endL", () => page(marble("left"))], ["back", () => page(board(im, false))], ...["argument.", ...c.map((q) => q.leaps)].map((w, i): [string, () => THREE.Texture] => [`word${i}`, () => wordTex(w)]),
+  ];
+};
+const goldEdge: Draw = (g) => { const r = rng(8); g.fillStyle = "#e8cf98"; g.fillRect(0, 0, 64, 256); for (let y = 0; y < 256; y += 3) { g.fillStyle = r() > 0.5 ? "rgba(150,96,40,.55)" : "rgba(255,238,190,.6)"; g.fillRect(0, y, 64, 1 + r()); } };
+const spineBack = (hide: CanvasImageSource): Draw => (g) => {
+  const s = hide as HTMLImageElement; g.drawImage(s, s.width * 0.2, s.height * 0.2, s.width * 0.1, s.height * 0.6, 0, 0, 128, 1500); g.globalCompositeOperation = "multiply"; g.fillStyle = "#c23a44"; g.fillRect(0, 0, 128, 1500); g.globalCompositeOperation = "source-over";
+    const v = g.createLinearGradient(0, 0, 128, 0); [["rgba(0,0,0,.6)", 0], ["rgba(255,220,180,.2)", 0.42], ["rgba(0,0,0,.62)", 1]].forEach(([c, p]) => v.addColorStop(p as number, c as string)); g.fillStyle = v; g.fillRect(0, 0, 128, 1500);
+    g.fillStyle = "#f0cd7c"; for (const y of [90, 106, 330, 346, 1150, 1166, 1390, 1406]) g.fillRect(0, y, 128, 6);
+    g.save(); g.translate(64, 750); g.rotate(Math.PI / 2); g.textAlign = "center"; g.textBaseline = "middle"; serif(g, 104, false, -2); g.fillText("Beyond the code", 0, 6); g.restore();
+};
 
 const LEAVES = 6, THICK = 0.13;
 const clamp = (x: number) => Math.max(0, Math.min(1, x));
@@ -282,9 +303,11 @@ function Dust({ n }: { n: number }) {
   return <points ref={ref} geometry={g}><pointsMaterial size={0.016} color="#ffd89a" transparent opacity={0.55} depthWrite={false} blending={THREE.AdditiveBlending} /></points>;
 }
 
-function Book({ progress, chapters, phone, state }: { progress: React.RefObject<number>; chapters: Chapter[]; phone: boolean; state: React.RefObject<LiquidState> }) {
-  const [desk, hide, spines, ...pops] = useTexture(["/shop/desk.webp", "/shop/leather-back.webp", "/shop/spines.webp", ...chapters.map((c) => c.cutout)]);
-  const { size } = useThree();
+function Book({ prints, progress, chapters, phone, state }: { prints: Prints; progress: React.RefObject<number>; chapters: Chapter[]; phone: boolean; state: React.RefObject<LiquidState> }) {
+  const [desk, spines, ...pops] = useTexture(["/shop/desk.webp", "/shop/spines.webp", ...chapters.map((c) => c.cutout)]);
+  const { size, gl, scene, camera } = useThree();
+  // have the shaders ready before the section arrives, not on the frame it does
+  useEffect(() => { gl.compileAsync(scene, camera).catch(() => {}); }, [gl, scene, camera]);
   const book = useRef<THREE.Group>(null), turnTable = useRef<THREE.Group>(null), table = useRef<THREE.Mesh>(null), pen = useRef<THREE.Mesh>(null), jumpers = useRef<(THREE.Mesh | null)[]>([]), sun = useRef<THREE.DirectionalLight>(null);
   const eased = useRef(0), out = useRef(state), up = useRef([0, 0, 0]), shelfOn = useRef(0);
   const blocks = useRef<(THREE.Mesh | null)[]>([]), spine = useRef<THREE.Mesh>(null), spineFace = useRef<THREE.Mesh>(null), ribbon = useRef<THREE.Mesh>(null);
@@ -292,27 +315,19 @@ function Book({ progress, chapters, phone, state }: { progress: React.RefObject<
 
   /** Six leaves: board, title, three chapters, board. Each has a front and a back. */
   const leaves = useMemo(() => {
-    const im = hide.image as CanvasImageSource, plain = (t: THREE.Texture, side: THREE.Side, hard = false) => ({ m: new THREE.MeshStandardMaterial({ map: t, bumpMap: hard ? t : null, bumpScale: hard ? 2.2 : 0, roughness: hard ? 0.42 : 0.92, metalness: hard ? 0.18 : 0, side }), ink: null as { value: number } | null });
-    const flip = (t: THREE.Texture) => { t.wrapS = THREE.RepeatWrapping; t.repeat.x = -1; return t; };
-    const inked = (seed: number, g: "left" | "right", d: Draw, back = false) => { const [a, b] = sheet(seed, g, d); if (back) { flip(a); flip(b!); } return inkable(a, b!, back ? THREE.BackSide : THREE.FrontSide); };
+    const plain = (t: THREE.Texture, side: THREE.Side, hard = false) => ({ m: new THREE.MeshStandardMaterial({ map: t, bumpMap: hard ? t : null, bumpScale: hard ? 2.2 : 0, roughness: hard ? 0.42 : 0.92, metalness: hard ? 0.18 : 0, side }), ink: null as { value: number } | null });
+    const flip = (t: THREE.Texture) => { t.wrapS = THREE.RepeatWrapping; t.repeat.x = -1; return t; }, k = prints;
+    const inked = (n: string, back = false) => inkable(back ? flip(k[n]) : k[n], back ? flip(k[`${n}+`]) : k[`${n}+`], back ? THREE.BackSide : THREE.FrontSide);
     return [
-      [plain(page(board(im, true)), THREE.FrontSide, true), plain(flip(page(marble("right"))), THREE.BackSide)],
-      [inked(5, "left", title), plain(flip(page(plate(chapters[0], 31))), THREE.BackSide)],
-      ...chapters.map((c, i) => [inked(41 + i * 7, "left", chapter(c, 3 + i * 2)), i < 2 ? plain(flip(page(plate(chapters[i + 1], 61 + i * 5))), THREE.BackSide) : inked(23, "right", last, true)]),
-      [plain(page(marble("left")), THREE.FrontSide), plain(flip(page(board(im, false))), THREE.BackSide, true)],
+      [plain(k.cover, THREE.FrontSide, true), plain(flip(k.endR), THREE.BackSide)],
+      [inked("title"), plain(flip(k.plate0), THREE.BackSide)],
+      ...[0, 1, 2].map((i) => [inked(`text${i}`), i < 2 ? plain(flip(k[`plate${i + 1}`]), THREE.BackSide) : inked("last", true)]),
+      [plain(k.endL, THREE.FrontSide), plain(flip(k.back), THREE.BackSide, true)],
     ];
-  }, [hide, chapters]);
+  }, [prints]);
   const geos = useMemo(() => Array.from({ length: LEAVES }, leafGeo), []);
-  const words = useMemo(() => ["argument.", ...chapters.map((c) => c.leaps)].map((w) => wordTex(w)), [chapters]);
-  const feather = useMemo(() => page(quill, 512, 512), []);
-  const edges = useMemo(() => page((g) => { const r = rng(8); g.fillStyle = "#e8cf98"; g.fillRect(0, 0, 64, 256); for (let y = 0; y < 256; y += 3) { g.fillStyle = r() > 0.5 ? "rgba(150,96,40,.55)" : "rgba(255,238,190,.6)"; g.fillRect(0, y, 64, 1 + r()); } }, 64, 256), []);
-  const back = useMemo(() => page((g) => {
-    const s = hide.image as HTMLImageElement; g.drawImage(s, s.width * 0.2, s.height * 0.2, s.width * 0.1, s.height * 0.6, 0, 0, 128, 1500); g.globalCompositeOperation = "multiply"; g.fillStyle = "#c23a44"; g.fillRect(0, 0, 128, 1500); g.globalCompositeOperation = "source-over";
-    const v = g.createLinearGradient(0, 0, 128, 0); [["rgba(0,0,0,.6)", 0], ["rgba(255,220,180,.2)", 0.42], ["rgba(0,0,0,.62)", 1]].forEach(([c, p]) => v.addColorStop(p as number, c as string)); g.fillStyle = v; g.fillRect(0, 0, 128, 1500);
-    g.fillStyle = "#f0cd7c"; for (const y of [90, 106, 330, 346, 1150, 1166, 1390, 1406]) g.fillRect(0, y, 128, 6);
-    g.save(); g.translate(64, 750); g.rotate(Math.PI / 2); g.textAlign = "center"; g.textBaseline = "middle"; serif(g, 104, false, -2); g.fillText("Beyond the code", 0, 6); g.restore();
-  }, 128, 1500), [hide]);
-  useEffect(() => () => { leaves.flat().forEach((l) => { l.m.map?.dispose(); l.m.dispose(); }); geos.forEach((g) => g.dispose()); [...words, feather, edges, back].forEach((t) => t.dispose()); }, [leaves, geos, words, feather, edges, back]);
+  const words = ["word0", "word1", "word2", "word3"].map((k) => prints[k]), feather = prints.feather, edges = prints.edges, back = prints.spine;
+  useEffect(() => () => { leaves.flat().forEach((l) => l.m.dispose()); geos.forEach((g) => g.dispose()); }, [leaves, geos]);
 
   // upright screens see the picture first and only then the words, so the ink waits for the camera
   const inkAt = (i: number) => (phone && i > 0 ? 0.6 : phone ? 0.29 : 0.33), inkFor = phone ? 0.22 : 0.36;
@@ -416,15 +431,31 @@ function Book({ progress, chapters, phone, state }: { progress: React.RefObject<
   );
 }
 
+/** Runs the print jobs one at a time and hands each to the graphics card as it dries. */
+function Press({ chapters, ...rest }: Omit<Parameters<typeof Book>[0], "prints">) {
+  const hide = useTexture("/shop/leather-back.webp"), gl = useThree((s) => s.gl);
+  const [done, setDone] = useState(false);
+  useEffect(() => {
+    let off = false;
+    const idle = () => new Promise<void>((ok) => { if ("requestIdleCallback" in window) requestIdleCallback(() => ok(), { timeout: 160 }); else setTimeout(ok, 24); });
+    (async () => {
+      for (const [k, draw] of run(hide.image as CanvasImageSource, chapters)) { await idle(); if (off) return; gl.initTexture((PRINTS[k] ??= draw())); }
+      setDone(true);
+    })();
+    return () => { off = true; };
+  }, [hide, gl, chapters]);
+  return done ? <Book prints={PRINTS} chapters={chapters} {...rest} /> : null;
+}
+
 export default function BookScene({ live, phone, progress, chapters }: { live: boolean; phone: boolean; progress: React.RefObject<number>; chapters: Chapter[] }) {
   const state = useRef<LiquidState>({ wave: 0, fade: 0 });
   const [type, setType] = useState(false);
   useEffect(() => { let off = false; const go = () => { if (!off) setType(true); }; Promise.all([document.fonts.load('40px "Instrument Serif"'), document.fonts.load('italic 40px "Instrument Serif"')]).then(go, go); return () => { off = true; }; }, []);
   return (
-    <Canvas shadows="soft" frameloop={live ? "always" : "never"} dpr={[1, phone ? 1.8 : 1.75]} camera={{ fov: 27, position: [0, -1.6, 6], near: 0.1, far: 30 }} gl={{ antialias: false, alpha: false, powerPreference: "high-performance" }}>
+    <Canvas shadows="soft" frameloop={live ? "always" : "never"} dpr={[1, phone ? 1.6 : 1.5]} camera={{ fov: 27, position: [0, -1.6, 6], near: 0.1, far: 30 }} gl={{ antialias: false, alpha: false, powerPreference: "high-performance" }}>
       <color attach="background" args={["#170a05"]} />
       <ambientLight intensity={1.6} color="#ffe2b8" />
-      <Suspense fallback={null}>{type && <Book progress={progress} chapters={chapters} phone={phone} state={state} />}</Suspense>
+      <Suspense fallback={null}>{type && <Press progress={progress} chapters={chapters} phone={phone} state={state} />}</Suspense>
       <LiquidPass state={state} glow={0} vignette={0.55} />
     </Canvas>
   );
