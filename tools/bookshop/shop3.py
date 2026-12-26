@@ -1,5 +1,5 @@
 import sys
-src=open("./shop.py").read()
+src=open("/home/claude/assets/shop.py").read()
 def cut(a,b): return src[src.index(a):src.index(b)]
 exec(src.split("# ---------- building")[0])
 exec(cut("GOLD,t,b,_=mat","CARVE="))
@@ -232,5 +232,5 @@ w=bpy.data.worlds.new("w"); S.world=w; w.use_nodes=True; bg=w.node_tree.nodes.ge
 cam=bpy.data.cameras.new("c"); co=link(bpy.data.objects.new("c",cam)); S.camera=co
 def aim(p,q,lens): co.location=p; co.rotation_euler=(Vector(q)-Vector(p)).to_track_quat("-Z","Y").to_euler(); cam.lens=lens; cam.sensor_width=36; cam.sensor_fit="HORIZONTAL"
 if TALL: aim((-.55,-8.6,1.6),(.06,0,2.3),86)
-else: aim((-1.0,-8.6,1.55),(.12,0,1.82),45.5)
+else: aim((-1.0,-8.6,1.55),(.12,0,1.82),45.5*.88); cam.shift_y=-.05/1.6   # pulled back, road in view
 exec(src[src.index('S.render.engine="CYCLES"'):].replace('"AgX - Medium High Contrast"','"AgX - High Contrast"').replace("exposure=.35","exposure=.40").replace("near+6","near+7").replace("near=2.0 if \"door\" in VIEW else 8.2","near=6.6"))

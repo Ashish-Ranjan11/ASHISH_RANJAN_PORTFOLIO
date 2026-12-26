@@ -4,9 +4,9 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { CONTACT } from "@/data/projects";
 import Badge from "./Badge";
-import InkField from "./InkField";
 import NightShop from "./NightShop";
 import RecordPlayer from "./RecordPlayer";
+import SunsetSilk from "./SunsetSilk";
 import Wallet from "./Wallet";
 import { sfx } from "@/lib/audio";
 
@@ -28,8 +28,9 @@ const go = (sel: string) => { sfx.click(); window.dispatchEvent(new CustomEvent(
 /**
  * Closing sequence.
  * 1 · Get in touch: contact cards sliding out of a leather wallet.
- * 2 · The footer: the ID badge, the index, a record player for the site's own music,
- *     and the shop again at closing time, with my name's letters falling on to the paving.
+ * 2 · The footer, on silk that goes from afternoon to dusk: the ID badge, the index, a record
+ *     player for the site's own music.
+ * 3 · The shop again. The sun sets on it as you scroll, the lamps go out, the name falls.
  */
 export default function Finale() {
   const root = useRef<HTMLElement>(null);
@@ -48,11 +49,11 @@ export default function Finale() {
       <Wallet />
 
       <footer className="ft">
-        <InkField paper="#f6ead2" inks={["#d8953a", "#8e1d24", "#1d6156"]} strength={0.5} />
         <div className="ft-inner">
+          <SunsetSilk />
           <div className="ftx-top">
-            <p className="ftx-k mono">Thank you for reading this far</p>
-            <h2 className="ftx-say display">Let&apos;s make <span className="serif lime">something</span><br />people can <span className="serif pink">trust.</span></h2>
+            <p className="ftx-k mono">Before you go</p>
+            <h2 className="ftx-say display">Working on something <span className="serif lime">similar?</span><br />I&apos;d like to <span className="serif pink">hear about it.</span></h2>
           </div>
 
           <div className="ftx-mid">
@@ -87,7 +88,7 @@ export default function Finale() {
 
           <div className="ft-bar mono">
             <span>© 2026 ASHISH RANJAN. ALL RIGHTS RESERVED.</span>
-            <span>Majitar, East Sikkim · built by hand</span>
+            <span>East Sikkim, India</span>
           </div>
         </div>
         <NightShop />

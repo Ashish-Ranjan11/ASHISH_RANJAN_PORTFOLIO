@@ -17,7 +17,7 @@ const watch = (cb: () => void) => {
 /**
  * Opening screen: a small old bookshop with my name painted over the door. The picture does the
  * talking, so there is one line of type and nothing else. The gramophone really plays. Scrolling
- * walks through the door and out onto the paper of the next section.
+ * walks through the door, out onto the paper of the next section.
  */
 export default function Hero({ active }: { active: boolean }) {
   const root = useRef<HTMLDivElement>(null);
@@ -59,7 +59,7 @@ export default function Hero({ active }: { active: boolean }) {
       </button>
       <div className="hero-words">
         <p className="hero-quote">Engineered to think. <em>Designed to be felt.</em></p>
-        <p className="hero-hint">Come in<i aria-hidden /></p>
+        <p className="hero-hint">Scroll<i aria-hidden /></p>
       </div>
     </div>
   );

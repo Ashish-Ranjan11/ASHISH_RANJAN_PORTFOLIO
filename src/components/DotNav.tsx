@@ -5,7 +5,7 @@ import { sfx } from "@/lib/audio";
 import { useSound } from "@/lib/useSound";
 
 const PLACES: [string, string][] = [
-  ["The shop", ".sec-hero"], ["Introduction", ".statement"], ["Experience", ".about"], ["Selected work", ".work-intro"],
+  ["Home", ".sec-hero"], ["Introduction", ".statement"], ["Experience", ".about"], ["Selected work", ".work-intro"],
   ["Tools", ".sec-stack"], ["Beyond the code", ".beyond"], ["Get in touch", ".lb"],
 ];
 const LINKS: [string, string][] = [

@@ -11,7 +11,7 @@ export const FACE = {
   school: "CSE · SMIT",
   cta: "let's collaborate",
   coords: "27.18° N · 88.50° E",
-  place: "Majitar · East Sikkim · IN",
+  place: "East Sikkim · India",
   avatar: "/me/avatar.jpg",
 };
 

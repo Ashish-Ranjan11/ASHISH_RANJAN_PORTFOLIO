@@ -1,40 +1,12 @@
 "use client";
 import { PROJECTS } from "@/data/projects";
 import InkField from "./InkField";
-import Peek from "./Peek";
 import Trail from "./Trail";
 import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 gsap.registerPlugin(ScrollTrigger);
-
-/** Said once, plainly. Words come up out of the paper as you read down. *word is emphasised. */
-const SAY = "I'm Ashish. I teach machines to look closely, at *forged pictures, at *tired eyes, at the *sky between satellites, and then I make them *show their work, because the person at the other end has to trust it.";
-/** The project behind each emphasised phrase, in order. */
-const PEEK = ["forge", "aneye", "atlas", "flint"];
-
-export function Statement() {
-  const root = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const ctx = gsap.context(() => {
-      gsap.fromTo(".st-w", { opacity: 0.13 }, { opacity: 1, stagger: 0.1, ease: "none", scrollTrigger: { trigger: root.current, start: "top 62%", end: "bottom 78%", scrub: true } });
-    }, root);
-    return () => ctx.revert();
-  }, []);
-  // a star marks the start of an emphasised phrase that runs to the next comma
-  const words = SAY.split(" ").reduce<{ w: string; em: boolean; open: boolean; k: number }[]>((out, raw) => {
-    const last = out.at(-1), em = raw.startsWith("*") || !!last?.open, w = raw.replace("*", "");
-    return [...out, { w, em, open: em && !/[,.]$/.test(w), k: (last?.k ?? -1) + (raw.startsWith("*") ? 1 : 0) }];
-  }, []);
-  return (
-    <section className="statement" ref={root}>
-      <InkField paper="#f6ead2" inks={["#8e1d24", "#d8953a", "#1d6156"]} strength={0.62} />
-      <Peek />
-      <p className="st-p">{words.map(({ w, em, k }, i) => <span key={i}><span className="st-w">{em ? <em data-peek={PEEK[k]}>{w}</em> : w}</span> </span>)}</p>
-    </section>
-  );
-}
 
 /** The way into the work: the title assembles, holds, then clears to the first project. */
 export function WorkIntro() {
@@ -61,7 +33,7 @@ export function WorkIntro() {
         <Trail />
         <div className="mono wi-k">{PROJECTS.length} projects, 2024 to now</div>
         <h2 className="display wi-title"><span className="wi-a">Selected</span><br /><span className="wi-b"><span className="serif">the</span> work</span></h2>
-        <p className="wi-sub">Each one starts with somebody&apos;s problem. Open a card for the whole story.</p>
+        <p className="wi-sub">Open any card for the full story.</p>
         <div className="wi-marquee">{[...PROJECTS, ...PROJECTS.slice(0, 3)].map((p) => p.title).join(", ")}</div>
       </div>
     </section>

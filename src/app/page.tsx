@@ -10,7 +10,8 @@ import Kinetic from "@/components/Kinetic";
 import Liquid from "@/components/Liquid";
 import Loader from "@/components/Loader";
 import { Cursor, HUD } from "@/components/Chrome";
-import { Statement, WorkIntro } from "@/components/Sections";
+import Statement from "@/components/Statement";
+import { WorkIntro } from "@/components/Sections";
 import Finale from "@/components/Finale";
 import About from "@/components/About";
 import Beyond from "@/components/Beyond";
@@ -120,7 +121,7 @@ export default function Home() {
     // how busy the music gets in each section
     const zones: [string, number][] = [[".sec-hero", 0.1], [".statement", 0.3], [".about", 0.55], [".beyond", 0.45], [".work-intro", 0.7], [".sec-work", 0.7], [".sec-stack", 0.6], [".lb", 0.3], [".ft", 0.2]];
     // the name in the corner turns to ink over the light sections
-    const light = [".statement", ".about", ".ft"].map((sel) => ScrollTrigger.create({ trigger: sel, start: "top 40px", end: "bottom 40px", toggleClass: { targets: document.documentElement, className: "on-light" } }));
+    const light = [".statement", ".about"].map((sel) => ScrollTrigger.create({ trigger: sel, start: "top 40px", end: "bottom 40px", toggleClass: { targets: document.documentElement, className: "on-light" } }));
     const zs = zones.map(([sel, v]) => ScrollTrigger.create({ trigger: sel, start: "top 50%", end: "bottom 50%", onToggle: (s) => { if (s.isActive) { setIntensity(v); sfx.whoosh(); } } }));
     return () => {
       window.removeEventListener("scroll", onScroll); [...zs, ...light].forEach((s) => s.kill()); gsap.ticker.remove(tick);

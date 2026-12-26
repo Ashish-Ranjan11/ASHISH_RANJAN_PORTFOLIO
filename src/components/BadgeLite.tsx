@@ -142,10 +142,10 @@ export default function BadgeLite() {
     const io = new IntersectionObserver(([e]) => {
       visible = e.isIntersecting;
       if (!visible) { if (!still) { started = false; el.classList.remove("is-in"); } return sleep(); }
-      if (!started && e.intersectionRatio > 0.55) {
+      if (!started && e.intersectionRatio > 0.3) {
         // first time in view: the badge falls in from above and swings to rest
         started = true;
-        anchorX = ax + 24; anchorY = ay - 480; anchorVel = 0; dropping = true;
+        anchorX = ax + 24; anchorY = ay - 420; anchorVel = 0; dropping = true;
         const sx = anchorX, sy = anchorY;
         let y = sy;
         for (let i = 0; i < count; i++) {
@@ -156,7 +156,7 @@ export default function BadgeLite() {
         el.classList.add("is-in");
       }
       if (started && !still) wake();
-    }, { threshold: [0, 0.55] });
+    }, { threshold: [0, 0.3] });
     io.observe(el);
     const onVis = () => (document.hidden ? sleep() : wake());
     document.addEventListener("visibilitychange", onVis);

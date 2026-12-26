@@ -4,14 +4,14 @@ import gsap from "gsap";
 
 /**
  * Entrance: no clicks, no waiting around.
- * While assets load (about 2 s), four words flash on four colours:
- * look, ask, build, come in. Then the curtain lifts by itself and the site is there.
+ * While assets load (about 2 s), four words flash on four
+ * colours. Then the curtain lifts by itself and the site is there.
  */
 const WORDS = [
-  { w: "Look", bg: "#6b1820", fg: "#f6ead2", s: "at the data, properly" },
-  { w: "Ask", bg: "#d8953a", fg: "#1c120d", s: "what it can really say" },
-  { w: "Build", bg: "#12453b", fg: "#ffc65c", s: "something that shows its work" },
-  { w: "Come in", bg: "#f6ead2", fg: "#8e1d24", s: "the shop is open" },
+  { w: "Builder", bg: "#6b1820", fg: "#f6ead2", s: "of things that run themselves" },
+  { w: "Guide", bg: "#d8953a", fg: "#1c120d", s: "when you're stuck on something" },
+  { w: "Host", bg: "#12453b", fg: "#ffc65c", s: "if there's a mic going" },
+  { w: "Ashish", bg: "#f6ead2", fg: "#8e1d24", s: "all three, most days" },
 ];
 
 export default function Loader({ onEnter }: { onEnter: () => void }) {

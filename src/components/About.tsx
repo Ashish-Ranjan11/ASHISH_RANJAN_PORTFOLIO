@@ -7,20 +7,20 @@ import { sfx } from "@/lib/audio";
 gsap.registerPlugin(ScrollTrigger);
 
 /**
- * "Agentic build": as you scroll, four cursors assemble my Experience page from nothing.
+ * Built live: as you scroll, four cursors assemble my Experience page from nothing.
  */
 const CURSORS = [
   { id: "a1", name: "ashish", color: "#1c120d" },
-  { id: "a2", name: "agent · layout", color: "#1d6156" },
-  { id: "a3", name: "agent · copy", color: "#b8325f" },
-  { id: "a4", name: "agent · code", color: "#8e1d24" },
+  { id: "a2", name: "layout", color: "#1d6156" },
+  { id: "a3", name: "words", color: "#b8325f" },
+  { id: "a4", name: "code", color: "#8e1d24" },
 ];
 
 const HELLO = "Experience.";
 const BIO =
-  "AI Research & Development Intern at C-DAC, the Centre for Development of Advanced Computing under India's Ministry of Electronics & IT. Based at the Centre in NorthEast, IIT Guwahati Research Park, from May to July 2026, working on detecting AI-generated and manipulated media for the National Cyber Crime Reporting Portal.";
+  "AI Research & Development Intern at C-DAC, under India's Ministry of Electronics & IT. I worked out of the IIT Guwahati Research Park from May to July 2026, on one job: helping the National Cyber Crime Reporting Portal tell real photos, voices and text from generated ones.";
 const EXP =
-  "Designed and built F.O.R.G.E., an explainable multimodal deepfake-forensics platform for India's National Cyber Crime Reporting Portal: text, image, audio and video pipelines, FastAPI inference microservices, SHA-256 evidence integrity and SHAP / Grad-CAM explanations. 95%+ accuracy on a 60K+ cross-dataset.";
+  "I designed and built all of F.O.R.G.E.: the text, image, audio and video pipelines, the FastAPI services behind them, and the screen an investigator reads. Every file is hashed the moment it arrives, and every result shows its evidence with SHAP or Grad-CAM. 95%+ accuracy on a mixed set of 60K+ files.";
 
 function Arrow({ color }: { color: string }) {
   return <svg width="22" height="22" viewBox="0 0 22 22"><path d="M2 2 L19 9 L11 11 L8 19 Z" fill={color} stroke="#f1ece1" strokeWidth="1.5" strokeLinejoin="round" /></svg>;
@@ -53,10 +53,10 @@ export default function About() {
       // the browser window and the cursors arrive
       tl.fromTo(".ab-window", { y: 80, opacity: 0, scale: 0.94 }, { y: 0, opacity: 1, scale: 1, duration: 1 })
         .fromTo(".ab-cur", { left: (i) => ["-8%", "108%", "-8%", "108%"][i], top: (i) => ["92%", "86%", "12%", "8%"][i] }, { left: (i) => ["18%", "70%", "30%", "82%"][i], top: (i) => ["78%", "80%", "30%", "26%"][i], duration: 1, stagger: 0.12 }, "<0.3");
-      // layout agent drops the monogram block
+      // layout cursor drops the monogram block
       tl.to("#a2", { left: "24%", top: "34%", duration: 0.8 }, "mono")
         .call(() => sfx.cursor(1), undefined, "mono+=0.8");
-      // copy agent types the greeting
+      // words cursor types the greeting
       const t1 = typeInto(".ab-hello", HELLO);
       tl.to("#a3", { left: "44%", top: "30%", duration: 0.6 }, "hello")
         .call(() => sfx.cursor(2), undefined, "hello+=0.6")
@@ -68,7 +68,7 @@ export default function About() {
         .to("#a3", { left: "40%", top: "50%", duration: 0.5 }, "bio")
         .to(t2, { n: BIO.length, duration: 3, ease: "none", onUpdate: t2.onUpdate }, "bio+=0.4")
         .to("#a3", { left: "56%", top: "60%", duration: 3, ease: "none" }, "bio+=0.4");
-      // layout agent drags in the experience card
+      // layout cursor drags in the experience card
       tl.to("#a2", { left: "100%", top: "70%", duration: 0.6 }, "exp")
         .fromTo(".ab-exp", { xPercent: 70, opacity: 0, rotate: 4 }, { xPercent: 0, opacity: 1, rotate: 0, duration: 1.2 }, "exp+=0.5")
         .to("#a2", { left: "78%", top: "64%", duration: 1.2 }, "exp+=0.5")
@@ -98,14 +98,14 @@ export default function About() {
           <h2 className="display">Where I&apos;ve <span className="serif">worked</span></h2>
         </div>
         <div className="ab-window lg">
-          <div className="ab-bar mono"><i /><i /><i /><span>ashishranjan.dev/experience</span><button className="ab-publish mono" tabIndex={-1}>publish</button><span className="ab-live mono">● live</span></div>
+          <div className="ab-bar mono"><i /><i /><i /><span>ashish11.vercel.app/experience</span><button className="ab-publish mono" tabIndex={-1}>publish</button><span className="ab-live mono">● live</span></div>
           <div className="ab-body">
             <div className="ab-top"><h3 className="ab-hello display" /></div>
             <div className="ab-bio-card"><div className="mono ab-label">C-DAC India (MeitY), May to July 2026</div><p className="ab-bio" /></div>
             <div className="ab-exp">
               <div className="mono ab-label">What I built there</div>
               <h4 className="display">F.O.R.G.E.</h4>
-              <div className="serif ab-org">Explainable multimodal deepfake forensics</div>
+              <div className="serif ab-org">A deepfake detector that shows its evidence</div>
               <div className="mono dim ab-when">text · image · audio pipelines · video in development</div>
               <p className="ab-exp-text" />
             </div>

@@ -33,7 +33,7 @@ function Desktop() {
   useEffect(() => {
     const io = new IntersectionObserver(([e]) => {
       if (e.isIntersecting) { setNear(true); io.disconnect(); }
-    }, { rootMargin: "300px 0px" });
+    }, { rootMargin: "1400px 0px" });
     io.observe(ref.current!);
     return () => io.disconnect();
   }, []);

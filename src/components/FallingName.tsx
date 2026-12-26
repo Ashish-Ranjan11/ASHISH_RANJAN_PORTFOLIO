@@ -6,11 +6,12 @@ const NAME = "ASHISH RANJAN";
 
 /**
  * The name at the very bottom of the page, as letters that drop in and pile up with real
- * physics when you get there. With a mouse you can pick them up and throw them; on a phone
+ * physics once the lights are out. With a mouse you can pick them up and throw them; on a phone
  * a tap knocks them about. The simulation sleeps once everything has settled.
  */
-export default function FallingName() {
-  const box = useRef<HTMLDivElement>(null);
+export default function FallingName({ go }: { go: boolean }) {
+  const box = useRef<HTMLDivElement>(null), drop = useRef<(() => void) | null>(null);
+  useEffect(() => { if (go) drop.current?.(); }, [go]);
 
   useEffect(() => {
     const el = box.current!;
@@ -72,15 +73,15 @@ export default function FallingName() {
 
     const io = new IntersectionObserver(([e]) => {
       visible = e.isIntersecting;
-      if (visible && !seen) {
-        seen = true;
-        el.classList.add("is-live");
-        if (still) return; // reduced motion: the name just stays set as type
-        build();
-      }
       wake();
     }, { threshold: 0.35 });
     io.observe(el);
+    drop.current = () => {
+      if (seen) return;
+      seen = true; el.classList.add("is-live");
+      if (still) return; // reduced motion: the name just stays set as type
+      build(); wake();
+    };
 
     // pick-ups wake the world; a tap on a phone gives the nearest letters a shove
     const poke = (e: PointerEvent) => {

@@ -293,7 +293,7 @@ export const DEEP: Record<string, Deep> = {
       },
     ],
     walk: [
-      { t: "Scattered measurements", b: "Each satellite-receiver pair gives one slant measurement. They cluster over North America and Europe and leave oceans empty." },
+      { t: "Scattered measurements", b: "Each signal a receiver picks up gives one slant measurement. They cluster over North America and Europe and leave oceans empty." },
       { t: "A smooth global guess first", b: "A regularised spherical trend in solar-relative coordinates captures the day-night structure." },
       { t: "Then local corrections", b: "Kriging on the residuals adds detail where data exists and backs off where it doesn't." },
       { t: "An honest error bar", b: "Prediction intervals widen with distance from the nearest observation, so the map says where it is guessing." },

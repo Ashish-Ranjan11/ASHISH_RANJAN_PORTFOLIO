@@ -93,8 +93,8 @@ export default function Wallet() {
 
         <div className="wl-copy">
           <p className="wl-k mono">Get in touch</p>
-          <h2 className="wl-h display">Got a hard<br />problem? <span className="serif">Let&apos;s build it.</span></h2>
-          <p className="wl-p">Internships, research collaborations, or a model that has to work outside a notebook. Pull a card.</p>
+          <h2 className="wl-h display">Got a hard<br />problem? <span className="serif">Tell me about it.</span></h2>
+          <p className="wl-p">Hiring an intern, running a lab, or stuck with a model that only works in your notebook? Pull a card.</p>
           <button type="button" className="wl-copy-btn lg" onClick={copy} onMouseEnter={() => sfx.hover()}>
             {copied ? "copied to clipboard ✓" : `${CONTACT.email} · copy`}
           </button>

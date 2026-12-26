@@ -28,7 +28,7 @@ const GRAVITY = 30;
 const DAMPING = 0.991;
 const ITERATIONS = 10;
 const CARD_INV_MASS = 0.18;
-const DROP_HEIGHT = 4.2;
+const DROP_HEIGHT = 3.4;
 
 type Faces = { front: THREE.CanvasTexture; back: THREE.CanvasTexture; strap: THREE.CanvasTexture };
 
@@ -105,7 +105,7 @@ function step(sim: Sim, camera: THREE.Camera, still: boolean) {
   sim.time += DT;
 
   if (sim.dropping) {
-    sim.anchorVel += GRAVITY * 1.4 * DT;
+    sim.anchorVel += GRAVITY * 1.7 * DT;
     anchor.y -= sim.anchorVel * DT;
     anchor.x *= 0.9;
     if (anchor.y <= ANCHOR_Y) {
@@ -522,9 +522,9 @@ export default function BadgeScene() {
     const el = wrap.current!;
     const io = new IntersectionObserver(([e]) => {
       setVisible(e.isIntersecting);
-      // wait until most of it is on screen, or the fall is over before anyone is looking
-      if (e.intersectionRatio > 0.62) setLive(true); else if (!e.isIntersecting) setLive(false);
-    }, { threshold: [0, 0.62] });
+      // let go as soon as there is enough on screen to see it land
+      if (e.intersectionRatio > 0.3) setLive(true); else if (!e.isIntersecting) setLive(false);
+    }, { threshold: [0, 0.3] });
     io.observe(el);
     return () => io.disconnect();
   }, []);

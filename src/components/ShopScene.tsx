@@ -11,25 +11,25 @@ import { makeAirborne } from "@/lib/airborne";
  * behind a thin layer of liquid that the pointer or a finger drags about.
  */
 
-export type Frame = { src: string; data: string; /** the same view with the lamps off */ dark?: string; ar: number; door: [number, number] };
+export type Frame = { src: string; data: string; /** the same view with the lamps off, and by day */ dark?: string; day?: string; ar: number; door: [number, number] };
 // where things are in each picture, measured from the camera that rendered it
-export const WIDE: Frame = { src: "/shop/wide.webp", data: "/shop/wide-data.webp", ar: 1.6, door: [0.4809, 0.63] };
-export const WIDE_NIGHT: Frame = { ...WIDE, src: "/shop/night-lit-wide.webp", dark: "/shop/night-dark-wide.webp" };
+export const WIDE: Frame = { src: "/shop/wide.webp", data: "/shop/wide-data.webp", ar: 1.6, door: [0.4832, 0.5644] };
+export const WIDE_NIGHT: Frame = { ...WIDE, src: "/shop/night-lit-wide.webp", dark: "/shop/night-dark-wide.webp", day: WIDE.src };
 export const TALL: Frame = { src: "/shop/tall.webp", data: "/shop/tall-data.webp", ar: 1080 / 2224, door: [0.4815, 0.65] };
-export const TALL_NIGHT: Frame = { ...TALL, src: "/shop/night-lit-tall.webp", dark: "/shop/night-dark-tall.webp" };
+export const TALL_NIGHT: Frame = { ...TALL, src: "/shop/night-lit-tall.webp", dark: "/shop/night-dark-tall.webp", day: TALL.src };
 
 const VERT = `#version 300 es
 in vec2 p; out vec2 v; void main(){ v = p * .5 + .5; gl_Position = vec4(p, 0., 1.); }`;
 
 const DRAW = `#version 300 es
 precision highp float; in vec2 v; out vec4 o;
-uniform sampler2D pic, dat, vel, dye, off;
-uniform vec2 res, look, door; uniform float ar, t, e, wave, lamp;
+uniform sampler2D pic, dat, vel, dye, off, noon;
+uniform vec2 res, look, door; uniform float ar, t, e, wave, lamp, sun;
 
 // screen -> picture, filling the screen whatever its shape
 vec2 cover(vec2 s){
   float a = res.x / res.y; vec2 k = a > ar ? vec2(1., ar / a) : vec2(a / ar, 1.);
-  return (s - .5) * k * .955 + vec2(.5, a > ar ? .47 : .5);
+  return (s - .5) * k * .955 + vec2(.5, a > ar * .998 && ar > 1. ? .545 : .5);
 }
 
 ${LIQUID_GLSL}
@@ -55,6 +55,12 @@ void main(){
   vec3 c = vec3(texture(pic, u + spl).r, texture(pic, u).g, texture(pic, u - spl).b);
 
   if (lamp < 1.) c = mix(texture(off, u).rgb, c, lamp);
+  if (sun > 0.) {
+    // the shadow of the street climbs the wall, and the light turns red just ahead of it
+    float line = 1.45 - sun * 1.9, up = v.y + .05 * sin(v.x * 5. + 1.), s = smoothstep(line - .34, line + .34, up);
+    vec3 d = texture(noon, u).rgb; float red = smoothstep(0., .5, s) * smoothstep(1.25, .35, s) * smoothstep(1., .8, sun);
+    c = mix(c, d * mix(vec3(1.), vec3(1.4, .68, .38), red), s);
+  }
 
   // bulbs: the brightest warm spots breathe, each on its own beat
   float hot = smoothstep(.80, 1., min(c.r, c.g * 1.12));
@@ -73,9 +79,9 @@ const load = (src: string) => new Promise<HTMLImageElement>((ok, no) => {
   i.onerror = no; i.src = src;
 });
 
-type Props = { live: boolean; frame: Frame; progress: React.RefObject<number>; onReady: () => void; /** 1 with the lamps on, 0 with them off */ lamp?: React.RefObject<number> };
+type Props = { live: boolean; frame: Frame; progress: React.RefObject<number>; onReady: () => void; /** 1 with the lamps on, 0 with them off */ lamp?: React.RefObject<number>; /** 1 in the afternoon, 0 once the sun is down */ sun?: React.RefObject<number> };
 
-export default function ShopScene({ live, frame, progress, onReady, lamp }: Props) {
+export default function ShopScene({ live, frame, progress, onReady, lamp, sun }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const run = useRef<{ start: () => void; stop: () => void } | null>(null);
   const liveRef = useRef(live);
@@ -156,10 +162,10 @@ export default function ShopScene({ live, frame, progress, onReady, lamp }: Prop
       fluid.step(dt, { x: ptr.x, y: ptr.y, on: ptr.inside }, W / H, wave);
       gl.bindBuffer(gl.ARRAY_BUFFER, tri); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
       gl.useProgram(draw.p); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H);
-      [tex[0], tex[1], fluid.velocity, fluid.dye, tex[2]].forEach((x, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, x); });
-      ["pic", "dat", "vel", "dye", "off"].forEach((n, i) => gl.uniform1i(draw.u(n), i));
+      [tex[0], tex[1], fluid.velocity, fluid.dye, tex[2], tex[3]].forEach((x, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, x); });
+      ["pic", "dat", "vel", "dye", "off", "noon"].forEach((n, i) => gl.uniform1i(draw.u(n), i));
       gl.uniform2f(draw.u("res"), W, H); gl.uniform2f(draw.u("look"), look.x, look.y); gl.uniform2f(draw.u("door"), ...frame.door);
-      gl.uniform1f(draw.u("ar"), frame.ar); gl.uniform1f(draw.u("t"), t); gl.uniform1f(draw.u("e"), e); gl.uniform1f(draw.u("wave"), wave); gl.uniform1f(draw.u("lamp"), lamp ? lamp.current! : 1);
+      gl.uniform1f(draw.u("ar"), frame.ar); gl.uniform1f(draw.u("t"), t); gl.uniform1f(draw.u("e"), e); gl.uniform1f(draw.u("wave"), wave); gl.uniform1f(draw.u("lamp"), lamp ? lamp.current! : 1); gl.uniform1f(draw.u("sun"), sun && frame.day && !still ? sun.current! : 0);
      
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       air(t, dt, W / H, look, Math.min(1, Math.abs(vx)) * (vx < 0 ? 0.25 : -0.12), (1 - Math.min(1, e * 2.2)) * (frame.dark ? 0.5 : 1));
@@ -171,10 +177,10 @@ export default function ShopScene({ live, frame, progress, onReady, lamp }: Prop
       stop: () => { cancelAnimationFrame(raf); raf = 0; },
     };
 
-    Promise.all([load(frame.src), load(frame.data), frame.dark ? load(frame.dark) : null]).then(([pic, dat, off]) => {
+    Promise.all([load(frame.src), load(frame.data), frame.dark ? load(frame.dark) : null, frame.day ? load(frame.day) : null]).then(([pic, dat, off, day]) => {
       if (dead) return;
       size();
-      tex = [texture(pic, true), texture(dat, true), texture(off)];
+      tex = [texture(pic, true), texture(dat, true), texture(off), texture(day)];
       run.current!.start(); onReady();
     }).catch(() => { /* the plain picture underneath stays */ });
 
@@ -183,7 +189,7 @@ export default function ShopScene({ live, frame, progress, onReady, lamp }: Prop
       removeEventListener("pointermove", move); removeEventListener("pointerdown", move); document.removeEventListener("pointerleave", leave);
       gl.getExtension("WEBGL_lose_context")?.loseContext();
     };
-  }, [frame, progress, onReady, lamp]);
+  }, [frame, progress, onReady, lamp, sun]);
 
   return <canvas ref={canvas} className="shop-gl" />;
 }

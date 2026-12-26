@@ -1,6 +1,6 @@
 # the shop after dark. same model, new light: moon and fairy lights, with the lamps off or on
 import os,sys
-src=open("./shop3.py").read().replace("    data_pass()\n","").replace("c.samples=6;","c.samples=6;")
+src=open("/home/claude/assets/shop3.py").read().replace("    data_pass()\n","").replace("c.samples=6;","c.samples=6;")
 head,tail=src.split("# ---------- late sun")
 exec(head)
 tube([(-1.12,-.46,1.93),(-1.118,-.46,1.5)],.0035,IRON,1); lathe([(0,.03),(.012,.02),(.016,0),(.01,-.02),(0,-.024)],-1.118,-.46,1.48,BRASS,16)
