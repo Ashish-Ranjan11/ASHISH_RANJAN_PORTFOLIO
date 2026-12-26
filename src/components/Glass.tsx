@@ -24,7 +24,7 @@ function bevel(w: number, h: number, r: number, rim: number) {
   }
   g.putImageData(im, 0, 0); return c.toDataURL();
 }
-const PANES: [string, number, number, number, number, number][] = [["gx-panel", 340, 340, 30, 34, 58], ["gx-pill", 230, 48, 24, 17, 30], ["gx-disc", 42, 42, 21, 15, 16]];
+const PANES: [string, number, number, number, number, number][] = [["gx-pill", 230, 48, 24, 17, 30]];
 
 export default function Glass() {
   // only Chromium can bend a backdrop through a filter; elsewhere the glass is blur, tint and rim

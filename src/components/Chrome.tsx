@@ -9,7 +9,7 @@ export function Cursor() {
   useEffect(() => {
     let x = innerWidth / 2, y = innerHeight / 2, rx = x, ry = y, raf = 0;
     const move = (e: PointerEvent) => {
-      x = e.clientX; y = e.clientY;
+      x = e.clientX; y = e.clientY; if (!raf) raf = requestAnimationFrame(loop);
       const t = (e.target as HTMLElement)?.closest?.("[data-cursor]") as HTMLElement | null;
       setLabel(document.body.dataset.cursor || t?.dataset.cursor || "");
     };
@@ -17,7 +17,7 @@ export function Cursor() {
       rx += (x - rx) * 0.16; ry += (y - ry) * 0.16;
       dot.current!.style.transform = `translate(${x}px,${y}px)`;
       ring.current!.style.transform = `translate(${rx}px,${ry}px)`;
-      raf = requestAnimationFrame(loop);
+      raf = Math.abs(x - rx) + Math.abs(y - ry) > 0.2 ? requestAnimationFrame(loop) : 0;
     };
     const clear = () => setLabel(document.body.dataset.cursor || "");
     window.addEventListener("pointermove", move);

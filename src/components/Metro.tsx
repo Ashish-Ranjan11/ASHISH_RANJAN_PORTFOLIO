@@ -35,7 +35,8 @@ function track(line: Line, unit: number, gap: number, flip: boolean) {
 /**
  * Tools of the trade, as a metro map over a small invented city. On a big screen the camera starts
  * low beside the first train and rides with it while the track is laid; then it climbs, the other
- * lines run out across the city, and the map is yours: point at a station to see which projects
+ * lines run out across the city, and the map is yours. It plays by itself once you arrive, so a
+ * quick scroll can't skip it: point at a station to see which projects
  * stop there, or at a line to ride just that one. On a phone the same map stands upright.
  */
 export default function Metro() {
@@ -52,7 +53,7 @@ export default function Metro() {
     const run = new IntersectionObserver(([e]) => { if (e.isIntersecting && !still) svg.unpauseAnimations(); else svg.pauseAnimations(); });
     run.observe(svg);
     const lines = gsap.utils.toArray<SVGGElement>(".mt-g", el), stops = gsap.utils.toArray<SVGGElement>(".mt-st", el), first = el.querySelector<SVGPathElement>(".mt-line")!, long = first.getTotalLength();
-    const city = el.querySelector<HTMLElement>(".mt-city"), tilt = el.querySelector<HTMLElement>(".mt-tilt")!, lead = el.querySelector<SVGGElement>(".mt-lead");
+    const cam = el.querySelector<HTMLElement>(".mt-cam")!, tilt = el.querySelector<HTMLElement>(".mt-tilt")!, lead = el.querySelector<SVGGElement>(".mt-lead");
     // how far along the first line each of its stations is
     const reach = stops.map((g) => {
       if (!STATIONS[Number(g.dataset.i)].lines.includes("forge")) return -1;
@@ -61,17 +62,24 @@ export default function Metro() {
       return best;
     });
     const at = { p: 0 };
+    const frame = () => {
+      if (phone) return;
+      const w = el.clientWidth, h = el.clientHeight, full = Math.max(1680, (930 * w) / h), s = w / full, x = 806 - full / 2, y = 366 - h / s / 2, city = el.querySelector<HTMLElement>(".mt-city")!;
+      svg.setAttribute("viewBox", `${x} ${y} ${full} ${h / s}`);
+      city.style.transform = `translate(${(CITY.x - x) * s}px, ${(CITY.y - y) * s}px) scale(${(CITY.w * s) / city.offsetWidth})`;
+    };
+    frame();
     const set = () => {
       const p = at.p, go = clamp(p / 0.5), up = ease(clamp((p - 0.4) / 0.4)), rest = clamp((p - 0.44) / 0.42);
       lines.forEach((g, n) => { const i = n % LINES.length, t = i ? ease(clamp((rest * 1.5 - i * 0.045) / 0.95)) : go; g.style.setProperty("--off", String(1 - t)); g.style.visibility = t > 0.001 ? "visible" : "hidden"; });
       stops.forEach((g, i) => { const r = reach[i], x = Number(g.dataset.x), t = r >= 0 ? clamp((go - r) * 26 + (r > 0.96 ? 1 : 0.5)) : clamp((rest * 1.5 - x * 0.95) * 7), k = t + Math.sin(t * Math.PI) * 0.35; g.style.setProperty("--k", k.toFixed(3)); g.style.setProperty("--t", t.toFixed(3)); });
       el.classList.toggle("is-open", p > 0.88);
-      if (phone || !city) return;
+      if (phone) return;
       const w = el.clientWidth, h = el.clientHeight, tip = first.getPointAtLength(long * go), behind = first.getPointAtLength(long * Math.max(0, go - 0.004));
       // from riding beside the train to the whole map
-      const full = Math.max(1680, (930 * w) / h), wide = 820 + (full - 820) * up, s = w / wide, cx = tip.x + 60 + (806 - tip.x - 60) * up, cy = tip.y - 20 + (366 - tip.y + 20) * up, x = cx - wide / 2, y = cy - (h / s) / 2;
-      svg.setAttribute("viewBox", `${x.toFixed(2)} ${y.toFixed(2)} ${wide.toFixed(2)} ${(h / s).toFixed(2)}`);
-      city.style.transform = `translate3d(${((CITY.x - x) * s).toFixed(1)}px, ${((CITY.y - y) * s).toFixed(1)}px, 0) scale(${((CITY.w * s) / city.offsetWidth).toFixed(4)})`;
+      const full = Math.max(1680, (930 * w) / h), wide = 980 + (full - 980) * up, cx = tip.x + 60 + (806 - tip.x - 60) * up, cy = tip.y - 20 + (366 - tip.y + 20) * up, zoom = full / wide, s = w / full;
+      // the map is drawn once at its final size; the camera only moves the finished picture about
+      cam.style.transform = `translate3d(${((806 - cx) * s * zoom).toFixed(1)}px, ${((366 - cy) * s * zoom).toFixed(1)}px, 0) scale(${zoom.toFixed(4)})`;
       const lean = (1 - up) * 46; tilt.style.transform = lean > 0.05 ? `perspective(1100px) rotateX(${lean.toFixed(2)}deg) scale(${(1 + (1 - up) * 0.25).toFixed(3)})` : "none";
       el.style.setProperty("--haze", (1 - up).toFixed(3));
       if (lead) { lead.setAttribute("transform", `translate(${tip.x} ${tip.y}) rotate(${(Math.atan2(tip.y - behind.y, tip.x - behind.x) * 180) / Math.PI})`); lead.style.opacity = String(clamp((0.62 - p) * 10)); }
@@ -81,9 +89,10 @@ export default function Metro() {
     set();
     // the section only gets its real height now, so everything below it is measured again
     const settle = setTimeout(() => ScrollTrigger.refresh(), 120);
-    const tw = gsap.to(at, { p: 1, ease: "none", onUpdate: set, scrollTrigger: phone ? { trigger: svg, start: "top 80%", end: "bottom 84%", scrub: 0.4 } : { trigger: sec, start: "top 40%", end: "bottom 135%", scrub: 0.6 } });
-    const ro = new ResizeObserver(set); ro.observe(el);
-    return () => { clearTimeout(settle); tw.scrollTrigger?.kill(); tw.kill(); ro.disconnect(); run.disconnect(); if (head) head.style.opacity = ""; };
+    const tw = gsap.to(at, { p: 1, duration: phone ? 3.4 : 4.6, ease: "sine.inOut", paused: true, onUpdate: set });
+    const st = ScrollTrigger.create({ trigger: phone ? svg : sec, start: phone ? "top 72%" : "top 30%", onEnter: () => tw.timeScale(1).play(), onLeaveBack: () => tw.timeScale(3).reverse() });
+    const ro = new ResizeObserver(() => { frame(); set(); }); ro.observe(el);
+    return () => { clearTimeout(settle); st.kill(); tw.kill(); ro.disconnect(); run.disconnect(); if (head) head.style.opacity = ""; };
   }, [phone]);
 
   const dim = (lines: string[]) => (lit && !lines.some((l) => lit.includes(l)) ? " is-dim" : "");
@@ -92,6 +101,7 @@ export default function Metro() {
   return (
     <div className={`mt${lit ? " has-lit" : ""}`} ref={root}>
       <div className="mt-tilt">
+        <div className="mt-cam">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="mt-city" key={src} src={src} alt="" />
         <span className="mt-cloud" /><span className="mt-cloud" /><span className="mt-cloud" />
@@ -126,6 +136,7 @@ export default function Metro() {
             );
           })}
         </svg>
+        </div>
       </div>
 
       <div className="mt-key">

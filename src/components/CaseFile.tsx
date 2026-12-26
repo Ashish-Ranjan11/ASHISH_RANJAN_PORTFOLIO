@@ -169,7 +169,7 @@ export default function CaseFile({ p, onClose, onNav, onClosing }: { p: Project 
       if (walk && track) {
         gsap.to(track, {
           x: () => -(track.scrollWidth - window.innerWidth * 0.88), ease: "none",
-          scrollTrigger: { ...st, trigger: walk, start: "top top", end: "bottom bottom", scrub: 0.6, invalidateOnRefresh: true },
+          scrollTrigger: { ...st, trigger: walk, start: "top top", end: "bottom bottom", scrub: 0.25, invalidateOnRefresh: true },
         });
         gsap.utils.toArray<HTMLElement>(".cf-walkcard img").forEach((im) => gsap.fromTo(im, { scale: 1.25 }, { scale: 1, ease: "none", scrollTrigger: { ...st, trigger: walk, start: "top top", end: "bottom bottom", scrub: true } }));
       }

@@ -4,7 +4,7 @@ import { level, sfx } from "@/lib/audio";
 import { useSound } from "@/lib/useSound";
 
 /**
- * A turntable for the site's own music (written in code, 83 BPM, C minor). Press the record or
+ * A turntable for the site's own music (83 BPM, C minor). Press the record or
  * the arm to play. Drag the record and it turns under your hand like a real one.
  */
 export default function RecordPlayer() {

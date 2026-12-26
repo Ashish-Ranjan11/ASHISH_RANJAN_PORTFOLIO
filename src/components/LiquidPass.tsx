@@ -21,8 +21,7 @@ const COMPOSE = /* glsl */ `varying vec2 vUv; uniform sampler2D scene, vel, dye;
     vec2 o = liquid(vel, dye, vUv, slope, thick) + vec2(sin(vUv.y * 9. + time * 1.4), cos(vUv.x * 7. - time * 1.1)) * wave * .006;
     float k = min(length(o) * 1.3, .05); // how far the colours part
     vec4 c = texture2D(scene, vUv - o);
-    c.r = texture2D(scene, vUv - o * (1.03 + k)).r;
-    c.b = texture2D(scene, vUv - o * (.97 - k)).b;
+    if (wet > 0.) { c.r = texture2D(scene, vUv - o * (1.03 + k)).r; c.b = texture2D(scene, vUv - o * (.97 - k)).b; }
     if (glow > 0.) {
       // the target keeps mipmaps, so a wide blur is just a few reads of the small ones
       vec3 g = textureLod(scene, vUv - o, 3.).rgb + textureLod(scene, vUv - o, 4.5).rgb + textureLod(scene, vUv - o, 6.).rgb;
@@ -43,12 +42,12 @@ function build(gl: THREE.WebGLRenderer, glow: number, vignette: number, fadeTo: 
   const vel = new THREE.ExternalTexture(fluid.velocity), dye = new THREE.ExternalTexture(fluid.dye);
   const paper = new THREE.Color(fadeTo).convertLinearToSRGB(); // mixed in after the colour conversion
   const outMat = new THREE.ShaderMaterial({ vertexShader: QUAD, fragmentShader: COMPOSE, transparent: true,
-    uniforms: { scene: { value: null }, vel: { value: vel }, dye: { value: dye }, wave: { value: 0 }, time: { value: 0 }, fade: { value: 0 }, glow: { value: glow }, vignette: { value: vignette }, fadeTo: { value: paper } } });
+    uniforms: { scene: { value: null }, vel: { value: vel }, dye: { value: dye }, wet: { value: 0 }, wave: { value: 0 }, time: { value: 0 }, fade: { value: 0 }, glow: { value: glow }, vignette: { value: vignette }, fadeTo: { value: paper } } });
   const outScene = new THREE.Scene();
   outScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), outMat));
   return {
     cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), fluid, vel, dye, outMat, outScene,
-    target: new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, samples: 4,
+    target: new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, samples: matchMedia("(pointer: coarse)").matches ? 0 : 2,
       generateMipmaps: glow > 0, minFilter: glow > 0 ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter }),
     ptr: { x: 0.5, y: 0.5, on: false },
   };
@@ -94,7 +93,7 @@ export default function LiquidPass({ state, glow = 0, vignette = 0, fadeTo = "#0
     s.gl.setRenderTarget(null);
     const u = p.outMat.uniforms;
     u.scene.value = p.target.texture;
-    u.wave.value = wave;
+    u.wave.value = wave; u.wet.value = p.fluid.wet;
     u.fade.value = state.current!.fade;
     u.time.value = s.clock.elapsedTime;
     s.gl.clear();

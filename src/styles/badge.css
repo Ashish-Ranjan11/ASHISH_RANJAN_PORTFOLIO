@@ -108,7 +108,7 @@
 .badge-cta {
   position: absolute; left: 15px; right: 15px; bottom: 32px; margin: 0; padding-top: 14px;
   border-top: 1px solid rgba(241,236,225,.16);
-  font: italic 400 19px/1 "Instrument Serif", Georgia, serif; color: #ffc65c;
+  font: italic 400 19px/1 "Bodoni Text", Georgia, serif; color: #ffc65c;
 }
 
 .badge-links { list-style: none; margin: 10px 0 0; padding: 0; }

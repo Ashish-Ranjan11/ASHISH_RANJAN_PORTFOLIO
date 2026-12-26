@@ -48,9 +48,9 @@ function Ink({ paper, inks, strength = 0.6 }: Props) {
     const at = gl.getAttribLocation(p, "p"); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
     const u = (n: string) => gl.getUniformLocation(p, n), U = { res: u("res"), m: u("m"), vel: u("vel"), t: u("t") };
     gl.uniform1f(u("k"), strength); gl.uniform3f(u("paper"), ...rgb(paper)); gl.uniform3f(u("a"), ...rgb(a)); gl.uniform3f(u("b"), ...rgb(b)); gl.uniform3f(u("c"), ...rgb(c));
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches, slow = matchMedia("(pointer: coarse)").matches ? 66 : 0;
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches, slow = matchMedia("(pointer: coarse)").matches ? 60 : 30;
     let raf = 0, was = 0, mx = 0.5, my = 0.5, tx = 0.5, ty = 0.5, vx = 0, vy = 0;
-    const size = () => { const r = cv.getBoundingClientRect(), k = slow ? 0.24 : 0.42; cv.width = Math.max(2, r.width * k); cv.height = Math.max(2, Math.min(900, r.height * k)); gl.viewport(0, 0, cv.width, cv.height); };
+    const size = () => { const r = cv.getBoundingClientRect(), k = slow > 30 ? 0.22 : 0.32; cv.width = Math.max(2, r.width * k); cv.height = Math.max(2, Math.min(900, r.height * k)); gl.viewport(0, 0, cv.width, cv.height); };
     const draw = (now: number) => {
       raf = still ? 0 : requestAnimationFrame(draw);
       if (now - was < slow) return;

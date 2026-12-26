@@ -26,6 +26,8 @@ export type Pointer = { x: number; y: number; on: boolean };
 export class Fluid {
   velocity: WebGLTexture; dye: WebGLTexture;
   readonly ok: boolean;
+  /** 1 while there is anything to see in the liquid, easing to 0 when it is left alone. */
+  wet = 0; private calm = 9;
   private gl: WebGL2RenderingContext;
   private prog = {} as Record<Name, { p: WebGLProgram; u: (n: string) => WebGLUniformLocation | null }>;
   private vel: [Side, Side]; private ink: [Side, Side]; private prs: [Side, Side]; private crl: Side; private dvg: Side;
@@ -33,7 +35,7 @@ export class Fluid {
   private w: number; private h: number; private steps: number;
 
   constructor(gl: WebGL2RenderingContext, light = false) {
-    this.gl = gl; this.w = light ? 96 : 144; this.h = light ? 96 : 96; this.steps = light ? 7 : 12;
+    this.gl = gl; this.w = light ? 96 : 144; this.h = light ? 96 : 96; this.steps = light ? 5 : 9;
     this.ok = !!(gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float"));
     gl.getExtension("OES_texture_float_linear");
     (Object.keys(SRC) as Name[]).forEach((n) => {
@@ -74,6 +76,10 @@ export class Fluid {
   /** Move the liquid on by one frame. `stir` adds a push of its own, for scrolling and turning. */
   step(dt: number, ptr: Pointer, ar: number, stir = 0) {
     if (!this.ok) return;
+    const moved = ptr.on && (!this.last.on || Math.hypot(ptr.x - this.last.x, ptr.y - this.last.y) > 0.0008);
+    this.calm = moved || stir > 0.02 ? 0 : this.calm + dt;
+    this.wet = this.calm < 1.6 ? 1 : Math.max(0, this.wet - dt * 1.4);
+    if (this.wet <= 0) { this.last = { ...ptr }; this.hand.x = ptr.x; this.hand.y = ptr.y; return; } // asleep
     const { gl } = this, d = Math.min(dt, 1 / 40); this.clock += d;
     gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.disable(gl.SCISSOR_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.STENCIL_TEST); gl.colorMask(true, true, true, true);
     gl.bindVertexArray(this.vao); gl.viewport(0, 0, this.w, this.h);
@@ -117,11 +123,14 @@ export class Fluid {
  * get on oil, only where the liquid is being pushed.
  */
 export const LIQUID_GLSL = `
+uniform float wet;
 vec2 liquid(sampler2D vel, sampler2D dye, vec2 v, out vec2 slope, out float thick){
+  slope = vec2(0.); thick = 0.; if (wet <= 0.) return vec2(0.);
   vec2 e = vec2(1. / 144., 1. / 96.);
   thick = texture(dye, v).x;
   slope = vec2(texture(dye, v + vec2(e.x, 0.)).x - texture(dye, v - vec2(e.x, 0.)).x, texture(dye, v + vec2(0., e.y)).x - texture(dye, v - vec2(0., e.y)).x);
-  return clamp(texture(vel, v).xy * .00034, -.02, .02) + clamp(slope * .085, -.016, .016);
+  slope *= wet; thick *= wet;
+  return clamp(texture(vel, v).xy * .00034, -.02, .02) * wet + clamp(slope * .085, -.016, .016);
 }
 vec3 gloss(vec2 slope, float thick){
   float s = length(slope), body = clamp(thick, 0., 1.);

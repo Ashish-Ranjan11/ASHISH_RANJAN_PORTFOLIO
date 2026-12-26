@@ -33,7 +33,7 @@ export default function SunsetSilk() {
   const [color, light] = sky(step / STEPS);
   return (
     <div className="ft-silk" ref={root} style={{ background: color }} aria-hidden>
-      <div>{near && <Silk color={color} sheenColor={light} speed={1.7} scale={1.25} sheen={0.42} depth={0.24} glow={0.2} noiseIntensity={0.8} intro={false} paused={!live} dpr={small ? 0.6 : 1} />}</div>
+      <div>{near && <Silk color={color} sheenColor={light} speed={1.7} scale={1.25} sheen={0.42} depth={0.24} glow={0.2} noiseIntensity={0.5} intro={false} paused={!live} dpr={small ? 0.45 : 0.5} />}</div>
     </div>
   );
 }

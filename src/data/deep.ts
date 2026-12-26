@@ -30,7 +30,7 @@ export const DEEP: Record<string, Deep> = {
         name: "Image", kind: "synthetic / edited images",
         stages: [
           { label: "Ingest", sub: "JPG · PNG · WEBP" },
-          { label: "Integrity", sub: "SHA-256 · EXIF · OCR" },
+          { label: "Integrity", sub: "EXIF · OCR" },
           { label: "Normalise", sub: "resize · colour" },
           { label: "EfficientNetB0", sub: "deep features" },
           { label: "Random Forest head", sub: "real vs generated" },

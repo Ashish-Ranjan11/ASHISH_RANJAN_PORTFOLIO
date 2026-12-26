@@ -78,16 +78,16 @@
 .sp-head { font: 500 16px "Bricolage", sans-serif; letter-spacing: 0; text-transform: none; color: rgba(246, 234, 210, .72); border: 0; margin-bottom: 12px; padding: 0 6px; }
 .sp-body { padding: 30px 32px 32px; border-radius: 32px; color: var(--sign); background: linear-gradient(155deg, rgba(70, 78, 68, .5), rgba(10, 18, 15, .62) 46%, rgba(38, 44, 38, .5)); }
 .sp-kicker { font: 500 15px "Bricolage", sans-serif; letter-spacing: 0; text-transform: none; color: rgba(246, 234, 210, .8); }
-.sp-title { font-family: "Instrument Serif", serif; font-weight: 400; font-size: clamp(56px, 5.4vw, 98px); line-height: .84; letter-spacing: -.05em; color: #fff6e3; background: none; margin-top: 14px; }
-.sp-tag { font: italic 400 clamp(25px, 2vw, 34px)/1.04 "Instrument Serif", serif; letter-spacing: -.025em; color: var(--c) !important; margin-top: 10px; }
+.sp-title { font-family: "Bodoni", serif; font-weight: 400; font-size: clamp(56px, 5.4vw, 98px); line-height: .84; letter-spacing: -.026em; color: #fff6e3; background: none; margin-top: 14px; }
+.sp-tag { font: italic 400 clamp(25px, 2vw, 34px)/1.04 "Bodoni Text", serif; letter-spacing: -.014em; color: var(--c) !important; margin-top: 10px; }
 .sp-blurb { margin-top: 16px; font: 400 16.5px/1.5 "Bricolage", sans-serif; color: rgba(246, 234, 210, .9); text-wrap: pretty; }
-.sp-results { margin-top: 22px; padding-top: 18px; border-top: 1px solid rgba(255, 246, 226, .16); } .sp-results dd { font: 400 clamp(21px, 1.65vw, 29px)/1 "Instrument Serif", serif; letter-spacing: -.03em; } .sp-results dt { font: 400 13px/1.3 "Bricolage", sans-serif; letter-spacing: 0; text-transform: none; color: rgba(246, 234, 210, .66); }
+.sp-results { margin-top: 22px; padding-top: 18px; border-top: 1px solid rgba(255, 246, 226, .16); } .sp-results dd { font: 400 clamp(21px, 1.65vw, 29px)/1 "Bodoni Text", serif; letter-spacing: -.014em; } .sp-results dt { font: 400 13px/1.3 "Bricolage", sans-serif; letter-spacing: 0; text-transform: none; color: rgba(246, 234, 210, .66); }
 .sp-actions { margin-top: 24px; } .sp-open { font: 600 16px "Bricolage", sans-serif; background: var(--c); color: #1c120d; } .sp-link { font: 500 15px "Bricolage", sans-serif !important; color: rgba(246, 234, 210, .85); }
 .sp-rail button { font: 400 14px "Bricolage", sans-serif; letter-spacing: 0; text-transform: none; color: rgba(246, 234, 210, .55); } .sp-rail button.on { color: #fff6e3; }
 @media (max-width: 760px) {
   .sp-info { left: 10px; right: 10px; bottom: 12px; top: auto; width: auto; padding: 0; background: none; }
   .sp-head { font-size: 14px; margin-bottom: 8px; } .sp-body { padding: 18px 20px 20px; border-radius: 28px; }
-  .sp-title { font-size: 50px; margin-top: 6px; } .sp-tag { font-size: 23px; margin-top: 6px; } .sp-blurb { font-size: 15px; line-height: 1.42; margin-top: 10px; }
+  .sp-title { font-size: 50px; margin-top: 6px; } .sp-tag { font-size: 21px; margin-top: 6px; } .sp-blurb { font-size: 15px; line-height: 1.42; margin-top: 10px; }
   .sp-results { margin-top: 14px; padding-top: 12px; } .sp-results dd { font-size: 20px; } .sp-actions { margin-top: 16px; }
 }
 @media (max-width: 760px) and (max-height: 720px) { .sp-results { display: none; } }

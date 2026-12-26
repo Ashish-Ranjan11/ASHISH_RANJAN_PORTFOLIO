@@ -4,7 +4,8 @@ My personal site. It opens on a small old Delhi bookshop with my name painted ov
 
 **What is where**
 - **The shop.** A ray-traced picture I modelled for this page, brought to life in a small WebGL shader: it shifts with the pointer, the creepers sway, the bulbs breathe, petals fall, and a layer of liquid drags about under the cursor. The gramophone plays.
-- **Introduction and experience.**
+- **Introduction**, corrected in red pen, over a small neural network that is really guessing.
+- **Experience**, in the darkroom behind the shop. The job develops on a sheet of paper in the tray, and four prints on the line show what gave each fake away. The room is `tools/bookshop/darkroom.py`.
 - **Selected work.** Ten projects as glass cards round a flowering stem, with a neural graph behind. Each card plays a short film about its project, and no two share a look. A card opens a full case file.
 - **Tools of the trade**, as a metro map over a small invented city. Projects are lines and tools are stations, so you can see what was used where. The network lives in `src/data/metro.ts`, the city is drawn by `tools/metro/city.py`.
 - **Beyond the code**, a storybook. A quill writes the pages in, each chapter's picture stands up as a paper cut-out, the last word of a chapter jumps over to start the next, and at the end the book goes back on the shelf.
@@ -13,7 +14,7 @@ My personal site. It opens on a small old Delhi bookshop with my name painted ov
 
 **Sound.** The music is written in code with Tone.js and stays off until you press play. The films are silent. To use your own track, put a file you have the rights to in `public/audio/` and set its path in `src/lib/config.ts`.
 
-**Built with** Next.js, three.js and React Three Fiber, GLSL, GSAP ScrollTrigger, Lenis, matter-js and Tone.js. Type is Instrument Serif and Bricolage Grotesque. `Silk` comes from React Bits.
+**Built with** Next.js, three.js and React Three Fiber, GLSL, GSAP ScrollTrigger, Lenis, matter-js and Tone.js. The music and the pages of the book are rendered ahead of time (`tools/score`, `tools/book`). Type is Bodoni Moda and Bricolage Grotesque. `Silk` comes from React Bits.
 
 ```bash
 npm install

@@ -17,12 +17,8 @@
   .lb-blob.b2 { background: radial-gradient(closest-side, #2f3cff, transparent); }
   .lb-blob.b3 { background: radial-gradient(closest-side, #ff3d9a, transparent); }
 
-  /* grain overlay: same texture, a quarter of the layer */
-  main::after { inset: 0; }
-
   /* large soft shadows on things that move every frame */
   .by-card { box-shadow: 0 12px 28px rgba(0,0,20,.3); }
   .bp-poster { box-shadow: 0 14px 34px rgba(0,0,0,.45); }
-  .ab-window { box-shadow: 0 16px 40px rgba(12,11,16,.3); }
   .cf-shot, .cf-walkcard { box-shadow: 0 14px 36px rgba(0,0,0,.4); }
 }

@@ -18,6 +18,7 @@ import Beyond from "@/components/Beyond";
 import CaseFile from "@/components/CaseFile";
 import Spiral from "@/components/Spiral";
 import { setIntensity, sfx } from "@/lib/audio";
+import { startWatching } from "@/lib/pace";
 import { PROJECTS, type Project } from "@/data/projects";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -62,10 +63,10 @@ export default function Home() {
     // Phones/tablets keep native scrolling (smooth-scroll libraries fight iOS momentum and skip sections).
     const touch = window.matchMedia("(pointer: coarse)").matches;
     ScrollTrigger.config({ ignoreMobileResize: true });
-    const l = touch ? null : new Lenis({ lerp: 0.075, wheelMultiplier: 0.85 });
+    const l = touch ? null : new Lenis({ lerp: 0.13, wheelMultiplier: 0.9 });
     lenis.current = l;
     l?.stop();
-    l?.on("scroll", (e: Lenis) => { ScrollTrigger.update(); sfx.wind(Math.abs(e.velocity) / 45); });
+    l?.on("scroll", ScrollTrigger.update);
     const tick = (t: number) => l?.raf(t * 1000);
     gsap.ticker.add(tick);
     gsap.ticker.lagSmoothing(0);
@@ -120,7 +121,7 @@ export default function Home() {
     // how busy the music gets in each section
     const zones: [string, number][] = [[".sec-hero", 0.1], [".statement", 0.3], [".about", 0.55], [".beyond", 0.45], [".work-intro", 0.7], [".sec-work", 0.7], [".sec-stack", 0.6], [".lb", 0.3], [".ft", 0.2]];
     // the name in the corner turns to ink over the light sections
-    const light = [".statement", ".about", ".sec-stack"].map((sel) => ScrollTrigger.create({ trigger: sel, start: "top 40px", end: "bottom 40px", toggleClass: { targets: document.documentElement, className: "on-light" } }));
+    const light = [".statement", ".sec-stack"].map((sel) => ScrollTrigger.create({ trigger: sel, start: "top 40px", end: "bottom 40px", toggleClass: { targets: document.documentElement, className: "on-light" } }));
     const zs = zones.map(([sel, v]) => ScrollTrigger.create({ trigger: sel, start: "top 50%", end: "bottom 50%", onToggle: (s) => { if (s.isActive) { setIntensity(v); sfx.whoosh(); } } }));
     return () => {
       window.removeEventListener("scroll", onScroll); [...zs, ...light].forEach((s) => s.kill()); gsap.ticker.remove(tick);
@@ -161,6 +162,7 @@ export default function Home() {
   }, []);
   const enter = useCallback(() => {
     setEntered(true);
+    setTimeout(startWatching, 2500);
     // a shared link straight to a case file: open it as the loader lifts, with a clean entry
     // underneath so Back closes it instead of leaving the site
     const p = caseInUrl();

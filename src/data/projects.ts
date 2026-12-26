@@ -55,12 +55,12 @@ export const PROJECTS: Project[] = [
     solution: [
       "One upload, routed by media type to dedicated text, image, audio and video pipelines.",
       "Every verdict carries its reasons: sentence-level SHAP, Grad-CAM heatmaps, and acoustic-parameter contributions.",
-      "Evidence is hashed on ingest and the whole investigation is exported as a forensic PDF report.",
+      "The whole investigation, reasons included, is exported as a forensic PDF report.",
     ],
     arch: {
       nodes: [
         { id: "up", label: "Evidence upload", sub: "txt · docx · pdf · img · audio · video", lane: 0, row: 1 },
-        { id: "hash", label: "Integrity + OCR", sub: "SHA-256 · metadata", lane: 1, row: 0 },
+        { id: "hash", label: "Integrity + OCR", sub: "text in images · metadata", lane: 1, row: 0 },
         { id: "route", label: "Media router", sub: "FastAPI services", lane: 1, row: 2 },
         { id: "t", label: "Text", sub: "stylometry · TF-IDF · SBERT", lane: 2, row: 0 },
         { id: "i", label: "Image", sub: "EfficientNetB0 + RF", lane: 2, row: 1 },
@@ -77,7 +77,7 @@ export const PROJECTS: Project[] = [
       Models: "Stylometric, TF-IDF, n-gram and Sentence-BERT features for text; EfficientNetB0 features with a Random Forest head for images; LFCC into a CNN + BiLSTM hybrid for audio.",
       Backend: "FastAPI inference services organised as routes, services, models and an XAI layer, containerised with Docker.",
       Interface: "React investigation console (Framer Motion, GSAP); reports rendered with html2canvas and jsPDF.",
-      Reliability: "SHA-256 hashing on ingest so evidence can be re-verified; no verdict without an explanation an investigator can check.",
+      Reliability: "Evidence can be re-verified against the file as it was handed in; no verdict without an explanation an investigator can check.",
     },
     results: [
       { k: "accuracy", v: "95%+" },

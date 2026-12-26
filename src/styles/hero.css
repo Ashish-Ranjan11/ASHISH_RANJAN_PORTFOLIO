@@ -8,7 +8,7 @@
 
 .hero-words { position: absolute; inset: auto 0 0; padding: 150px clamp(20px, 3.2vw, 52px) clamp(24px, 4vh, 40px); display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; pointer-events: none;
   background: linear-gradient(180deg, transparent, rgba(18, 8, 4, .78)); }
-.hero-quote { font-family: "Instrument Serif", Georgia, serif; font-size: clamp(38px, 4.4vw, 82px); line-height: .92; letter-spacing: -.035em; text-shadow: 0 2px 30px rgba(18, 8, 4, .5); }
+.hero-quote { font-family: "Bodoni", Georgia, serif; font-size: clamp(38px, 4.4vw, 82px); line-height: .92; letter-spacing: -.026em; text-shadow: 0 2px 30px rgba(18, 8, 4, .5); }
 .hero-quote em { color: #ffc65c; }
 .hero .hero-hint { position: static; transform: none; animation: none; flex-direction: row; display: flex; align-items: center; gap: 14px; font: 500 15px "Bricolage", sans-serif; letter-spacing: 0; text-transform: none; color: rgba(251, 238, 211, .9); white-space: nowrap; }
 .hero-hint i { position: relative; width: 1px; height: 44px; background: rgba(251, 238, 211, .28); overflow: hidden; }

@@ -71,8 +71,8 @@
 .wl-back { background: url("/shop/leather-back.webp") center / 100% 100% no-repeat; box-shadow: none; inset: 10px -14px -8px; border-radius: 0; filter: brightness(.62) saturate(1.05) drop-shadow(0 40px 50px rgba(0, 0, 0, .6)); }
 .wl-pocket { background: url("/shop/leather-pocket.webp") center / 100% 100% no-repeat; border-radius: 0; left: -18px; right: -18px; bottom: -14px; height: 190px; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; filter: drop-shadow(0 -10px 14px rgba(20, 6, 0, .45)); }
 .wl-pocket::before { display: none; }
-.wl-brand { bottom: 44%; font: 400 25px/1 "Instrument Serif", serif; letter-spacing: -.01em; color: rgba(66, 22, 6, .72); text-shadow: 0 1px 0 rgba(255, 196, 140, .42), 0 -1px 0 rgba(40, 12, 2, .5); }
-.wl-label { font: 400 38px/1 "Instrument Serif", serif; letter-spacing: -.035em; text-transform: none; bottom: 44px; } .wl-line { font: 500 14px "Bricolage", sans-serif; opacity: .86; }
+.wl-brand { bottom: 44%; font: 400 25px/1 "Bodoni Text", serif; letter-spacing: -.01em; color: rgba(66, 22, 6, .72); text-shadow: 0 1px 0 rgba(255, 196, 140, .42), 0 -1px 0 rgba(40, 12, 2, .5); }
+.wl-label { font: 400 38px/1 "Bodoni", serif; letter-spacing: -.026em; text-transform: none; bottom: 44px; } .wl-line { font: 500 14px "Bricolage", sans-serif; opacity: .86; }
 .wl-card a::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: var(--tex); mix-blend-mode: var(--blend, overlay); opacity: var(--to, .6); }
 .f-email a { color: #3c0d12; background: linear-gradient(150deg, #fff4da, #ead5a6); --blend: multiply; --to: .8; --tex: repeating-linear-gradient(38deg, rgba(150, 96, 40, .09) 0 1px, transparent 1px 4px), radial-gradient(60% 90% at 92% 4%, transparent 0 40%, rgba(142, 29, 36, .9) 40.5% 43%, transparent 43.5% 48%, rgba(142, 29, 36, .9) 48.5% 50%, transparent 50.5%); }
 .f-linkedin a { color: #ffe9c0; background: linear-gradient(145deg, #1d6156, #0d312b 70%); --blend: normal; --to: 1; --tex: repeating-radial-gradient(circle at 104% 108%, transparent 0 9px, rgba(255, 214, 140, .2) 9.5px 10.5px); }

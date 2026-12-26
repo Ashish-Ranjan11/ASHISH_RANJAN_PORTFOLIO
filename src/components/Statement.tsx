@@ -78,9 +78,9 @@ export default function Statement() {
     mm.add("(min-width: 761px) and (prefers-reduced-motion: no-preference)", () => {
       hide();
       // the opening line starts while the page is still sliding up, so it never arrives empty
-      const a = gsap.timeline({ scrollTrigger: { trigger: el, start: "top 58%", end: "top -45%", scrub: 0.5 } });
+      const a = gsap.timeline({ scrollTrigger: { trigger: el, start: "top 58%", end: "top -45%", scrub: 0.25 } });
       headline(a);
-      const b = gsap.timeline({ scrollTrigger: { trigger: el, start: "top -38%", end: "bottom 112%", scrub: 0.5 } });
+      const b = gsap.timeline({ scrollTrigger: { trigger: el, start: "top -38%", end: "bottom 112%", scrub: 0.25 } });
       b.fromTo($(".st-guess"), { opacity: 0 }, { opacity: 1, duration: 0.5 }, 0.2);
       $(".st-note").forEach((n, i) => note(b, n, i * 0.95));
     });

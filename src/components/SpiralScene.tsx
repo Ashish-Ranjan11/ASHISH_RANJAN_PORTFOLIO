@@ -1,8 +1,9 @@
 "use client";
 import { Suspense, useEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { PerformanceMonitor, useTexture } from "@react-three/drei";
+import { useTexture } from "@react-three/drei";
 import * as THREE from "three";
+import Tick from "./Tick";
 import LiquidPass, { type LiquidState } from "./LiquidPass";
 import { PROJECTS } from "@/data/projects";
 import { filmUrl, warmFilms } from "@/lib/films";
@@ -308,7 +309,7 @@ function Helix({ view, onPick, phone, live }: { view: React.RefObject<SpiralView
       <mesh ref={spine} material={spineMat} position={[0, -N * RISE * 0.5, 0]}>
         <cylinderGeometry args={[0.42, 0.42, N * RISE + 30, 48, 1, true]} />
       </mesh>
-      <Flora blossoms={phone ? 120 : 260} dust={phone ? 350 : 900} />
+      <Flora blossoms={phone ? 90 : 210} dust={phone ? 220 : 600} />
       <Cards view={view} onPick={onPick} playing={live} />
     </group>
   );
@@ -407,26 +408,19 @@ function Ripple({ view, state }: { view: React.RefObject<SpiralView>; state: Rea
   return null;
 }
 
-/** Drops the resolution a notch when frames run long, and puts it back when there is room. */
-function Pace({ max }: { max: number }) {
-  const setDpr = useThree((s) => s.setDpr);
-  return <PerformanceMonitor onChange={({ factor }) => setDpr(Math.round((0.8 + (max - 0.8) * factor) * 20) / 20)} factor={0.75} flipflops={4} onFallback={() => setDpr(1)} />;
-}
-
 export default function SpiralScene({ view, onPick, live, films, phone }: { view: React.RefObject<SpiralView>; onPick: (i: number) => void; live: boolean; films: boolean; phone: boolean }) {
   const state = useRef<LiquidState>({ wave: 0, fade: 0 });
-  const max = Math.min(typeof devicePixelRatio === "number" ? devicePixelRatio : 1, phone ? 1.5 : 1.5);
   return (
     <Canvas
       className="sp-canvas"
-      frameloop={live ? "always" : "never"}
-      dpr={max}
+      frameloop={live ? "demand" : "never"}
+      dpr={1}
       camera={{ position: [0, 0, 13], fov: 32, near: 0.1, far: 60 }}
       gl={{ alpha: false, antialias: false, powerPreference: "high-performance" }}
     >
       <color attach="background" args={["#0b1511"]} />
-      <Pace max={max} />
-      <Neurons view={view} count={phone ? 90 : 170} />
+      <Tick live={live} millions={phone ? 0.5 : 1.5} most={1.4} />
+      <Neurons view={view} count={phone ? 60 : 140} />
       <Suspense fallback={null}>
         <Helix view={view} onPick={onPick} phone={phone} live={live && films} />
       </Suspense>

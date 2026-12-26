@@ -54,7 +54,7 @@ export function loadFaceAssets() {
     document.fonts.load('800 60px Archivo'),
     document.fonts.load('600 18px Archivo'),
     document.fonts.load('500 12px "JetBrains Mono"'),
-    document.fonts.load('italic 400 30px "Instrument Serif"'),
+    document.fonts.load('italic 400 30px "Bodoni Text"'),
   ]).catch(() => undefined);
   const avatar = new Promise<HTMLImageElement | null>((resolve) => {
     const img = new Image();
@@ -183,7 +183,7 @@ export function drawFront(g: Ctx, avatar: HTMLImageElement | null) {
   g.fillStyle = FAINT;
   g.fillRect(24, 468, w - 48, 1);
 
-  setFont(g, `italic 400 31px "Instrument Serif"`);
+  setFont(g, `italic 400 31px "Bodoni Text"`);
   g.fillStyle = LIME;
   g.fillText(`${FACE.cta} →`, 23, 512);
 
@@ -223,7 +223,7 @@ export function drawBack(g: Ctx) {
     g.fillRect(24, y + ROW_H - 1, w - 48, 1);
   });
 
-  setFont(g, `italic 400 26px "Instrument Serif"`);
+  setFont(g, `italic 400 26px "Bodoni Text"`);
   g.fillStyle = DIM;
   g.fillText("say hello, anytime.", 23, 470);
 

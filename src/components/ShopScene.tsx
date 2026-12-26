@@ -2,6 +2,7 @@
 import { useEffect, useRef } from "react";
 import { Fluid, LIQUID_GLSL } from "@/lib/fluid";
 import { makeAirborne } from "@/lib/airborne";
+import { gate, onPace, sharpness } from "@/lib/pace";
 
 /**
  * The bookshop front. The picture itself is a ray-traced still I modelled for this page; this
@@ -24,7 +25,7 @@ in vec2 p; out vec2 v; void main(){ v = p * .5 + .5; gl_Position = vec4(p, 0., 1
 const DRAW = `#version 300 es
 precision highp float; in vec2 v; out vec4 o;
 uniform sampler2D pic, dat, vel, dye, off, noon;
-uniform vec2 res, look, door; uniform float ar, t, e, wave, lamp, sun; uniform vec4 orb[28];
+uniform vec2 res, look, door; uniform float ar, t, e, wave, lamp, sun; uniform vec4 orb[28]; uniform int many;
 
 // screen -> picture, filling the screen whatever its shape
 vec2 cover(vec2 s){
@@ -42,7 +43,7 @@ void main(){
   // walk towards the door; near things slide past faster than far ones
   vec2 u = door + (base - door) / zoom;
   float soft = 1.5 + e * 9.;
-  for (int i = 0; i < 3; i++) {
+  for (int i = 0; i < 2; i++) {
     float d = textureLod(dat, u, soft).r;
     float z = 1. + e * e * 5.2 * (.86 + .34 * d);
     u = door + (base - door) / z + look * (d - .42) * vec2(.03 / max(ar, .6), .02) * (1. - e);
@@ -51,13 +52,13 @@ void main(){
   float leaf = dm.g;
   float ph = u.x * 34. + u.y * 21.;
   u += leaf * vec2(sin(t * 1.15 + ph) + .5 * sin(t * 2.6 + ph * 1.7), .5 * cos(t * 1.4 + ph)) * vec2(.0011 / max(ar, .6), .0011);
-  vec2 spl = vec2(f.x, -f.y) * (.05 + length(f) * 1.6);
-  vec3 c = vec3(texture(pic, u + spl).r, texture(pic, u).g, texture(pic, u - spl).b);
+  vec3 c = texture(pic, u).rgb;
+  if (wet > 0.) { vec2 spl = vec2(f.x, -f.y) * (.05 + length(f) * 1.6); c.r = texture(pic, u + spl).r; c.b = texture(pic, u - spl).b; }
 
   if (lamp < 1.) {
     // lights people have left: each one shows the bit of the shop it hangs in
     float near = 0.; vec3 halo = vec3(0.);
-    for (int i = 0; i < 28; i++) if (orb[i].z > .003) {
+    for (int i = 0; i < many; i++) {
       vec2 d = (v - f - orb[i].xy) * vec2(res.x / res.y, 1.) / orb[i].w; float r = dot(d, d);
       near += orb[i].z * exp(-r * 52.); halo += orb[i].z * vec3(1., .66, .3) * (exp(-r * 900.) * .5 + exp(-r * 60.) * .09);
     }
@@ -74,8 +75,8 @@ void main(){
   // bulbs: the brightest warm spots breathe, each on its own beat
   float hot = smoothstep(.80, 1., min(c.r, c.g * 1.12));
   c *= 1. + hot * .16 * sin(t * 2.1 + floor(u.x * 40.) * 2.3);
-  vec3 g = textureLod(pic, u, 4.).rgb + textureLod(pic, u, 5.5).rgb;
-  c += lamp * max(g * .5 - .52, 0.) * (.55 + .12 * sin(t * .9));
+  vec3 g = textureLod(pic, u, 5.).rgb;
+  c += lamp * max(g - .52, 0.) * (.55 + .12 * sin(t * .9));
 
   c += gloss(slope, thick) * (1. - e);
   vec2 q = v - .5; c *= 1. - .38 * smoothstep(.12, .62, dot(q, q));
@@ -132,14 +133,15 @@ export default function ShopScene({ live, frame, progress, onReady, lamp, sun, o
     };
 
     // birds by day; after dark only a few petals are left in the air
-    const air = makeAirborne(gl, frame.dark ? 14 : touch ? 32 : 64, !frame.dark);
+    const air = makeAirborne(gl, frame.dark ? 12 : touch ? 22 : 46, !frame.dark);
 
-    let W = 0, H = 0, scale = Math.min(devicePixelRatio || 1, touch ? 1.6 : 1.75);
+    const due = gate();
+    let W = 0, H = 0;
     const size = () => {
-      const r = cv.getBoundingClientRect(), w = Math.round(r.width * scale), h = Math.round(r.height * scale);
+      const r = cv.getBoundingClientRect(), scale = sharpness(r.width, r.height, touch ? 0.62 : 1.7, touch ? 1.4 : 1.4), w = Math.round(r.width * scale), h = Math.round(r.height * scale);
       if (w && h && (w !== W || h !== H)) { W = cv.width = w; H = cv.height = h; }
     };
-    const ro = new ResizeObserver(size); ro.observe(cv);
+    const ro = new ResizeObserver(size); ro.observe(cv); const unpace = onPace(size);
 
     const ptr = { x: 0.5, y: 0.5, lx: 0.5, inside: false }, look = { x: 0, y: 0 };
     const move = (ev: PointerEvent) => {
@@ -151,15 +153,14 @@ export default function ShopScene({ live, frame, progress, onReady, lamp, sun, o
     addEventListener("pointermove", move, { passive: true }); addEventListener("pointerdown", move, { passive: true });
     addEventListener("pointerup", (ev) => { if (ev.pointerType !== "mouse") leave(); }, { passive: true }); document.addEventListener("pointerleave", leave);
 
-    let tex: WebGLTexture[] = [], e = 0, wave = 0, t0 = 0, before = 0, slow = 0;
+    let tex: WebGLTexture[] = [], e = 0, wave = 0, t0 = 0, before = 0;
     const paint = (now: number) => {
       raf = 0;
       if (dead || !tex.length) return;
+      if (!still && liveRef.current && !due(now)) { raf = requestAnimationFrame(paint); return; }
       const dt = Math.min(0.05, (now - before) / 1000 || 0.016); before = now;
       if (!t0) t0 = now;
       const t = (now - t0) / 1000 + 20;
-      // a slow machine gets fewer pixels, not fewer frames
-      if (dt > 0.03) { if (++slow > 40 && scale > 0.8) { scale *= 0.82; slow = 0; size(); } } else slow = Math.max(0, slow - 1);
 
       const was = e; e += (progress.current! - e) * (1 - Math.exp(-dt * 8));
       wave += (Math.min(1, Math.abs(e - was) * 45) - wave) * 0.08;
@@ -174,7 +175,7 @@ export default function ShopScene({ live, frame, progress, onReady, lamp, sun, o
       [tex[0], tex[1], fluid.velocity, fluid.dye, tex[2], tex[3]].forEach((x, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, x); });
       ["pic", "dat", "vel", "dye", "off", "noon"].forEach((n, i) => gl.uniform1i(draw.u(n), i));
       gl.uniform2f(draw.u("res"), W, H); gl.uniform2f(draw.u("look"), look.x, look.y); gl.uniform2f(draw.u("door"), ...frame.door);
-      gl.uniform1f(draw.u("ar"), frame.ar); gl.uniform1f(draw.u("t"), t); gl.uniform1f(draw.u("e"), e); gl.uniform1f(draw.u("wave"), wave); gl.uniform1f(draw.u("lamp"), lamp ? lamp.current! : 1); if (orbs) gl.uniform4fv(draw.u("orb"), orbs.current!); gl.uniform1f(draw.u("sun"), sun && frame.day && !still ? sun.current! : 0);
+      gl.uniform1f(draw.u("ar"), frame.ar); gl.uniform1f(draw.u("t"), t); gl.uniform1f(draw.u("e"), e); gl.uniform1f(draw.u("wave"), wave); gl.uniform1f(draw.u("wet"), fluid.wet); gl.uniform1f(draw.u("lamp"), lamp ? lamp.current! : 1); if (orbs) { let n = 28; while (n && orbs.current![n * 4 - 2] < 0.003) n--; gl.uniform4fv(draw.u("orb"), orbs.current!); gl.uniform1i(draw.u("many"), n); } gl.uniform1f(draw.u("sun"), sun && frame.day && !still ? sun.current! : 0);
      
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       air(t, dt, W / H, look, Math.min(1, Math.abs(vx)) * (vx < 0 ? 0.25 : -0.12), (1 - Math.min(1, e * 2.2)) * (frame.dark ? 0.5 : 1));
@@ -194,7 +195,7 @@ export default function ShopScene({ live, frame, progress, onReady, lamp, sun, o
     }).catch(() => { /* the plain picture underneath stays */ });
 
     return () => {
-      dead = true; cancelAnimationFrame(raf); ro.disconnect();
+      dead = true; cancelAnimationFrame(raf); ro.disconnect(); unpace();
       removeEventListener("pointermove", move); removeEventListener("pointerdown", move); document.removeEventListener("pointerleave", leave);
       gl.getExtension("WEBGL_lose_context")?.loseContext();
     };

@@ -3,6 +3,7 @@
 import { useEffect, useRef, type CSSProperties } from 'react';
 
 import './Silk.css';
+import { gate } from '@/lib/pace';
 
 export interface SilkProps {
   speed?: number;
@@ -24,6 +25,8 @@ export interface SilkProps {
   fade?: number;
   lightMode?: boolean;
   paused?: boolean;
+  /** Poured in from below: where the surface is (0..1 up the canvas) and how much it slops. */
+  pour?: React.RefObject<{ top: number; slop: number }>;
   dpr?: number;
   className?: string;
   style?: CSSProperties;
@@ -152,6 +155,7 @@ uniform vec3 uLight;
 uniform vec2 uStep;
 uniform float uPresence;
 uniform float uFade;
+uniform vec3 uPour;
 out vec4 outColor;
 
 float smootherstep01(float t) {
@@ -221,6 +225,15 @@ void main() {
     mask *= smootherstep01(vUv.y / edge) * smootherstep01((1.0 - vUv.y) / edge);
   }
   float alpha = uPresence * mask;
+  if (uPour.x > 0.0) {
+    // poured rather than hung: a surface that slops about, thick and bright along its lip
+    float x = vUv.x * min(uView.x / uView.y, 1.6), t = uPour.z;
+    float top = uPour.x + uPour.y * (0.55 * sin(x * 4.3 + t * 1.3) + 0.3 * sin(x * 9.1 - t * 2.1) + 0.15 * sin(x * 19.0 + t * 3.4)) + 0.012 * sin(x * 6.0 - t);
+    float d = top - vUv.y;
+    float lip = smoothstep(0.0, 0.01, d) * (1.0 - smoothstep(0.012, 0.05, d));
+    result = result * mix(1.0, 0.45, exp(-max(d, 0.0) * 9.0)) + mix(uSheenColor, vec3(1.0, 0.95, 0.8), 0.5) * lip * 0.55;
+    alpha = smoothstep(0.0, 1.6 / uView.y, d);
+  }
   outColor = vec4(result * alpha, alpha);
 }`;
 
@@ -298,6 +311,7 @@ const Silk = ({
   fade = 0,
   lightMode = false,
   paused = false,
+  pour,
   dpr,
   className = '',
   style
@@ -305,6 +319,7 @@ const Silk = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wakeRef = useRef<(() => void) | null>(null);
+  const pourRef = useRef(pour);
   const settingsRef = useRef<Settings>(null as unknown as Settings);
   settingsRef.current = {
     speed,
@@ -467,14 +482,18 @@ const Silk = ({
       gl.uniform2f(c.uStep, view.ratio / canvas.width, view.ratio / canvas.height);
       gl.uniform1f(c.uPresence, presence);
       gl.uniform1f(c.uFade, s.fade);
+      const pr = pourRef.current?.current;
+      if (pr) gl.uniform3f(c.uPour, pr.top, pr.slop, performance.now() / 1000);
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, texture);
       gl.uniform1i(c.uBloom, 0);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
 
+    const due = gate(24);
     const frame = (now: number) => {
       raf = 0;
+      if (!due(now)) { raf = requestAnimationFrame(frame); return; }
       if (!visible || document.hidden) return;
       const s = settingsRef.current;
       const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;

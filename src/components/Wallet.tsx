@@ -6,6 +6,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { CONTACT } from "@/data/projects";
 import { sfx } from "@/lib/audio";
 import AppIcon, { type App } from "./AppIcon";
+import Thread, { type Yarn } from "./Thread";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -21,20 +22,23 @@ const CARDS: Card[] = [
   { key: "resume", label: "Resume", line: "one page · PDF", href: CONTACT.resume, finish: "resume", external: true },
 ];
 
-/** The gold thread: in from the left, a loop behind the cards, and off to the right. */
-const THREAD = "M-40 640 C180 520 300 300 560 330 C820 360 900 640 740 660 C590 678 610 420 880 330 C1130 246 1330 330 1640 180";
-
 // a little overshoot, like a card snapping out of a tight pocket
 const backOut = (t: number) => { const c = 1.6; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
 
+/** petals that blew in from the shop front and came down on the silk: x, y, size, turn, seconds */
+const PETALS = [[27, 31, 18, 130, 9], [70, 86, 16, 80, 8], [78, 60, 13, 250, 8]];
+
 /**
- * Get in touch, as a wallet. It stands in the middle of the page with the question set large behind
- * it. As the section scrolls the wallet tips up out of the dark, a gold thread sews its way across,
- * and four cards, each its own stock, spring out one after another and fan open. With a mouse the
- * wallet leans towards the pointer and each card catches the light. Every card is a real link.
+ * Get in touch, as a wallet. Green silk rises over the reading table like something poured, and
+ * closes over it. The hard problem is lying there: a badly knotted gold thread. It comes undone,
+ * runs across the cloth and sews it full of leaves, flowers and a swallow, while the wallet tips
+ * up where the knot was and four pieces of stationery spring out and fan open. With a mouse the wallet
+ * leans towards the pointer and each card catches the light. Every card is a real link.
  */
 export default function Wallet() {
   const root = useRef<HTMLElement>(null);
+  const pour = useRef({ top: 0.9, slop: 0.012 });
+  const yarn = useRef<Yarn | null>(null);
   const [copied, setCopied] = useState(false);
   const [live, setLive] = useState(false);
 
@@ -43,24 +47,33 @@ export default function Wallet() {
     const cards = Array.from(el.querySelectorAll<HTMLElement>(".wl-card"));
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const n = cards.length, small = matchMedia("(max-width: 900px)"), touch = matchMedia("(pointer: coarse)").matches;
-    const wallet = el.querySelector<HTMLElement>(".wl-tilt")!, thread = el.querySelector<SVGPathElement>(".wl-sew")!, head = el.querySelector<HTMLElement>(".wl-h")!;
+    const wallet = el.querySelector<HTMLElement>(".wl-tilt")!;
     const set = (p: number) => {
       const up = 1 - Math.pow(1 - Math.min(1, p * 2.6), 3);
       wallet.style.transform = `translate3d(0, ${((1 - up) * 90).toFixed(1)}px, 0) rotateX(${((1 - up) * 46).toFixed(2)}deg)`;
-      thread.style.strokeDashoffset = (1 - Math.min(1, p * 1.35)).toFixed(4);
-      head.style.translate = `0 ${((0.5 - p) * 5).toFixed(2)}vh`;
       cards.forEach((c, i) => {
         const t = Math.max(0, Math.min(1, (p * 1.4 - i * 0.17) / 0.5));
         const e = t <= 0 ? 0 : backOut(t);
-        const fan = Math.min(1, e) * (i - (n - 1) / 2), [dx, di, up, deg] = small.matches ? [36, 12, 98, 9] : [108, 15, 142, 7];
+        const fan = Math.min(1, e) * (i - (n - 1) / 2), [dx, di, up, deg] = small.matches ? [45, 9, 98, 9] : [146, 15, 142, 7];
         c.style.transform = `translate3d(${(fan * dx).toFixed(2)}px, ${(-i * di - e * up).toFixed(2)}px, 0) rotate(${(fan * deg).toFixed(3)}deg)`;
         // the foil drifts as the cards rise; phones keep a still sheen, since moving it repaints every card
         if (!touch) c.style.setProperty("--sheen", (p * 100 + i * 18).toFixed(1));
       });
     };
-    if (still) set(1);
-    const st = still ? null : ScrollTrigger.create({ trigger: el, start: "top 24%", end: "bottom bottom", scrub: 0.5, onUpdate: (s) => set(s.progress) });
-    if (!still) set(0);
+    // it plays by itself once the silk has closed over the table, so a flick of the thumb can't skip it
+    const letters = Array.from(el.querySelectorAll<HTMLElement>(".wl-c")), at = { p: 0, loose: 0, sewn: 0 };
+    const rise = gsap.timeline({ paused: true })
+      .from(letters, { yPercent: 95, rotation: (k) => (k % 2 ? 14 : -12), scaleY: 1.7, opacity: 0, duration: 1.25, ease: "elastic.out(1, .62)", stagger: 0.035 }, 0)
+      // someone finds the end and pulls
+      .to(at, { loose: 1, duration: 3.1, ease: "sine.inOut", onUpdate: () => yarn.current?.loose(at.loose) }, 0.55)
+      .to(at, { p: 1, duration: 2.8, ease: "sine.out", onUpdate: () => set(at.p) }, 1.65)
+      .to(at, { sewn: 1, duration: 3.4, ease: "none", onUpdate: () => yarn.current?.sewn(at.sewn) }, 2.1)
+      .from(el.querySelectorAll(".wl-left, .wl-right"), { y: 34, opacity: 0, duration: 0.9, ease: "power3.out", stagger: 0.14 }, 2.5);
+    set(0);
+    if (still) { rise.progress(1); yarn.current?.loose(1); yarn.current?.sewn(1); }
+    const st = still ? null : ScrollTrigger.create({ trigger: el, start: "top 24%", onEnter: () => { rise.timeScale(1).play(); sfx.whoosh(); }, onLeaveBack: () => rise.timeScale(3.4).reverse() });
+    // the faster it's pulled up, the more it slops
+    const splash = still ? null : ScrollTrigger.create({ trigger: el, start: "top 126%", end: "top top", onUpdate: (s) => { const v = Math.min(1, Math.abs(s.getVelocity()) / 2600); gsap.to(pour.current, { slop: 0.012 + v * 0.05, duration: 0.25, overwrite: true, onComplete: () => { gsap.to(pour.current, { slop: 0.012, duration: 1.8, ease: "sine.out", overwrite: true }); } }); } });
 
     // pointer tilt, mouse only
     const offs: (() => void)[] = [];
@@ -86,11 +99,9 @@ export default function Wallet() {
       });
     }
 
-    // on a phone the silk behind is drawn once and left; the cards need the time more
-    let rest = 0;
-    const io = new IntersectionObserver(([e]) => { clearTimeout(rest); setLive(e.isIntersecting); if (touch && e.isIntersecting) rest = window.setTimeout(() => setLive(false), 900); }, { rootMargin: "100px 0px" });
+    const io = new IntersectionObserver(([e]) => setLive(e.isIntersecting), { rootMargin: "40% 0px" });
     io.observe(el);
-    return () => { st?.kill(); clearTimeout(rest); io.disconnect(); offs.forEach((f) => f()); };
+    return () => { st?.kill(); splash?.kill(); rise.kill(); io.disconnect(); offs.forEach((f) => f()); };
   }, []);
 
   const copy = async () => {
@@ -102,13 +113,11 @@ export default function Wallet() {
     <section className="wl lb" ref={root} id="connect">
       <div className="wl-stage">
         <div className="wl-silk" aria-hidden>
-          <Silk color="#0f4a3e" sheenColor="#7fd9ad" speed={1.8} scale={1.2} sheen={0.4} depth={0.42} glow={0.2} noiseIntensity={0.8} paused={!live} dpr={1} />
+          <Silk color="#0f4a3e" sheenColor="#7fd9ad" speed={1.8} scale={1.2} sheen={0.4} depth={0.42} glow={0.2} noiseIntensity={0.5} paused={!live} dpr={0.5} intro={false} pour={pour} />
         </div>
-        <h2 className="wl-h display">Got a hard problem?</h2>
-        <svg className="wl-thread" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden>
-          <mask id="wl-cut" maskUnits="userSpaceOnUse" x="-100" y="-100" width="1800" height="1100"><path className="wl-sew" pathLength={1} d={THREAD} /></mask>
-          <path className="wl-stitch" d={THREAD} mask="url(#wl-cut)" />
-        </svg>
+        {PETALS.map(([x, y, size, r, t], i) => <i key={i} className="wl-petal" aria-hidden style={{ "--x": `${x}%`, "--y": `${y}%`, "--s": `${size}px`, "--r": `${r}deg`, "--t": `${t}s`, "--d": `${-i * 1.7}s` } as CSSProperties} />)}
+        <h2 className="wl-h display" aria-label="Got a hard problem?">{["Got", "a", "hard", "problem?"].map((w, i) => <span key={w} aria-hidden>{i > 0 && " "}<span className="wl-w">{[...w].map((c, k) => <span className="wl-c" key={k}>{c}</span>)}</span></span>)}</h2>
+        <Thread yarnRef={yarn} />
 
         <div className="wl-left">
           <p className="wl-lead">Tell me about it.</p>
@@ -128,10 +137,6 @@ export default function Wallet() {
                 <a href={c.href} target={c.external ? "_blank" : undefined} rel={c.external ? "noreferrer" : undefined}
                   onMouseEnter={() => sfx.hover()} onClick={() => sfx.click()} data-cursor="open">
                   <span className="wl-foil" aria-hidden />
-                  <span className="wl-chip" aria-hidden />
-                  <span className="wl-wave" aria-hidden>
-                    <svg viewBox="0 0 24 24"><path d="M8.5 7.5a6 6 0 0 1 0 9M12 5a9.5 9.5 0 0 1 0 14M15.5 2.5a13 13 0 0 1 0 19" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
-                  </span>
                   <span className="wl-label">{c.label}</span>
                   <span className="wl-line">{c.line}</span>
                   <span className="wl-go"><AppIcon app={c.key} /></span>

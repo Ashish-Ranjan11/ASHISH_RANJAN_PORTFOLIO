@@ -3,6 +3,7 @@ import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber"
 import { Environment, Lightformer, RoundedBox } from "@react-three/drei";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import Tick from "./Tick";
 import { FACE_H, FACE_SCALE, FACE_W, LINKS, drawBack, drawFront, drawStrap, linkAt, loadFaceAssets } from "@/lib/badgeFace";
 import { sfx } from "@/lib/audio";
 
@@ -535,7 +536,7 @@ export default function BadgeScene() {
     return () => io.disconnect();
   }, []);
 
-  const frameloop = still ? "demand" : visible ? "always" : "never";
+  const frameloop = still ? "demand" : visible ? "demand" : "never";
 
   return (
     <div ref={wrap} className="badge-scene">
@@ -543,12 +544,13 @@ export default function BadgeScene() {
         className="badge-gl"
         eventSource={wrap as React.RefObject<HTMLElement>}
         eventPrefix="client"
-        dpr={[1, 1.5]}
+        dpr={1}
         frameloop={frameloop}
         camera={{ position: [0, 0, 12], fov: 20, near: 1, far: 40 }}
         gl={{ alpha: true, antialias: true, powerPreference: "high-performance" }}
       >
         <Lights />
+        <Tick live={visible && !still} millions={0.8} most={1.5} rest={40} />
         <Badge3D live={live} still={still} />
       </Canvas>
     </div>

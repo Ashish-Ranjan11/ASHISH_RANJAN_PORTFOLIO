@@ -37,6 +37,6 @@ export const fontsReady = () =>
     document.fonts.load('900 100px Archivo'),
     document.fonts.load('500 12px "JetBrains Mono"'),
     document.fonts.load('700 12px "JetBrains Mono"'),
-    document.fonts.load('italic 400 100px "Instrument Serif"'),
+    document.fonts.load('italic 400 100px "Bodoni"'),
     document.fonts.load('800 100px Bricolage'),
   ]).catch(() => undefined);

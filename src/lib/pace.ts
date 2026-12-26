@@ -1,0 +1,36 @@
+/**
+ * Keeps the heavy scenes honest. Everything that draws asks here how many pixels it may paint and
+ * whether it is time for another frame: sixty a second at most, thirty when nobody is touching
+ * anything. If frames still run long the whole site steps down a notch, and stays there.
+ */
+let level = 1, poked = 0, watching = false;
+const ears = new Set<() => void>();
+if (typeof window !== "undefined") {
+  try { level = Math.max(0.5, Math.min(1, Number(sessionStorage.getItem("pace")) || 1)); } catch { /* no storage */ }
+  const poke = () => { poked = performance.now(); };
+  for (const e of ["pointermove", "pointerdown", "wheel", "touchmove", "scroll", "keydown"]) window.addEventListener(e, poke, { passive: true });
+}
+
+/** Device pixels per CSS pixel for a canvas this size, within a budget given in millions of pixels. */
+export const sharpness = (w: number, h: number, millions: number, most: number) => Math.max(0.55, Math.min(devicePixelRatio || 1, most * (0.5 + level / 2), Math.sqrt((millions * 1e6 * level) / Math.max(1, w * h))));
+export const onPace = (f: () => void) => { ears.add(f); return () => { ears.delete(f); }; };
+export const busy = () => performance.now() - poked < 1400;
+
+/** A gate for one scene's loop: true when it should draw this time round. */
+export function gate(rest = 30) {
+  let last = 0, gap = 0, slow = 0, seen = 0;
+  return (now: number) => {
+    // how long the browser really takes between frames, whatever we ask of it
+    const took = now - seen; seen = now;
+    if (last && took < 500) { gap += (took - gap) * 0.15; slow = gap > 23 ? slow + took : Math.max(0, slow - took * 2); }
+    if (slow > 700 && level > 0.5 && watching) {
+      level = Math.max(0.5, level * (gap > 45 ? 0.6 : 0.8)); slow = 0; gap = 16;
+      try { sessionStorage.setItem("pace", level.toFixed(2)); } catch { /* fine */ }
+      ears.forEach((f) => f());
+    }
+    if (now - last < 1000 / (busy() ? 60 : rest) - 3) return false;
+    last = now; return true;
+  };
+}
+/** Judging starts once the page has loaded; the first seconds are always rough. */
+export const startWatching = () => { watching = true; };
