@@ -4,6 +4,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { CONTACT } from "@/data/projects";
 import Badge from "./Badge";
+import Onward from "./Onward";
 import Pitch from "./Pitch";
 import AppIcon, { type App } from "./AppIcon";
 import NightShop from "./NightShop";
@@ -65,13 +66,13 @@ export default function Finale() {
             <div className="ftx-side"><div className="ftx-index">
               <div className="ft-cols ftx-cols">
                 <div><div className="mono ft-h">Index</div>
-                  {[["Work", ".work-intro"], ["Experience", ".about"], ["Stack", ".sec-stack"], ["Beyond the code", ".beyond"], ["Contact", ".lb"]].map(([l, s]) => (
-                    <button key={l} className="ft-a" onClick={() => go(s)} onMouseEnter={() => sfx.hover()}>{l}</button>
+                  {[["Work", ".work-intro"], ["Experience", ".about"], ["Stack", ".sec-stack"], ["Beyond the code", ".beyond"], ["Contact", ".lb"], ["Leave a message", ".ft-dusk"]].map(([l, s]) => (
+                    <button key={l} className="ft-a gb" onClick={() => go(s)} onMouseEnter={() => sfx.hover()}>{l}</button>
                   ))}
                 </div>
                 <div><div className="mono ft-h">Elsewhere</div>
                   {([["email", "Email", `mailto:${CONTACT.email}`], ["linkedin", "LinkedIn", CONTACT.linkedin], ["github", "GitHub", CONTACT.github], ["resume", "Resume", RESUME]] as [App, string, string][]).map(([app, name, href]) => (
-                    <a key={app} className="ft-app" href={href} target={app === "email" ? undefined : "_blank"} rel="noreferrer" onMouseEnter={() => sfx.hover()}><AppIcon app={app} /><span>{name}</span></a>
+                    <a key={app} className="ft-app gb" href={href} target={app === "email" ? undefined : "_blank"} rel="noreferrer" onMouseEnter={() => sfx.hover()}><AppIcon app={app} /><span>{name}</span></a>
                   ))}
                 </div>
               </div>
@@ -81,7 +82,7 @@ export default function Finale() {
                   <div className="ft-now"><span className="ft-dot" /> <Clock /> <span className="dim">IST</span></div>
                   <div className="ft-now mono">27.18° N · 88.50° E</div>
                   <Visitors />
-                  <div className="ft-now">Currently exploring LLM agents, RAG &amp; LangGraph</div>
+                  <div className="ft-now">Open to research collaborations, internships and UI/UX design</div>
                 </div>
               </div>
             </div>
@@ -94,6 +95,7 @@ export default function Finale() {
           </div>
         </div>
         <NightShop />
+        <Onward />
       </footer>
     </section>
   );

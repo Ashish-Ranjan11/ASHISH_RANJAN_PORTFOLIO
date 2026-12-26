@@ -4,15 +4,14 @@ import { Environment, Lightformer, RoundedBox } from "@react-three/drei";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import Tick from "./Tick";
-import { FACE_H, FACE_SCALE, FACE_W, LINKS, drawBack, drawFront, drawStrap, linkAt, loadFaceAssets } from "@/lib/badgeFace";
+import { FACE_H, FACE_SCALE, FACE_W, CTA_FROM, LINKS, drawFront, drawStrap, loadFaceAssets } from "@/lib/badgeFace";
 import { sfx } from "@/lib/audio";
 
 // card, in world units (camera sees roughly 2.8 x 4.2 at z = 0)
 const CARD_W = 1.5;
 const CARD_H = 2.4;
 const CARD_D = 0.05;
-const FACE_PLANE_H = CARD_H - 0.1;
-const FACE_PLANE_W = (FACE_PLANE_H * FACE_W) / FACE_H;
+const CARD_R = 0.17;
 
 // lanyard
 const LINKS_N = 12;
@@ -31,9 +30,9 @@ const ITERATIONS = 10;
 const CARD_INV_MASS = 0.18;
 const DROP_HEIGHT = 3.4;
 
-type Faces = { front: THREE.CanvasTexture; back: THREE.CanvasTexture; strap: THREE.CanvasTexture };
+type Faces = { front: THREE.CanvasTexture; strap: THREE.CanvasTexture };
 
-type Grab = { t: number; z: number; x: number; y: number; moved: number; at: number; link: string | null; back: boolean };
+type Grab = { t: number; z: number; x: number; y: number; moved: number; at: number; write: boolean };
 
 function createSim() {
   const count = LINKS_N + 2; // strap points, then the card's top and bottom
@@ -64,6 +63,7 @@ function createSim() {
     yaw: 0, yawVel: 0, yawTarget: 0,
     time: 0, acc: 0,
     grab: null as Grab | null,
+    pane: null as HTMLElement | null, // the frosted sheet under the canvas
     pointer: new THREE.Vector2(),
     target: new THREE.Vector3(),
     geo,
@@ -230,6 +230,30 @@ function pose(sim: Sim, card: THREE.Object3D) {
   geo.attributes.uv.needsUpdate = true;
 }
 
+/** A rounded card outline, centred on the origin. */
+function outline(w: number, h: number, r: number) {
+  const s = new THREE.Shape(), x = w / 2, y = h / 2;
+  s.moveTo(-x + r, -y); s.lineTo(x - r, -y); s.absarc(x - r, -y + r, r, -Math.PI / 2, 0, false);
+  s.lineTo(x, y - r); s.absarc(x - r, y - r, r, 0, Math.PI / 2, false);
+  s.lineTo(-x + r, y); s.absarc(-x + r, y - r, r, Math.PI / 2, Math.PI, false);
+  s.lineTo(-x, -y + r); s.absarc(-x + r, -y + r, r, Math.PI, Math.PI * 1.5, false);
+  return s;
+}
+
+const _c = new THREE.Vector3(), _r = new THREE.Vector3(), _b = new THREE.Vector3();
+/**
+ * What's behind the glass is the page itself, which WebGL can't see. So a frosted pane sits under
+ * the canvas and is laid over the card's projection each frame, and the browser does the blurring.
+ */
+function lay(pane: HTMLElement, card: THREE.Object3D, camera: THREE.Camera, w: number, h: number) {
+  const px = (v: THREE.Vector3) => { v.applyMatrix4(card.matrix).project(camera); v.x = (v.x + 1) * 0.5 * w; v.y = (1 - v.y) * 0.5 * h; return v; };
+  px(_c.set(0, 0, 0)); px(_r.set(CARD_W / 2, 0, 0)); px(_b.set(0, -CARD_H / 2, 0));
+  const a = (_r.x - _c.x) / (PANE_W / 2), b = (_r.y - _c.y) / (PANE_W / 2), c = (_b.x - _c.x) / (PANE_H / 2), d = (_b.y - _c.y) / (PANE_H / 2);
+  pane.style.visibility = "visible";
+  pane.style.transform = `matrix(${a.toFixed(4)},${b.toFixed(4)},${c.toFixed(4)},${d.toFixed(4)},${(_c.x - PANE_W / 2).toFixed(2)},${(_c.y - PANE_H / 2).toFixed(2)})`;
+}
+const PANE_W = 240, PANE_H = 384;
+
 /** True while a released card is still moving or turning (used to stop frames under reduced motion). */
 function moving(sim: Sim) {
   const b = sim.p[LINKS_N + 1];
@@ -287,12 +311,12 @@ function useFaces() {
       const strap = makeTexture(128, 1024, (g) => drawStrap(g, 128, 1024), aniso);
       strap.wrapT = THREE.RepeatWrapping;
       strap.flipY = false;
-      made = { front: face((g) => drawFront(g, avatar)), back: face(drawBack), strap };
+      made = { front: face((g) => drawFront(g, avatar)), strap };
       setFaces(made);
     });
     return () => {
       dead = true;
-      if (made) { made.front.dispose(); made.back.dispose(); made.strap.dispose(); }
+      if (made) { made.front.dispose(); made.strap.dispose(); }
     };
   }, [gl]);
   return faces;
@@ -316,12 +340,13 @@ function Lanyard({ faces, live, still }: { faces: Faces; live: boolean; still: b
   useEffect(() => {
     const sim = (simRef.current ??= createSim());
     strapMesh.current!.geometry = sim.geo;
+    sim.pane = gl.domElement.closest(".badge-scene")!.querySelector(".badge-pane");
     layRest(sim);
     if (still) {
       sim.started = true;
       invalidate();
     }
-  }, [still, invalidate]);
+  }, [still, invalidate, gl]);
 
   useEffect(() => () => simRef.current?.geo.dispose(), []);
 
@@ -373,9 +398,9 @@ function Lanyard({ faces, live, still }: { faces: Faces; live: boolean; still: b
       setCursor(el, "pointer");
       if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
       if (g.moved > 6 || e.timeStamp - g.at > 450) return;
-      // a click, not a drag: whichever link is under it on the back, otherwise my GitHub
+      // a click, not a drag: the button writes to me, the rest of the card is my GitHub
       sfx.click();
-      const link = (g.back && LINKS.find((l) => l.key === g.link)) || LINKS[0];
+      const link = LINKS.find((l) => l.key === (g.write ? "email" : "github"))!;
       window.open(link.href, link.key === "email" ? "_self" : "_blank", "noopener");
     };
     el.addEventListener("pointerdown", toNdc);
@@ -399,22 +424,14 @@ function Lanyard({ faces, live, still }: { faces: Faces; live: boolean; still: b
     const top = sim.p[LINKS_N], bottom = sim.p[LINKS_N + 1];
     const axis = new THREE.Vector3().subVectors(bottom, top);
     const t = THREE.MathUtils.clamp(new THREE.Vector3().subVectors(e.point, top).dot(axis) / axis.lengthSq(), 0, 1);
-    const faceHit = e.intersections.find((i) => i.object.name === "badge-front" || i.object.name === "badge-back");
-    const back = faceHit?.object.name === "badge-back";
-    const link = back && faceHit?.uv ? linkAt(faceHit.uv.x, faceHit.uv.y)?.key ?? null : null;
-    sim.grab = { t, z: e.point.z, x: e.clientX, y: e.clientY, moved: 0, at: e.nativeEvent.timeStamp, link, back };
+    sim.grab = { t, z: e.point.z, x: e.clientX, y: e.clientY, moved: 0, at: e.nativeEvent.timeStamp, write: t > CTA_FROM };
     hitArea().setPointerCapture(e.pointerId);
     setCursor(hitArea(), "grabbing");
     sfx.tick();
     invalidate();
   };
 
-  const onHover = (e: ThreeEvent<PointerEvent>) => {
-    if (getSim().grab) return;
-    const faceHit = e.intersections.find((i) => i.object.name === "badge-back");
-    const overLink = faceHit?.uv && linkAt(faceHit.uv.x, faceHit.uv.y);
-    setCursor(hitArea(), overLink || !faceHit ? "pointer" : "grab");
-  };
+  const onHover = () => { if (!getSim().grab) setCursor(hitArea(), "pointer"); };
 
   const onLeave = () => {
     if (!getSim().grab) setCursor(hitArea(), "");
@@ -422,7 +439,7 @@ function Lanyard({ faces, live, still }: { faces: Faces; live: boolean; still: b
 
   useFrame((state, delta) => {
     const sim = getSim();
-    if (!sim.started) { card.current!.visible = false; strapMesh.current!.visible = false; return; }
+    if (!sim.started) { card.current!.visible = false; strapMesh.current!.visible = false; if (sim.pane) sim.pane.style.visibility = "hidden"; return; }
     if (!still || sim.grab) {
       sim.acc += Math.min(delta, 0.1);
       let n = 0;
@@ -434,6 +451,7 @@ function Lanyard({ faces, live, still }: { faces: Faces; live: boolean; still: b
       state.invalidate();
     }
     pose(sim, card.current!);
+    if (sim.pane) lay(sim.pane, card.current!, state.camera, state.size.width, state.size.height);
     card.current!.visible = true;
     strapMesh.current!.visible = true;
   });
@@ -441,7 +459,7 @@ function Lanyard({ faces, live, still }: { faces: Faces; live: boolean; still: b
   // Glass on a dark page: the slab adds only what it reflects (clearcoat, a little iridescence),
   // so its edges catch the light and everything else stays see-through.
   const glass = useMemo(() => new THREE.MeshPhysicalMaterial({
-    color: "#0b0b10",
+    color: "#000000",
     metalness: 0,
     roughness: 0.08,
     clearcoat: 1,
@@ -453,11 +471,21 @@ function Lanyard({ faces, live, still }: { faces: Faces; live: boolean; still: b
     specularIntensity: 1,
     envMapIntensity: 1.6,
     transparent: true,
-    blending: THREE.AdditiveBlending,
+    // light only: it adds to the picture and leaves the alpha alone, so the slab never greys the page
+    blending: THREE.CustomBlending,
+    blendSrc: THREE.SrcAlphaFactor,
+    blendDst: THREE.OneFactor,
+    blendSrcAlpha: THREE.ZeroFactor,
+    blendDstAlpha: THREE.OneFactor,
     depthWrite: false,
   }), []);
   const metal = useMemo(() => new THREE.MeshStandardMaterial({ color: "#e2c48a", metalness: 1, roughness: 0.22, envMapIntensity: 1.3 }), []);
-  useEffect(() => () => { glass.dispose(); metal.dispose(); }, [glass, metal]);
+  const [slab, sheet] = useMemo(() => {
+    const e = 0.014, body = new THREE.ExtrudeGeometry(outline(CARD_W - e * 2, CARD_H - e * 2, CARD_R - e), { depth: CARD_D - e * 2, bevelSize: e, bevelThickness: e, bevelSegments: 4, curveSegments: 14 });
+    body.translate(0, 0, -CARD_D / 2 + e);
+    return [body, new THREE.ShapeGeometry(outline(CARD_W - 0.02, CARD_H - 0.02, CARD_R - 0.01), 14)];
+  }, []);
+  useEffect(() => () => { glass.dispose(); metal.dispose(); slab.dispose(); sheet.dispose(); }, [glass, metal, slab, sheet]);
 
   return (
     <>
@@ -466,22 +494,13 @@ function Lanyard({ faces, live, still }: { faces: Faces; live: boolean; still: b
       </mesh>
 
       <group ref={card} visible={false} onPointerDown={onDown} onPointerMove={onHover} onPointerOut={onLeave}>
-        <RoundedBox args={[CARD_W, CARD_H, CARD_D]} radius={0.07} smoothness={4} material={glass} />
-        <mesh name="badge-front" position={[0, 0, CARD_D / 2 + 0.002]}>
-          <planeGeometry args={[FACE_PLANE_W, FACE_PLANE_H]} />
-          <meshBasicMaterial map={faces.front} transparent toneMapped={false} />
+        <mesh geometry={slab} material={glass} />
+        <mesh position={[0, 0, CARD_D / 2 + 0.002]}>
+          <planeGeometry args={[CARD_W, CARD_H]} />
+          <meshBasicMaterial map={faces.front} transparent toneMapped={false} depthWrite={false} side={THREE.DoubleSide} />
         </mesh>
-        <mesh name="badge-back" position={[0, 0, -CARD_D / 2 - 0.002]} rotation={[0, Math.PI, 0]}>
-          <planeGeometry args={[FACE_PLANE_W, FACE_PLANE_H]} />
-          <meshBasicMaterial map={faces.back} transparent toneMapped={false} />
-        </mesh>
-        {/* the laminate over each face, so glare slides across the print as it turns */}
-        <mesh position={[0, 0, CARD_D / 2 + 0.006]} material={glass} raycast={() => null}>
-          <planeGeometry args={[CARD_W - 0.04, CARD_H - 0.04]} />
-        </mesh>
-        <mesh position={[0, 0, -CARD_D / 2 - 0.006]} rotation={[0, Math.PI, 0]} material={glass} raycast={() => null}>
-          <planeGeometry args={[CARD_W - 0.04, CARD_H - 0.04]} />
-        </mesh>
+        {/* a polished sheet over the print, so glare slides across it as it turns */}
+        <mesh position={[0, 0, CARD_D / 2 + 0.006]} geometry={sheet} material={glass} raycast={() => null} />
 
         {/* clip: a clamp biting the slot, a short neck, and the ring the strap loops through */}
         <group position={[0, CARD_H / 2, 0]}>
@@ -540,6 +559,7 @@ export default function BadgeScene() {
 
   return (
     <div ref={wrap} className="badge-scene">
+      <div className="badge-behind" aria-hidden><div className="badge-pane" /></div>
       <Canvas
         className="badge-gl"
         eventSource={wrap as React.RefObject<HTMLElement>}

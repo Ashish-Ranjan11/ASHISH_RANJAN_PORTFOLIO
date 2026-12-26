@@ -7,11 +7,10 @@ import { CONTACT } from "@/data/projects";
 
 export const FACE = {
   name: ["Ashish", "Ranjan"],
-  role: "Ex-AI R&D Intern · C-DAC India (MeitY)",
-  school: "CSE · SMIT",
-  cta: "let's collaborate",
-  coords: "27.18° N · 88.50° E",
-  place: "East Sikkim · India",
+  role: "AI engineer",
+  was: "Ex-AI R&D Intern, C-DAC India (MeitY)",
+  school: "CSE at SMIT, class of 2028",
+  cta: "Let's collaborate",
   avatar: "/me/avatar.jpg",
 };
 
@@ -25,36 +24,25 @@ export const LINKS = [
 export const STRAP_TEXT = "ASHISH RANJAN · ";
 
 /** Logical size of a face in CSS-ish pixels; canvases are drawn at FACE_SCALE times this. */
-export const FACE_W = 360;
+export const FACE_W = 372;
 export const FACE_H = 595;
 export const FACE_SCALE = 2;
 
-// back face link rows, in logical px, shared by the drawing and the hit test
-const ROW_TOP = 104;
-const ROW_H = 76;
-
-/** Which link row (if any) sits under a point on the back face, given its uv. */
-export function linkAt(u: number, v: number) {
-  const y = (1 - v) * FACE_H, x = u * FACE_W;
-  if (x < 18 || x > FACE_W - 18) return null;
-  const i = Math.floor((y - ROW_TOP) / ROW_H);
-  return i >= 0 && i < LINKS.length ? LINKS[i] : null;
-}
+/** The bottom of the card is a button of its own: this far down (0 top, 1 bottom), a click writes to me. */
+export const CTA_FROM = 0.84;
 
 type Ctx = CanvasRenderingContext2D;
 
-const CREAM = "#f6ead2";
-const DIM = "rgba(241,236,225,.52)";
-const FAINT = "rgba(241,236,225,.16)";
-const LIME = "#ffc65c";
-const MONO = '"JetBrains Mono", ui-monospace, monospace';
+const CREAM = "#fff8ea";
+const SOFT = "rgba(255,248,234,.82)";
+const RADIUS = 42;
 
 export function loadFaceAssets() {
   const fonts = Promise.all([
     document.fonts.load('800 60px Archivo'),
-    document.fonts.load('600 18px Archivo'),
-    document.fonts.load('500 12px "JetBrains Mono"'),
-    document.fonts.load('italic 400 30px "Bodoni Text"'),
+    document.fonts.load('400 60px "Bodoni"'),
+    document.fonts.load('400 24px "Bodoni Text"'),
+    document.fonts.load('500 14px "Bricolage"'),
   ]).catch(() => undefined);
   const avatar = new Promise<HTMLImageElement | null>((resolve) => {
     const img = new Image();
@@ -82,155 +70,111 @@ function setFont(g: Ctx, font: string, spacing = "0px", stretch: CanvasFontStret
   g.fontStretch = stretch;
 }
 
-/** Smoked glass with two soft colour blooms, the slot punched for the clip, and a hairline edge. */
+/** Light caught in the rim: bright where it comes in at the top left and leaves at the bottom right. */
+function rim(g: Ctx, x: number, y: number, w: number, h: number, r: number, width: number, strength = 1) {
+  const c = g.createConicGradient(-Math.PI * 0.75, x + w / 2, y + h / 2);
+  for (const [at, a] of [[0, 1], [0.1, 0.42], [0.24, 0.14], [0.4, 0.3], [0.5, 0.85], [0.6, 0.3], [0.76, 0.14], [0.9, 0.42], [1, 1]]) c.addColorStop(at, `rgba(255,253,244,${a * strength})`);
+  rounded(g, x + width / 2, y + width / 2, w - width, h - width, r - width / 2);
+  g.lineWidth = width;
+  g.strokeStyle = c;
+  g.stroke();
+}
+
+/** Clear glass. The page shows through it (the blur is a pane behind the canvas); this is only the light on it. */
 function base(g: Ctx) {
   const w = FACE_W, h = FACE_H;
   g.clearRect(0, 0, w, h);
   g.save();
-  rounded(g, 0.5, 0.5, w - 1, h - 1, 20);
+  rounded(g, 0, 0, w, h, RADIUS);
   g.clip();
 
-  const fill = g.createLinearGradient(0, 0, w * 0.4, h);
-  fill.addColorStop(0, "rgba(122,27,35,.94)");
-  fill.addColorStop(1, "rgba(58,11,17,.96)");
+  const fill = g.createLinearGradient(0, 0, w * 0.7, h);
+  fill.addColorStop(0, "rgba(255,250,238,.26)");
+  fill.addColorStop(0.4, "rgba(255,250,238,.07)");
+  fill.addColorStop(1, "rgba(255,250,238,.15)");
   g.fillStyle = fill;
   g.fillRect(0, 0, w, h);
 
-  const bloom = (x: number, y: number, r: number, c: string) => {
-    const rg = g.createRadialGradient(x, y, 0, x, y, r);
-    rg.addColorStop(0, c);
-    rg.addColorStop(1, "rgba(0,0,0,0)");
-    g.fillStyle = rg;
-    g.fillRect(0, 0, w, h);
-  };
-  bloom(w * 0.92, h * 0.1, 220, "rgba(255,170,80,.26)");
-  bloom(w * 0.05, h * 0.92, 260, "rgba(216,70,60,.30)");
+  // the edge is thicker, so it glows inwards a little
+  g.shadowColor = "rgba(255,252,240,.75)";
+  g.shadowBlur = 34;
+  g.lineWidth = 10;
+  g.strokeStyle = "rgba(255,252,240,.5)";
+  rounded(g, -6, -6, w + 12, h + 12, RADIUS + 6);
+  g.stroke();
+  g.shadowBlur = 0;
 
-  // a faint diagonal glare, like light sitting on the plastic
-  const glare = g.createLinearGradient(0, 0, w, h * 0.55);
-  glare.addColorStop(0.32, "rgba(255,255,255,0)");
-  glare.addColorStop(0.4, "rgba(255,255,255,.06)");
+  const glare = g.createLinearGradient(0, 0, w, h * 0.62);
+  glare.addColorStop(0.26, "rgba(255,255,255,0)");
+  glare.addColorStop(0.36, "rgba(255,255,255,.13)");
+  glare.addColorStop(0.44, "rgba(255,255,255,.03)");
+  glare.addColorStop(0.47, "rgba(255,255,255,.09)");
   glare.addColorStop(0.5, "rgba(255,255,255,0)");
   g.fillStyle = glare;
   g.fillRect(0, 0, w, h);
   g.restore();
+  rim(g, 0, 0, w, h, RADIUS, 2.6);
 
-  rounded(g, 0.5, 0.5, w - 1, h - 1, 20);
-  g.lineWidth = 1;
-  g.strokeStyle = "rgba(255,255,255,.14)";
-  g.stroke();
-
-  rounded(g, w / 2 - 30, 18, 60, 11, 5.5);
-  g.fillStyle = "rgba(0,0,0,.55)";
+  // the slot for the clip
+  rounded(g, w / 2 - 34, 19, 68, 13, 6.5);
+  g.fillStyle = "rgba(20,6,2,.42)";
   g.fill();
-  g.strokeStyle = "rgba(255,255,255,.2)";
-  g.stroke();
+  rim(g, w / 2 - 34, 19, 68, 13, 6.5, 1.2, 0.7);
 }
 
-function mono(g: Ctx, text: string, x: number, y: number, color = DIM, size = 10, align: CanvasTextAlign = "left") {
-  setFont(g, `500 ${size}px ${MONO}`, "1.4px");
+function line(g: Ctx, text: string, x: number, y: number, size: number, color = CREAM, align: CanvasTextAlign = "left") {
+  setFont(g, `500 ${size}px "Bricolage", sans-serif`);
   g.fillStyle = color;
   g.textAlign = align;
-  g.fillText(text.toUpperCase(), x, y);
+  g.fillText(text, x, y);
   g.textAlign = "left";
 }
 
 export function drawFront(g: Ctx, avatar: HTMLImageElement | null) {
-  const w = FACE_W;
+  const w = FACE_W, x = 24, wide = w - x * 2;
   base(g);
   g.textBaseline = "alphabetic";
 
-  mono(g, "Portfolio pass", 24, 62);
-  mono(g, "NO. 2026", w - 24, 62, DIM, 10, "right");
-
-  // photo
-  const px = 24, py = 82, ps = 132;
+  // photo, set into the glass
+  const py = 52, ph = 214;
   g.save();
-  rounded(g, px, py, ps, ps, 16);
+  rounded(g, x, py, wide, ph, 25);
   g.clip();
+  g.fillStyle = "#2c57a8";
+  g.fillRect(x, py, wide, ph);
   if (avatar) {
-    const s = Math.min(avatar.naturalWidth, avatar.naturalHeight);
-    g.drawImage(avatar, (avatar.naturalWidth - s) / 2, (avatar.naturalHeight - s) / 2, s, s, px, py, ps, ps);
-  } else {
-    g.fillStyle = "#4c0f15";
-    g.fillRect(px, py, ps, ps);
+    const s = avatar.naturalWidth, cut = (s * ph) / wide;
+    g.drawImage(avatar, 0, (avatar.naturalHeight - cut) * 0.82, s, cut, x, py, wide, ph);
   }
   g.restore();
-  rounded(g, px + 0.5, py + 0.5, ps - 1, ps - 1, 16);
-  g.strokeStyle = "rgba(255,255,255,.22)";
-  g.stroke();
+  rim(g, x, py, wide, ph, 25, 1.8, 0.85);
 
-  // the little data column beside the photo
-  const cx = px + ps + 20;
-  const facts: [string, string][] = [["Role", "AI engineer"], ["Based", "East Sikkim"], ["Class of", "2028"]];
-  facts.forEach(([k, v], i) => {
-    const y = py + 16 + i * 44;
-    mono(g, k, cx, y, "rgba(241,236,225,.4)", 9);
-    setFont(g, `600 14px Archivo`);
-    g.fillStyle = CREAM;
-    g.fillText(v, cx, y + 19);
-  });
-
-  // name
-  setFont(g, `800 58px Archivo`, "-1.5px", "expanded");
+  // a hair of shade keeps the type readable when a bright fold swings behind it
+  g.shadowColor = "rgba(40,12,2,.5)";
+  g.shadowBlur = 14;
+  g.shadowOffsetY = 1;
+  setFont(g, `400 73px "Bodoni", serif`, "-1.9px");
   g.fillStyle = CREAM;
-  g.fillText(FACE.name[0], 21, 292);
-  g.fillText(FACE.name[1], 21, 346);
+  g.fillText(FACE.name[0], x - 2, 336);
+  g.fillText(FACE.name[1], x - 2, 397);
+  line(g, FACE.role, x, 436, 19);
+  line(g, FACE.was, x, 460, 14.5, SOFT);
+  line(g, FACE.school, x, 481, 14.5, SOFT);
+  g.shadowColor = "transparent";
+  g.shadowBlur = 0;
+  g.shadowOffsetY = 0;
 
-  mono(g, FACE.role, 24, 384, "rgba(241,236,225,.78)", 10.5);
-  mono(g, FACE.school, 24, 404, DIM, 10.5);
-
-  g.fillStyle = FAINT;
-  g.fillRect(24, 468, w - 48, 1);
-
-  setFont(g, `italic 400 31px "Bodoni Text"`);
-  g.fillStyle = LIME;
-  g.fillText(`${FACE.cta} →`, 23, 512);
-
-  // a decorative barcode, seeded so it never changes between renders
-  let seed = 7;
-  let x = 24;
-  g.fillStyle = "rgba(241,236,225,.55)";
-  while (x < 150) {
-    seed = (seed * 16807) % 2147483647;
-    const bw = 1 + (seed % 3);
-    g.fillRect(x, 548, bw, 22);
-    x += bw + 1 + ((seed >> 4) % 3);
-  }
-  mono(g, FACE.coords, w - 24, 566, "rgba(241,236,225,.4)", 9, "right");
-}
-
-export function drawBack(g: Ctx) {
-  const w = FACE_W;
-  base(g);
-  g.textBaseline = "alphabetic";
-
-  mono(g, "Elsewhere", 24, 62);
-  mono(g, "click to flip", w - 24, 62, "rgba(241,236,225,.36)", 9, "right");
-
-  LINKS.forEach((l, i) => {
-    const y = ROW_TOP + i * ROW_H;
-    mono(g, l.label, 24, y + 26, "rgba(241,236,225,.42)", 9);
-    setFont(g, `600 ${l.value.length > 20 ? 16 : 19}px Archivo`, "-0.2px");
-    g.fillStyle = CREAM;
-    g.fillText(l.value, 24, y + 52);
-    setFont(g, `400 18px Archivo`);
-    g.fillStyle = LIME;
-    g.textAlign = "right";
-    g.fillText("↗", w - 24, y + 50);
-    g.textAlign = "left";
-    g.fillStyle = FAINT;
-    g.fillRect(24, y + ROW_H - 1, w - 48, 1);
-  });
-
-  setFont(g, `italic 400 26px "Bodoni Text"`);
-  g.fillStyle = DIM;
-  g.fillText("say hello, anytime.", 23, 470);
-
-  setFont(g, `500 15px ${MONO}`, "0.5px");
-  g.fillStyle = CREAM;
-  g.fillText(FACE.coords, 24, 532);
-  mono(g, FACE.place, 24, 556, "rgba(241,236,225,.4)", 9);
+  // the glass button
+  const by = 510, bh = 58;
+  const body = g.createLinearGradient(0, by, 0, by + bh);
+  body.addColorStop(0, "rgba(255,252,240,.42)");
+  body.addColorStop(0.5, "rgba(255,252,240,.16)");
+  body.addColorStop(1, "rgba(255,252,240,.3)");
+  rounded(g, x, by, wide, bh, bh / 2);
+  g.fillStyle = body;
+  g.fill();
+  rim(g, x, by, wide, bh, bh / 2, 1.8);
+  line(g, FACE.cta, w / 2, by + 36, 19.5, CREAM, "center");
 }
 
 /** One tile of lanyard print; the strap repeats it along its length. Text runs top to bottom. */

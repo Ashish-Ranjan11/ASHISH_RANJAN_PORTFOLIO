@@ -49,14 +49,14 @@ export const DEEP: Record<string, Deep> = {
         ],
       },
       {
-        name: "Video", kind: "deepfake video · in development",
+        name: "Video", kind: "deepfake video",
         stages: [
           { label: "Frame sampling", sub: "OpenCV" },
           { label: "RetinaFace", sub: "face crops" },
-          { label: "Per-frame model", sub: "shared image weights" },
-          { label: "Temporal pooling", sub: "consistency over time" },
+          { label: "EfficientNetB0", sub: "features per frame" },
+          { label: "Temporal analysis", sub: "consistency over time" },
         ],
-        note: "Fourth pipeline; it shares the image branch and is still being built.",
+        note: "Consecutive suspicious frames become one segment on the timeline, so an investigator can go straight to the moment.",
       },
       {
         name: "Evidence", kind: "shared by all four",

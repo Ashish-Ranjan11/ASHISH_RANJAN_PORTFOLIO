@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef } from "react";
-import { FACE, LINKS, STRAP_TEXT } from "@/lib/badgeFace";
+import { CTA_FROM, FACE, LINKS, STRAP_TEXT } from "@/lib/badgeFace";
 import { sfx } from "@/lib/audio";
 
 type Pt = { x: number; y: number; px: number; py: number };
@@ -13,8 +13,8 @@ const GRAVITY = 0.5;
 const DAMPING = 0.986;
 const ITERATIONS = 8;
 const CARD_INV_MASS = 0.2;
-const CARD_W = 216;
-const CARD_H = 346;
+const CARD_W = 236;
+const CARD_H = 378;
 
 /**
  * The phone badge: the same card in HTML, hanging from an SVG strap. The strap is a small 2D
@@ -48,7 +48,7 @@ export default function BadgeLite() {
 
     let anchorX = ax, anchorY = ay, anchorVel = 0, dropping = false;
     let grab: { t: number; tx: number; ty: number; sx: number; sy: number; moved: number; at: number; id: number } | null = null;
-    let time = 0, tapped = false;
+    let time = 0, tapped = false, write = false;
 
     const draw = () => {
       let d = `M${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
@@ -185,11 +185,12 @@ export default function BadgeLite() {
     const up = (e: PointerEvent) => {
       if (!grab || e.pointerId !== grab.id) return;
       tapped = e.type === "pointerup" && grab.moved < 8 && e.timeStamp - grab.at < 450;
+      write = grab.t / 2 > CTA_FROM;
       grab = null;
       card.classList.remove("is-held");
     };
     // opened from the click that follows, which every phone counts as a real tap
-    const open = () => { if (!tapped) return; tapped = false; sfx.click(); window.open(LINKS[0].href, "_blank", "noopener"); };
+    const open = () => { if (!tapped) return; tapped = false; sfx.click(); const to = LINKS.find((l) => l.key === (write ? "email" : "github"))!; window.open(to.href, write ? "_self" : "_blank", "noopener"); };
     card.addEventListener("pointerdown", down);
     card.addEventListener("pointermove", move);
     card.addEventListener("pointerup", up);
@@ -223,27 +224,15 @@ export default function BadgeLite() {
 
       <div className="badge-card" ref={cardEl} onPointerEnter={() => sfx.hover()}>
         <span className="badge-clip" aria-hidden />
-        <div className="badge-flip">
-          <div className="badge-face badge-front">
-            <div className="badge-sheen" ref={sheen} />
-            <span className="badge-slot" />
-            <div className="badge-row badge-mono">
-              <span>Portfolio pass</span><span>No. 2026</span>
-            </div>
-            <div className="badge-id">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img className="badge-photo" src={FACE.avatar} alt="" width={96} height={96} loading="lazy" decoding="async" draggable={false} />
-              <dl className="badge-facts">
-                <div><dt>Role</dt><dd>AI engineer</dd></div>
-                <div><dt>Based</dt><dd>East Sikkim</dd></div>
-                <div><dt>Class of</dt><dd>2028</dd></div>
-              </dl>
-            </div>
-            <p className="badge-name">{FACE.name[0]}<br />{FACE.name[1]}</p>
-            <p className="badge-mono badge-role">{FACE.role}</p>
-            <p className="badge-mono">{FACE.school}</p>
-            <p className="badge-cta">{FACE.cta} →</p>
-          </div>
+        <div className="badge-face">
+          <div className="badge-sheen" ref={sheen} />
+          <span className="badge-slot" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="badge-photo" src={FACE.avatar} alt="" width={460} height={460} loading="lazy" decoding="async" draggable={false} />
+          <p className="badge-name">{FACE.name[0]}<br />{FACE.name[1]}</p>
+          <p className="badge-role">{FACE.role}</p>
+          <p className="badge-small">{FACE.was}<br />{FACE.school}</p>
+          <p className="badge-cta">{FACE.cta}</p>
         </div>
       </div>
 

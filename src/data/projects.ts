@@ -29,6 +29,7 @@ export type Project = {
   results: { k: string; v: string }[];
   stack: string[];
   github: string;
+  filmNote?: string;
   live?: { label: string; href: string }[];
   note?: string;
   /** a second image for the hero cylinder / let's-build mosaic, so the runway card isn't repeated */
@@ -42,14 +43,14 @@ export const PROJECTS: Project[] = [
     id: "forge",
     floor: "#2f3cff",
     title: "F.O.R.G.E.",
-    kicker: "deepfake forensics · C-DAC (MeitY)",
+    kicker: "deepfake detection & digital forensics · C-\u2060DAC",
     tagline: "Fake photos, cloned voices, machine-written text. It finds the part that gives them away.",
-    hook: "Shows you where the fake slipped up.",
-    blurb: "Give it a photo, a voice note or a page of text. It marks the patch, the second or the sentence that looks wrong, so an investigator has something to point at.",
+    hook: "Every verdict comes with its evidence.",
+    blurb: "A multimodal forensic platform for investigators, covering text, images, audio and video. Deep learning models read the media, and explainable AI points to the sentence, region or sound behind each finding.",
     color: "#ff8a72",
     image: "/work/forge.jpg",
     imageNote: "Interface illustration of the text, image and audio modules",
-    context: "I built F.O.R.G.E. end to end during my AI Research & Development internship at C-DAC, Centre in NorthEast, from May to July 2026, for India's National Cyber Crime Reporting Portal. The name stands for Forensic Observation and Recognition Gateway for Emerging Generative Exploits. It treats every file as evidence first and as a prediction problem second.",
+    context: "I built F.O.R.G.E. end to end during my AI Research & Development internship at C-\u2060DAC, Centre in NorthEast, from May to July 2026, for India's National Cyber Crime Reporting Portal. The name stands for Forensic Observation and Recognition Gateway for Emerging Generative Exploits. It treats every file as evidence first and as a prediction problem second.",
     problem:
       "A complaint now arrives with a paragraph nobody wrote, a face that never existed or a voice cloned from a few seconds of audio. An investigator can't act on the word \"fake\". They need the sentence, the patch of skin or the half second of sound that gave it away, and proof that the file hasn't changed since it was handed in.",
     solution: [
@@ -65,7 +66,7 @@ export const PROJECTS: Project[] = [
         { id: "t", label: "Text", sub: "stylometry · TF-IDF · SBERT", lane: 2, row: 0 },
         { id: "i", label: "Image", sub: "EfficientNetB0 + RF", lane: 2, row: 1 },
         { id: "a", label: "Audio", sub: "LFCC → CNN-BiLSTM", lane: 2, row: 2 },
-        { id: "v", label: "Video", sub: "RetinaFace · in development", lane: 2, row: 3 },
+        { id: "v", label: "Video", sub: "RetinaFace · temporal analysis", lane: 2, row: 3 },
         { id: "x", label: "Explainability", sub: "SHAP · Grad-CAM · 27 params", lane: 3, row: 1 },
         { id: "r", label: "Forensic report", sub: "PDF · evidence trail", lane: 4, row: 1 },
         { id: "c", label: "Investigator console", sub: "React", lane: 4, row: 2 },
@@ -73,8 +74,8 @@ export const PROJECTS: Project[] = [
       edges: [["up", "hash"], ["up", "route"], ["hash", "route"], ["route", "t"], ["route", "i"], ["route", "a"], ["route", "v"], ["t", "x"], ["i", "x"], ["a", "x"], ["v", "x"], ["x", "r"], ["x", "c"]],
     },
     system: {
-      Data: "Text (TXT, DOCX, PDF or pasted), images with OCR and metadata, speech audio, and video, which is in development.",
-      Models: "Stylometric, TF-IDF, n-gram and Sentence-BERT features for text; EfficientNetB0 features with a Random Forest head for images; LFCC into a CNN + BiLSTM hybrid for audio.",
+      Data: "Text (TXT, DOCX, PDF or pasted), images with OCR and metadata, speech audio, and video sampled into frames.",
+      Models: "Stylometric, TF-IDF, n-gram and Sentence-BERT features for text; EfficientNetB0 features with a Random Forest head for images; LFCC into a CNN + BiLSTM hybrid for audio; RetinaFace face crops, EfficientNetB0 features and temporal analysis for video.",
       Backend: "FastAPI inference services organised as routes, services, models and an XAI layer, containerised with Docker.",
       Interface: "React investigation console (Framer Motion, GSAP); reports rendered with html2canvas and jsPDF.",
       Reliability: "Evidence can be re-verified against the file as it was handed in; no verdict without an explanation an investigator can check.",
@@ -87,6 +88,8 @@ export const PROJECTS: Project[] = [
     ],
     stack: ["Python", "FastAPI", "PyTorch", "TensorFlow", "SBERT", "SHAP", "OpenCV", "Librosa", "RetinaFace", "React", "Docker"],
     github: GH + "F.O.R.G.E",
+    live: [{ label: "Live front end", href: "https://f-o-r-g-e-flax.vercel.app" }],
+    filmNote: "the front end, top to bottom",
   },
   {
     id: "netraai",

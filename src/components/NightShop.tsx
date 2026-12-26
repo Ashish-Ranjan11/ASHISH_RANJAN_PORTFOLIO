@@ -20,7 +20,7 @@ const watch = (cb: () => void) => { const mq = matchMedia(UPRIGHT); mq.addEventL
  */
 export default function NightShop() {
   const root = useRef<HTMLDivElement>(null), lamp = useRef(1), sun = useRef(1), still = useRef(0), orbs = useRef(new Float32Array(28 * 4));
-  const [on, setOn] = useState(true), [live, setLive] = useState(false), [near, setNear] = useState(false), [ready, setReady] = useState(false), [shut, setShut] = useState(false);
+  const [on, setOn] = useState(true), [live, setLive] = useState(false), [near, setNear] = useState(false), [ready, setReady] = useState(false), [shut, setShut] = useState(false), [here, setHere] = useState(false);
   const upright = useSyncExternalStore(watch, () => matchMedia(UPRIGHT).matches, () => false);
   const frame = upright ? TALL_NIGHT : WIDE_NIGHT;
 
@@ -41,12 +41,14 @@ export default function NightShop() {
   const flip = () => light(!on);
 
   useEffect(() => {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { const id = requestAnimationFrame(() => setShut(true)); return () => cancelAnimationFrame(id); }
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { const id = requestAnimationFrame(() => { setShut(true); setHere(true); }); return () => cancelAnimationFrame(id); }
     const el = root.current!.parentElement!;
     // the sun has started down before the picture stops moving, and is gone by two thirds of the way
     const set = ScrollTrigger.create({ trigger: el, start: "top 35%", end: "bottom bottom", onUpdate: (s) => { sun.current = 1 - Math.min(1, s.progress / 0.68); }, onRefresh: (s) => { sun.current = 1 - Math.min(1, s.progress / 0.68); } });
     const close = ScrollTrigger.create({ trigger: el, start: "bottom bottom+=42%", end: "max", onEnter: () => { setShut(true); light(false); }, onLeaveBack: () => light(true) });
-    return () => { set.kill(); close.kill(); };
+    // the message box is lowered in as soon as there's a shop front to hang it on
+    const greet = ScrollTrigger.create({ trigger: el, start: "top 38%", onEnter: () => setHere(true), onLeaveBack: () => setHere(false) });
+    return () => { set.kill(); close.kill(); greet.kill(); };
   }, [light]);
 
   const onReady = useCallback(() => setReady(true), []);
@@ -55,14 +57,14 @@ export default function NightShop() {
     <div className="ft-dusk"><div className={`ft-night${ready ? " is-ready" : ""}`} ref={root}>
       {near && <ShopScene key={frame.src} live={live} frame={frame} progress={still} onReady={onReady} lamp={lamp} sun={sun} orbs={orbs} />}
       <FallingName go={shut} />
-      <Lights dark={shut && !on} orbs={orbs} />
+      <Lights here={here} dark={shut && !on} orbs={orbs} />
       <div className="ft-switches">
         <button type="button" className="ft-again lg" onClick={flip} aria-pressed={on}><i className={`bulb${on ? " on" : ""}`} aria-hidden />{on ? "Lamps off" : "Lamps on"}</button>
         <button type="button" className="ft-again lg" onClick={() => { sfx.riser(); dispatchEvent(new Event("go-top")); }} onMouseEnter={() => sfx.hover()}>Back to the top</button>
       </div>
       {/* the lamps themselves work too */}
       {!upright && [[0.36, 0.373], [0.091, 0.247], [0.643, 0.398], [0.87, 0.289], [0.471, 0.365]].map(([x, y]) => (
-        <button key={x} type="button" tabIndex={-1} aria-hidden className="ft-lamp" style={{ left: `calc(50% + ${(x - 0.5) * 104.7}vw)`, top: `calc(50% + ${(y - 0.545) * 65.4}vw)` }} onClick={flip} />
+        <button key={x} type="button" tabIndex={-1} aria-hidden className="ft-lamp" style={{ left: `calc(50% + ${x - 0.5} * max(104.7vw, 167.5vh))`, top: `calc(50% + ${y - 0.545} * max(65.4vw, 104.7vh))` }} onClick={flip} />
       ))}
     </div></div>
   );

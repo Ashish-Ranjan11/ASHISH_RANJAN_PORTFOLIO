@@ -41,7 +41,7 @@ function Desktop() {
   return (
     <div className="badge-desk" ref={ref}>
       {near && <Fallback><BadgeScene /></Fallback>}
-      <p className="badge-hint" aria-hidden>drag it · tap for GitHub</p>
+      <p className="badge-hint" aria-hidden>Drag it. Tap for GitHub.</p>
       {/* the canvas can't hold real links, so they're here for keyboards and screen readers */}
       <ul className="badge-sr">
         {LINKS.map((l) => (

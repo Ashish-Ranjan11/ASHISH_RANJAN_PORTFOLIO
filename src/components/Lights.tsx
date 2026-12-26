@@ -11,7 +11,7 @@ const gap = (others: Orb[]) => {
   const tall = innerWidth < 760; let best = lit(0.5, 0.55), far = -1;
   for (let i = 0; i < 14; i++) {
     const x = 0.12 + Math.random() * 0.76, y = tall ? 0.44 + Math.random() * 0.32 : 0.2 + Math.random() * 0.42;
-    if (!tall && x < 0.34 && y < 0.42) continue; // the card hangs here
+    if (!tall && x < 0.34 && y < 0.52) continue; // the card hangs here
     const d = Math.min(1, ...others.map((o) => Math.hypot(o.x - x, o.y - y)));
     if (d > far) { far = d; best = lit(x, y); }
   }
@@ -25,18 +25,18 @@ const mine = (): Orb | null => { try { const l = JSON.parse(localStorage.getItem
  * does that part), and whoever comes next sees it. The line comes to me and is never shown here.
  * `orbs` hands the positions to the shader: x, y, strength, reach.
  */
-export default function Lights({ dark, orbs }: { dark: boolean; orbs: React.RefObject<Float32Array> }) {
+export default function Lights({ here, dark, orbs }: { /** the shop front has arrived */ here: boolean; dark: boolean; orbs: React.RefObject<Float32Array> }) {
   const box = useRef<HTMLDivElement>(null), site = useSite();
-  const [own, setOwn] = useState<Orb | null>(null), [step, setStep] = useState<"idle" | "write" | "done">("idle");
+  const [own, setOwn] = useState<Orb | null>(null), [step, setStep] = useState<"idle" | "write" | "done">("write"), [asked, setAsked] = useState(false);
   const [note, setNote] = useState(""), [said, setSaid] = useState(""), [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (!dark) return;
-    const id = requestAnimationFrame(() => { const l = mine(); if (l) { setOwn((o) => o ?? l); setStep((s) => (s === "idle" ? "done" : s)); } });
+    if (!here) return;
+    const id = requestAnimationFrame(() => { const l = mine(); if (l) { setOwn((o) => o ?? l); if (!asked) setStep("done"); } });
     // other people's lights turn up while you watch
     refresh(); const again = setInterval(refresh, 8000);
     return () => { cancelAnimationFrame(id); clearInterval(again); };
-  }, [dark]);
+  }, [here, asked]);
 
   // the same light coming back from the database isn't drawn twice
   const all = [...(own ? [own] : []), ...(site?.recent ?? []).filter((l) => !own || Math.hypot(l.x - own.x, l.y - own.y) > 0.004)].slice(0, MOST);
@@ -74,21 +74,24 @@ export default function Lights({ dark, orbs }: { dark: boolean; orbs: React.RefO
     try { localStorage.setItem(KEY, JSON.stringify(light)); } catch { /* private window */ }
     setOwn(light); setNote(""); setSaid("Got it. That new light up there is yours."); setStep("done"); sfx.bell(2);
   };
-  const open = () => { sfx.click(); setSaid(""); setStep("write"); };
+  const open = () => { setAsked(true); sfx.click(); setSaid(""); setStep("write"); };
 
   return (
-    <div className={`li${dark ? " is-dark" : ""} is-${step}`} ref={box}>
+    <div className={`li${here ? " is-here" : ""}${dark ? " is-dark" : ""} is-${step}`} ref={box}>
+      <div className="li-orbs">
       {all.map((l, i) => { const land = landName(l.country); return (
         <button type="button" key={`${l.x}-${l.y}`} className={`li-orb${l === own ? " is-own" : ""}`} tabIndex={dark ? 0 : -1}
           style={{ left: `${l.x * 100}%`, top: `${l.y * 100}%`, "--d": `${i * 0.07}s` } as CSSProperties} aria-label={`${l === own ? "Your light" : `A light from ${land || "someone"}`}, ${ago(l.at)}`}>
           <span className={`li-tag lg${l.x > 0.7 ? " to-left" : l.x < 0.3 ? " to-right" : ""}${l.y < 0.24 ? " below" : ""}`}><b>{l === own ? "Yours" : land || "Someone"}</b><i>{ago(l.at)}</i></span>
         </button>
       ); })}
-      <div className="li-card lg" aria-live="polite">
+      </div>
+      <div className="li-hang"><div className="li-card lg" aria-live="polite">
         {step === "write" ? (
           <form className="li-write" onSubmit={send}>
             <label htmlFor="li-note">Leave me a message</label>
-            <textarea id="li-note" autoFocus value={note} maxLength={1000} rows={4} placeholder="Say anything. Only I read these." onChange={(e) => { setNote(e.target.value); setSaid(""); }}
+            <p className="li-sub">It goes up in the shop as a light.</p>
+            <textarea id="li-note" autoFocus={asked} value={note} maxLength={1000} rows={4} placeholder="Say anything. Only I read these." onChange={(e) => { setNote(e.target.value); setSaid(""); }}
               onKeyDown={(e) => { if (e.key === "Escape") setStep(own ? "done" : "idle"); if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) e.currentTarget.form!.requestSubmit(); }} />
             {said && <p className="li-err" role="alert">{said}</p>}
             <div className="li-end"><button type="submit" className="li-go" disabled={busy || !note.trim()}><i aria-hidden />{busy ? "Sending" : "Send"}</button><button type="button" className="li-no" onClick={() => setStep(own ? "done" : "idle")}>Close</button></div>
@@ -100,7 +103,7 @@ export default function Lights({ dark, orbs }: { dark: boolean; orbs: React.RefO
             {site && <small>{site.visitors.toLocaleString("en-IN")} {site.visitors === 1 ? "person has" : "people have"} been here, {site.lights} left a light.</small>}
           </>
         )}
-      </div>
+      </div></div>
     </div>
   );
 }

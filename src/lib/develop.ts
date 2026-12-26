@@ -1,7 +1,7 @@
 /**
- * A sheet of photographic paper coming up in the tray. The words are drawn once on a 2D canvas;
- * a small shader brings them out in patches, the way a print does, while the liquid over them
- * settles. Once it's dry nothing runs any more.
+ * A sheet of paper with ink running into it. The words are drawn once on a 2D canvas; a small
+ * shader lets the ink spread from a few drops and leaves the words behind, while the liquid over
+ * them settles. Once it's dry nothing runs any more.
  */
 const VERT = `#version 300 es
 in vec2 p; out vec2 v; void main(){ v = p * .5 + .5; gl_Position = vec4(p, 0., 1.); }`;
@@ -32,9 +32,21 @@ void main(){
     push += vec2(d.x, -d.y) / l * k * .0075; ring += k * (d.y - d.x) / l;
   }
   vec4 word = texture(ink, vec2(v.x, 1. - v.y) + push); float a = word.a; vec3 c = word.rgb;
-  // it starts wherever the developer got to first
-  float patchy = n(q * 2.6 + 3.) * .55 + n(q * 7.) * .3 + n(q * 19.) * .15;
-  float up = smoothstep(patchy * .8, patchy * .8 + .3, dev * 1.12);
+  // ink: five drops, each creeping along the fibres until they meet. It goes in black and thins out
+  // behind the edge, leaving only what was written there.
+  float up = 1., stain = 0.;
+  if (dev < 1.) {
+    vec2 a5 = vec2(size.x / size.y, 1.); float f = 9.;
+    f = min(f, length(q - a5 * vec2(.17, .8)) - max(0., dev * 1.32) * 1.05);
+    f = min(f, length(q - a5 * vec2(.7, .84)) - max(0., dev * 1.32 - .13));
+    f = min(f, length(q - a5 * vec2(.3, .48)) - max(0., dev * 1.32 - .24));
+    f = min(f, length(q - a5 * vec2(.8, .4)) - max(0., dev * 1.32 - .3));
+    f = min(f, length(q - a5 * vec2(.46, .1)) - max(0., dev * 1.32 - .38));
+    float away = max(f, 0.);
+    f += (n(q * 5.) * .46 + n(q * 14. + 3.) * .3 + n(q * 41.) * .24 - .46) * .3 * smoothstep(0., .12, dev);
+    up = smoothstep(-.02, -.16, f);
+    stain = smoothstep(.012, -.012, f) * (.18 + .82 * exp(f * 10.)) * (1. - smoothstep(.72, 1., dev)) * step(away, .3) * smoothstep(0., .03, dev);
+  }
   float fibre = n(v * size * .55) * .5 + n(v * size * vec2(.05, .3)) * .5;
   vec3 paper = mix(vec3(.985, .855, .74), vec3(.93, .74, .61), n(q * 1.7 + 9.) * .55 + fibre * .16);
   float edge = min(min(v.x * size.x, (1. - v.x) * size.x), min(v.y * size.y, (1. - v.y) * size.y));
@@ -42,7 +54,8 @@ void main(){
   paper *= mix(1., .93 + .07 * n(q * 9. + t * .4), wet);
   // premultiplied ink over paper
   vec3 r = paper * (1. - a * up) + c * up;
-  r = mix(r, r * vec3(.86, .5, .42), wet * .75) + vec3(1., .5, .34) * shine * wet * .34;
+  r = mix(r, r * vec3(.86, .5, .42), wet * .5) + vec3(1., .5, .34) * shine * wet * .3;
+  r = mix(r, vec3(.13, .03, .045), stain * .93);
   r += ring * vec3(.13, .09, .07);
   o = vec4(r, 1.);
 }`;
