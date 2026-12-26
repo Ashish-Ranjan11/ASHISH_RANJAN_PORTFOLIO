@@ -79,7 +79,7 @@ tube([(-1.35,-.02,2.98),(.2,-.04,3.02),(1.5,-.02,2.97),(2.6,-.02,3.05)],.018,GRE
 for i in range(7): z=R.uniform(3.1,4.2); tube([(-3.5,-.03,z),(-1.2,-.05,z-R.uniform(.05,.3)),(.8,-.05,z-R.uniform(-.1,.25)),(3.5,-.03,z+R.uniform(-.2,.3))],.0035,IRON,1)
 
 # ---------- gramophone, records ----------
-sl=bpy.data.images.load(ROOT+"sleeves.png"); SLV,t,b,_=mat("sleeve"); u=nd(t,"ShaderNodeUVMap",uv_map="uv"); ti=nd(t,"ShaderNodeTexImage",image=sl); t.links.new(u.outputs[0],ti.inputs[0]); t.links.new(ti.outputs[0],b.inputs["Base Color"]); b.inputs["Roughness"].default_value=.45
+sl=bpy.data.images.load(ROOT+"sleeves3.png"); SLV,t,b,_=mat("sleeve"); u=nd(t,"ShaderNodeUVMap",uv_map="uv"); ti=nd(t,"ShaderNodeTexImage",image=sl); t.links.new(u.outputs[0],ti.inputs[0]); t.links.new(ti.outputs[0],b.inputs["Base Color"]); b.inputs["Roughness"].default_value=.45
 def sleeve(i,M,s=.31):
     cx,cy=i%4,i//4; me=bpy.data.meshes.new("sl"); h=s/2; me.from_pydata([(-h,-.002,-h),(h,-.002,-h),(h,-.002,h),(-h,-.002,h),(-h,.002,-h),(h,.002,-h),(h,.002,h),(-h,.002,h)],[],[(0,1,2,3),(5,4,7,6),(4,0,3,7),(1,5,6,2),(3,2,6,7),(4,5,1,0)])
     uv=[(cx/4,1-(cy+1)/2),((cx+1)/4,1-(cy+1)/2),((cx+1)/4,1-cy/2),(cx/4,1-cy/2)]; l=me.uv_layers.new(name="uv"); l.data.foreach_set("uv",np.array(uv+uv+[uv[0]]*4*0+[uv[2]]*16).ravel()); me.materials.append(SLV); o=link(bpy.data.objects.new("sl",me)); o.matrix_world=M
@@ -110,7 +110,8 @@ for i in range(17):
 me=bpy.data.meshes.new("horn"); me.from_pydata(V,[],F); me.shade_smooth(); me.materials.append(GOLD); o=link(bpy.data.objects.new("horn",me)); d=Vector((-.12,-.8,.52)).normalized(); o.matrix_world=Matrix.Translation(arm[-1])@d.to_track_quat("Z","Y").to_matrix().to_4x4()
 tube([(gx+.2,gy-.05,.56),(gx+.27,gy-.05,.56),(gx+.27,gy-.05,.5),(gx+.31,gy-.05,.5)],.006,CHROME)
 crate(gx-.52,gy-.12,0,.12); crate(gx-.5,gy-.1,.29,-.08,16)
-sleeve(0,T(gx+.33,gy-.27,.155,-.22,0,-.12)); disc(T(gx+.45,gy-.26,.152,math.pi/2-.22,0,-.12),.15,"#e0a030"); sleeve(3,T(gx-.06,gy-.31,.155,-.2,0,.08)); sleeve(6,T(gx+.13,gy-.34,.155,-.28,0,-.02)); disc(T(gx-.2,gy-.36,.15,math.pi/2-.24,0,.1),.15,"#1f6f6a")
+REC=((0,-.86,"#e0a030"),(6,-.47,"#b3261f"),(3,-.08,"#1f6f6a")) if TALL else ((0,-1.61,"#e0a030"),(6,-1.255,"#b3261f"),(3,-.9,"#1f6f6a"))   # the featured three, each with its record half out
+for k,(i,x,lab) in enumerate(REC): z=.162; y=-1.12 if TALL else -1.2; q=(.05,-.03,-.06)[k]; sleeve(i,T(x,y,z,-.24,0,q),.325); disc(T(x+.02,y+.035,z+.085,math.pi/2-.24,0,q),.152,lab)
 
 # ---------- the roadster ----------
 def cycle(X,Y,rz,lean):
@@ -206,10 +207,10 @@ def poin(x,y,k=1):
         for i in range(5): a=R.random()*6.28; d=Vector((math.cos(a),math.sin(a),-.25)); pl.add(OVAL,orient(c-Vector((0,0,.03)),(0,-.6,.8),d,.12*k),lerpc("#234f28","#4a7a38",R.random()))
 CREAM=simple("cream","#cbb68c",.75,10,.2)
 if TALL:
-    pot(-1.62,-1.25,.2,.3); selloum(-1.62,-1.25,.3,18,.6); poin(.92,-.98); poin(1.12,-1.25,.95); poin(.82,-1.32,.85); poin(-.86,-1.3,.9)
+    pot(-1.62,-1.25,.2,.3); selloum(-1.62,-1.25,.3,18,.6); poin(.92,-.98); poin(1.12,-1.25,.95); poin(.82,-1.32,.85); poin(*((-1.22,-1.3,.8) if TALL else (-.6,-1.24,.78)))
 else:
     pot(-2.75,-.9,.26,.36); selloum(-2.75,-.9,.36,24,1.05); pot(-3.3,-1.3,.2,.3); selloum(-3.3,-1.3,.3,14,.8)
-    poin(1.0,-.86); poin(1.2,-1.12,.95); poin(.86,-1.2,.85); poin(-.92,-1.25,.9)
+    poin(1.0,-.86); poin(1.2,-1.12,.95); poin(.86,-1.2,.85); poin(-.53,-1.17,.74)
     pot(3.15,-1.15,.28,.5,CREAM); areca(3.15,-1.15,.28,.5,22,1.35); pot(3.6,-.7,.2,.3); selloum(3.6,-.7,.3,12,.85)
 pl.make(BIG); fl.make(PETAL)
 
@@ -233,4 +234,4 @@ cam=bpy.data.cameras.new("c"); co=link(bpy.data.objects.new("c",cam)); S.camera=
 def aim(p,q,lens): co.location=p; co.rotation_euler=(Vector(q)-Vector(p)).to_track_quat("-Z","Y").to_euler(); cam.lens=lens; cam.sensor_width=36; cam.sensor_fit="HORIZONTAL"
 if TALL: aim((-.55,-8.6,1.6),(.06,0,2.3),86)
 else: aim((-1.0,-8.6,1.55),(.12,0,1.82),45.5*.88); cam.shift_y=-.05/1.6   # pulled back, road in view
-exec(src[src.index('S.render.engine="CYCLES"'):].replace('"AgX - Medium High Contrast"','"AgX - High Contrast"').replace("exposure=.35","exposure=.40").replace("near+6","near+7").replace("near=2.0 if \"door\" in VIEW else 8.2","near=6.6"))
+exec(src[src.index('S.render.engine="CYCLES"'):].replace('"AgX - Medium High Contrast"','"AgX - High Contrast"').replace("exposure=.35","exposure=.40").replace("near+6","near+7").replace("near=2.0 if \"door\" in VIEW else 8.2","near=6.6").replace("S.render.filepath=OUT\n","S.render.filepath=OUT\nB=__import__(\"os\").environ.get(\"PATCH\")\nif B: S.render.use_border=True; S.render.border_min_x,S.render.border_max_y,S.render.border_max_x,S.render.border_min_y=[float(q) if k%2==0 else 1-float(q) for k,q in enumerate(B.split(\",\"))]\n"))

@@ -5,6 +5,7 @@ import { PerformanceMonitor, useTexture } from "@react-three/drei";
 import * as THREE from "three";
 import LiquidPass, { type LiquidState } from "./LiquidPass";
 import { PROJECTS } from "@/data/projects";
+import { filmUrl, warmFilms } from "@/lib/films";
 
 export type SpiralView = { f: number; color: string };
 
@@ -171,12 +172,15 @@ function Flora({ blossoms, dust }: { blossoms: number; dust: number }) {
   );
 }
 
+type Film = { el: HTMLVideoElement; tex: THREE.VideoTexture; ok: boolean; ready: Promise<void> };
+
 /**
- * One short film per project. The video element is made when its card first comes near and only
- * the card at the front plays, so a phone never decodes more than one at a time.
+ * One short film per project. The file is already in memory by the time its card comes round (see
+ * lib/films), and the next one along has its first picture decoded and waiting. Only the card at
+ * the front plays on.
  */
 function useFilms(view: React.RefObject<SpiralView>, playing: boolean) {
-  const films = useRef<Map<number, { el: HTMLVideoElement; tex: THREE.VideoTexture; ok: boolean }>>(new Map());
+  const films = useRef<Map<number, Film>>(new Map());
   const front = useRef(-1);
   useEffect(() => {
     const all = films.current;
@@ -190,26 +194,34 @@ function useFilms(view: React.RefObject<SpiralView>, playing: boolean) {
     let f = films.current.get(i);
     if (!f) {
       const el = document.createElement("video");
-      el.muted = true; el.loop = true; el.playsInline = true; el.preload = "auto"; el.src = `/films/${PROJECTS[i].id}.mp4`;
+      el.muted = true; el.loop = true; el.playsInline = true; el.preload = "auto";
       const tex = new THREE.VideoTexture(el);
       tex.colorSpace = THREE.SRGBColorSpace;
-      const made = { el, tex, ok: false };
+      const made: Film = { el, tex, ok: false, ready: filmUrl(i).then((url) => { el.src = url; }) };
       el.addEventListener("playing", () => { made.ok = true; });
       films.current.set(i, (f = made));
     }
     return f;
   };
+  const start = (i: number) => {
+    const f = get(i);
+    f.ready.then(() => {
+      // a phone hands over no picture until a film has been played, so the next one is run for an instant and held
+      f.el.play().then(() => { if (front.current !== i) { f.el.pause(); f.el.currentTime = 0; } }).catch(() => { /* low-power mode: the still stays */ });
+    });
+  };
   /** Called every frame; returns the film to show on the front card once it has a picture. */
   return () => {
     if (!playing) return null;
     const v = view.current!, k = Math.max(0, Math.min(N - 1, Math.round(v.f)));
-    if (k !== front.current && Math.abs(v.f - k) < 0.3) {
-      const old = films.current.get(front.current);
-      old?.el.pause();
+    if (k !== front.current && Math.abs(v.f - k) < 0.42) {
+      films.current.get(front.current)?.el.pause();
       front.current = k;
-      const f = get(k);
-      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) { f.el.currentTime = 0; f.el.play().catch(() => { /* low-power mode: the still stays */ }); }
-      if (k + 1 < N) get(k + 1);
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        start(k);
+        if (k + 1 < N) start(k + 1);
+        warmFilms([k + 1, k + 2, k + 3, k - 1]);
+      }
     }
     const f = films.current.get(front.current);
     return f && f.ok && f.el.readyState >= 2 ? { i: front.current, tex: f.tex } : null;

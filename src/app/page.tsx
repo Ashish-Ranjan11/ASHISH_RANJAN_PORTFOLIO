@@ -23,7 +23,7 @@ import { PROJECTS, type Project } from "@/data/projects";
 gsap.registerPlugin(ScrollTrigger);
 
 const Hero = dynamic(() => import("@/components/Hero"), { ssr: false });
-const StackCarousel = dynamic(() => import("@/components/StackCarousel"), { ssr: false });
+const Metro = dynamic(() => import("@/components/Metro"), { ssr: false });
 
 /** Is the element within (or near) the viewport? Used to pause animated scenes off-screen. */
 function useNear(sel: string) {
@@ -57,7 +57,6 @@ export default function Home() {
   const [closing, setClosing] = useState(false);
   const lenis = useRef<Lenis | null>(null);
   const heroNear = useNear(".sec-hero");
-  const stackNear = useNear(".sec-stack");
 
   useEffect(() => {
     // Phones/tablets keep native scrolling (smooth-scroll libraries fight iOS momentum and skip sections).
@@ -121,7 +120,7 @@ export default function Home() {
     // how busy the music gets in each section
     const zones: [string, number][] = [[".sec-hero", 0.1], [".statement", 0.3], [".about", 0.55], [".beyond", 0.45], [".work-intro", 0.7], [".sec-work", 0.7], [".sec-stack", 0.6], [".lb", 0.3], [".ft", 0.2]];
     // the name in the corner turns to ink over the light sections
-    const light = [".statement", ".about"].map((sel) => ScrollTrigger.create({ trigger: sel, start: "top 40px", end: "bottom 40px", toggleClass: { targets: document.documentElement, className: "on-light" } }));
+    const light = [".statement", ".about", ".sec-stack"].map((sel) => ScrollTrigger.create({ trigger: sel, start: "top 40px", end: "bottom 40px", toggleClass: { targets: document.documentElement, className: "on-light" } }));
     const zs = zones.map(([sel, v]) => ScrollTrigger.create({ trigger: sel, start: "top 50%", end: "bottom 50%", onToggle: (s) => { if (s.isActive) { setIntensity(v); sfx.whoosh(); } } }));
     return () => {
       window.removeEventListener("scroll", onScroll); [...zs, ...light].forEach((s) => s.kill()); gsap.ticker.remove(tick);
@@ -181,7 +180,7 @@ export default function Home() {
 
       <section className="sec-hero">
         <div className="sticky hero-stage">
-          <Hero active={entered && heroNear} />
+          <Hero active={entered && heroNear} onOpen={show} />
         </div>
       </section>
 
@@ -197,7 +196,7 @@ export default function Home() {
             <div className="stack-k">What I build with</div>
             <h2 className="stack-title display">Tools <span className="serif">of the</span> trade</h2>
           </div>
-          <StackCarousel active={stackNear && (!open || closing)} />
+          <Metro />
         </div>
       </section>
 

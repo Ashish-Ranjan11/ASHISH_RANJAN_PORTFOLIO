@@ -5,6 +5,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { PROJECTS, type Project } from "@/data/projects";
 import { sfx } from "@/lib/audio";
+import { warmFilms } from "@/lib/films";
 import { useMagnetic } from "@/lib/magnetic";
 import Scene from "./Scene";
 import type { SpiralView } from "./SpiralScene";
@@ -81,8 +82,10 @@ export default function Spiral({ onOpen }: { onOpen: (p: Project) => void }) {
     // the stage lets go at the end, when the last frame is simply held. Two scenes never run at once.
     const on = ScrollTrigger.create({ trigger: ".work-intro", start: "38% top", endTrigger: sec, end: "bottom bottom", onToggle: (s) => setLive(s.isActive) });
     const roll = ScrollTrigger.create({ trigger: ".work-intro", start: "bottom 118%", endTrigger: sec, end: "bottom bottom", onToggle: (s) => setFilms(s.isActive) });
+    // the first films come in while you're still reading about me
+    const soon = still ? null : ScrollTrigger.create({ trigger: ".about", start: "top 90%", once: true, onEnter: () => { warmFilms([0, 1, 2]); } });
     tick();
-    return () => { trig.kill(); on.kill(); roll.kill(); cancelAnimationFrame(raf); };
+    return () => { soon?.kill(); trig.kill(); on.kill(); roll.kill(); cancelAnimationFrame(raf); };
   }, []);
 
   // jump the page to the point where project i is at the front

@@ -19,12 +19,12 @@ export default function FallingName({ go }: { go: boolean }) {
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const fine = matchMedia("(pointer: fine)").matches;
     const { Engine, Bodies, Body, Composite, Mouse, MouseConstraint, Events } = Matter;
-    let engine: Matter.Engine | null = null, raf = 0, seen = false, visible = false;
+    let engine: Matter.Engine | null = null, raf = 0, was = 0, seen = false, visible = false;
     let bodies: Matter.Body[] = [];
 
     const build = () => {
       const W = el.clientWidth, H = el.clientHeight;
-      engine = Engine.create({ enableSleeping: true, gravity: { x: 0, y: 1.4 } });
+      engine = Engine.create({ enableSleeping: true, gravity: { x: 0, y: 2.4 } });
       const wall = { isStatic: true, restitution: 0.2 };
       Composite.add(engine.world, [
         Bodies.rectangle(W / 2, H + 50, W * 3, 100, wall),
@@ -37,11 +37,12 @@ export default function FallingName({ go }: { go: boolean }) {
       const gap = (W * 0.94 - total) / Math.max(1, letters.length - 1);
       bodies = letters.map((l, i) => {
         const w = l.offsetWidth, h = l.offsetHeight * 0.74;
-        const b = Bodies.rectangle(x + w / 2, -h - i * 70 - Math.random() * 60, w * 0.92, h, {
+        const b = Bodies.rectangle(x + w / 2, -h * 0.5 - ((i * 5) % letters.length) * 13 - Math.random() * 24, w * 0.92, h, {
           restitution: 0.28, friction: 0.5, density: 0.002, chamfer: { radius: Math.min(12, w * 0.1) },
           angle: (Math.random() - 0.5) * 0.6,
         });
         x += w + gap;
+        Body.setVelocity(b, { x: 0, y: 11 });
         return b;
       });
       Composite.add(engine.world, bodies);
@@ -63,13 +64,15 @@ export default function FallingName({ go }: { go: boolean }) {
         l.style.transform = `translate(${(b.position.x - l.offsetWidth / 2).toFixed(1)}px, ${(b.position.y - l.offsetHeight * 0.6).toFixed(1)}px) rotate(${b.angle.toFixed(3)}rad)`;
       });
     };
-    const frame = () => {
-      Engine.update(engine!, 1000 / 60);
+    const frame = (now: number) => {
+      // keep to real time on a slow phone, or the letters drift down like feathers
+      const n = Math.max(1, Math.min(4, Math.round((now - (was || now)) / 16.7))); was = now;
+      for (let i = 0; i < n; i++) Engine.update(engine!, 1000 / 60);
       sync();
       const asleep = bodies.every((b) => b.isSleeping);
       raf = visible && !(asleep && !el.classList.contains("is-grab")) ? requestAnimationFrame(frame) : 0;
     };
-    const wake = () => { if (!raf && engine && visible) raf = requestAnimationFrame(frame); };
+    const wake = () => { if (raf || !engine || !visible) return; was = 0; raf = requestAnimationFrame(frame); };
 
     const io = new IntersectionObserver(([e]) => {
       visible = e.isIntersecting;

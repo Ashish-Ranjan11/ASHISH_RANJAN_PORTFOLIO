@@ -4,6 +4,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import ShopScene, { TALL_NIGHT, WIDE_NIGHT } from "./ShopScene";
 import FallingName from "./FallingName";
+import Lights from "./Lights";
 import { sfx } from "@/lib/audio";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -15,10 +16,10 @@ const watch = (cb: () => void) => { const mq = matchMedia(UPRIGHT); mq.addEventL
  * Closing time. The shop from the top of the page, rendered three times from the same spot: late
  * sun, after dark with the lamps on, and after dark without them. The page holds still here while
  * you scroll the sun down; then the lamps go out on their own, with the stutter an old bulb has,
- * and the letters of my name drop on to the road. The switch still works, in case you want them on.
+ * the letters of my name drop on to the road, and the dark is left for visitors to light (see Lights). The switch still works, in case you want them on.
  */
 export default function NightShop() {
-  const root = useRef<HTMLDivElement>(null), lamp = useRef(1), sun = useRef(1), still = useRef(0);
+  const root = useRef<HTMLDivElement>(null), lamp = useRef(1), sun = useRef(1), still = useRef(0), orbs = useRef(new Float32Array(28 * 4));
   const [on, setOn] = useState(true), [live, setLive] = useState(false), [near, setNear] = useState(false), [ready, setReady] = useState(false), [shut, setShut] = useState(false);
   const upright = useSyncExternalStore(watch, () => matchMedia(UPRIGHT).matches, () => false);
   const frame = upright ? TALL_NIGHT : WIDE_NIGHT;
@@ -44,7 +45,7 @@ export default function NightShop() {
     const el = root.current!.parentElement!;
     // the sun has started down before the picture stops moving, and is gone by two thirds of the way
     const set = ScrollTrigger.create({ trigger: el, start: "top 35%", end: "bottom bottom", onUpdate: (s) => { sun.current = 1 - Math.min(1, s.progress / 0.68); }, onRefresh: (s) => { sun.current = 1 - Math.min(1, s.progress / 0.68); } });
-    const close = ScrollTrigger.create({ trigger: el, start: "bottom bottom+=22%", end: "max", onEnter: () => { light(false); setShut(true); }, onLeaveBack: () => light(true) });
+    const close = ScrollTrigger.create({ trigger: el, start: "bottom bottom+=42%", end: "max", onEnter: () => { setShut(true); light(false); }, onLeaveBack: () => light(true) });
     return () => { set.kill(); close.kill(); };
   }, [light]);
 
@@ -52,8 +53,9 @@ export default function NightShop() {
 
   return (
     <div className="ft-dusk"><div className={`ft-night${ready ? " is-ready" : ""}`} ref={root}>
-      {near && <ShopScene key={frame.src} live={live} frame={frame} progress={still} onReady={onReady} lamp={lamp} sun={sun} />}
+      {near && <ShopScene key={frame.src} live={live} frame={frame} progress={still} onReady={onReady} lamp={lamp} sun={sun} orbs={orbs} />}
       <FallingName go={shut} />
+      <Lights dark={shut && !on} orbs={orbs} />
       <div className="ft-switches">
         <button type="button" className="ft-again lg" onClick={flip} aria-pressed={on}><i className={`bulb${on ? " on" : ""}`} aria-hidden />{on ? "Lamps off" : "Lamps on"}</button>
         <button type="button" className="ft-again lg" onClick={() => { sfx.riser(); dispatchEvent(new Event("go-top")); }} onMouseEnter={() => sfx.hover()}>Back to the top</button>

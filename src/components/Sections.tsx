@@ -31,7 +31,7 @@ export function WorkIntro() {
       <div className="wi-stage">
         <InkField paper="#5b131b" inks={["#a3242e", "#d8953a", "#2c070c"]} strength={0.85} />
         <Trail />
-        <div className="mono wi-k">{PROJECTS.length} projects, 2024 to now</div>
+        <div className="mono wi-k">The things I&apos;ve built so far</div>
         <h2 className="display wi-title"><span className="wi-a">Selected</span><br /><span className="wi-b"><span className="serif">the</span> work</span></h2>
         <p className="wi-sub">Open any card for the full story.</p>
         <div className="wi-marquee">{[...PROJECTS, ...PROJECTS.slice(0, 3)].map((p) => p.title).join(", ")}</div>

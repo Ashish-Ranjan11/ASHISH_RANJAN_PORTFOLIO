@@ -28,4 +28,6 @@
   .hero-words { padding: 130px 20px 26px; }
   .hero-quote { font-size: 44px; max-width: 7.6em; }
 }
+
+.hero.is-leaving .hero-rec, .hero.is-leaving .hero-feat { opacity: 0; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .hero-hint i::after { animation: none; } }

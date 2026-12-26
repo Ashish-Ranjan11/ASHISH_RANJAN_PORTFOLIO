@@ -49,7 +49,7 @@ export default function RecordPlayer() {
         <button type="button" className="rp-arm" onClick={toggle} aria-label={on ? "Lift the needle" : "Drop the needle"}><i /><b /></button>
       </div>
       <div className="rp-info">
-        <div><p className="rp-title">Slow evening</p><p className="rp-sub">Written in code for this site</p></div>
+        <div><p className="rp-title">Slow evening</p></div>
         <div className="rp-bars" ref={bars} aria-hidden>{Array.from({ length: 9 }, (_, i) => <i key={i} />)}</div>
         <button type="button" className="rp-play lg" onClick={() => { sfx.click(); toggle(); }} aria-pressed={on}>{on ? "Pause" : "Play"}</button>
       </div>

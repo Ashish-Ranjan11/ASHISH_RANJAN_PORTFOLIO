@@ -5,13 +5,14 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { CONTACT } from "@/data/projects";
 import { sfx } from "@/lib/audio";
+import AppIcon, { type App } from "./AppIcon";
 
 gsap.registerPlugin(ScrollTrigger);
 
-// silk from React Bits behind the wallet, dyed the brown of the leather
+// silk from React Bits behind the wallet, dyed bottle green so the leather and the gold stand out
 const Silk = dynamic(() => import("./rb/Silk"), { ssr: false });
 
-type Card = { key: string; label: string; line: string; href: string; finish: string; external?: boolean };
+type Card = { key: App; label: string; line: string; href: string; finish: string; external?: boolean };
 
 const CARDS: Card[] = [
   { key: "email", label: "Email", line: CONTACT.email, href: `mailto:${CONTACT.email}`, finish: "email" },
@@ -20,13 +21,17 @@ const CARDS: Card[] = [
   { key: "resume", label: "Resume", line: "one page · PDF", href: CONTACT.resume, finish: "resume", external: true },
 ];
 
+/** The gold thread: in from the left, a loop behind the cards, and off to the right. */
+const THREAD = "M-40 640 C180 520 300 300 560 330 C820 360 900 640 740 660 C590 678 610 420 880 330 C1130 246 1330 330 1640 180";
+
 // a little overshoot, like a card snapping out of a tight pocket
 const backOut = (t: number) => { const c = 1.6; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
 
 /**
- * Get in touch, as a wallet. Four cards, each its own stock, sit in a stitched leather pocket; as the
- * section scrolls they spring out one after another and fan open. With a mouse each card
- * tilts towards the pointer and its foil catches the light. Every card is a real link.
+ * Get in touch, as a wallet. It stands in the middle of the page with the question set large behind
+ * it. As the section scrolls the wallet tips up out of the dark, a gold thread sews its way across,
+ * and four cards, each its own stock, spring out one after another and fan open. With a mouse the
+ * wallet leans towards the pointer and each card catches the light. Every card is a real link.
  */
 export default function Wallet() {
   const root = useRef<HTMLElement>(null);
@@ -38,7 +43,12 @@ export default function Wallet() {
     const cards = Array.from(el.querySelectorAll<HTMLElement>(".wl-card"));
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const n = cards.length, small = matchMedia("(max-width: 900px)"), touch = matchMedia("(pointer: coarse)").matches;
+    const wallet = el.querySelector<HTMLElement>(".wl-tilt")!, thread = el.querySelector<SVGPathElement>(".wl-sew")!, head = el.querySelector<HTMLElement>(".wl-h")!;
     const set = (p: number) => {
+      const up = 1 - Math.pow(1 - Math.min(1, p * 2.6), 3);
+      wallet.style.transform = `translate3d(0, ${((1 - up) * 90).toFixed(1)}px, 0) rotateX(${((1 - up) * 46).toFixed(2)}deg)`;
+      thread.style.strokeDashoffset = (1 - Math.min(1, p * 1.35)).toFixed(4);
+      head.style.translate = `0 ${((0.5 - p) * 5).toFixed(2)}vh`;
       cards.forEach((c, i) => {
         const t = Math.max(0, Math.min(1, (p * 1.4 - i * 0.17) / 0.5));
         const e = t <= 0 ? 0 : backOut(t);
@@ -55,6 +65,10 @@ export default function Wallet() {
     // pointer tilt, mouse only
     const offs: (() => void)[] = [];
     if (matchMedia("(pointer: fine)").matches && !still) {
+      const lean = el.querySelector<HTMLElement>(".wl-lean")!, stage = el.querySelector<HTMLElement>(".wl-stage")!;
+      const look = (ev: PointerEvent) => { lean.style.transform = `rotateY(${((ev.clientX / innerWidth - 0.5) * 13).toFixed(2)}deg) rotateX(${((0.5 - ev.clientY / innerHeight) * 9).toFixed(2)}deg)`; };
+      stage.addEventListener("pointermove", look, { passive: true });
+      offs.push(() => stage.removeEventListener("pointermove", look));
       cards.forEach((c) => {
         const a = c.querySelector<HTMLElement>("a")!;
         const move = (ev: PointerEvent) => {
@@ -88,19 +102,25 @@ export default function Wallet() {
     <section className="wl lb" ref={root} id="connect">
       <div className="wl-stage">
         <div className="wl-silk" aria-hidden>
-          <Silk color="#3a1c10" sheenColor="#ffb066" speed={2.2} scale={1.1} sheen={0.55} depth={0.6} glow={0.25} noiseIntensity={1} paused={!live} dpr={1} />
+          <Silk color="#0f4a3e" sheenColor="#7fd9ad" speed={1.8} scale={1.2} sheen={0.4} depth={0.42} glow={0.2} noiseIntensity={0.8} paused={!live} dpr={1} />
         </div>
+        <h2 className="wl-h display">Got a hard problem?</h2>
+        <svg className="wl-thread" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden>
+          <mask id="wl-cut" maskUnits="userSpaceOnUse" x="-100" y="-100" width="1800" height="1100"><path className="wl-sew" pathLength={1} d={THREAD} /></mask>
+          <path className="wl-stitch" d={THREAD} mask="url(#wl-cut)" />
+        </svg>
 
-        <div className="wl-copy">
-          <p className="wl-k mono">Get in touch</p>
-          <h2 className="wl-h display">Got a hard<br />problem? <span className="serif">Tell me about it.</span></h2>
+        <div className="wl-left">
+          <p className="wl-lead">Tell me about it.</p>
           <p className="wl-p">Hiring an intern, running a lab, or stuck with a model that only works in your notebook? Pull a card.</p>
+        </div>
+        <div className="wl-right">
           <button type="button" className="wl-copy-btn lg" onClick={copy} onMouseEnter={() => sfx.hover()}>
             {copied ? "copied to clipboard ✓" : `${CONTACT.email} · copy`}
           </button>
         </div>
 
-        <div className="wl-wallet">
+        <div className="wl-wallet"><div className="wl-tilt"><div className="wl-lean">
           <div className="wl-back" aria-hidden />
           <ul className="wl-cards">
             {CARDS.map((c, i) => (
@@ -114,7 +134,7 @@ export default function Wallet() {
                   </span>
                   <span className="wl-label">{c.label}</span>
                   <span className="wl-line">{c.line}</span>
-                  <span className="wl-go" aria-hidden>↗</span>
+                  <span className="wl-go"><AppIcon app={c.key} /></span>
                 </a>
               </li>
             ))}
@@ -122,7 +142,7 @@ export default function Wallet() {
           <div className="wl-pocket" aria-hidden>
             <span className="wl-brand">Ashish Ranjan</span>
           </div>
-        </div>
+        </div></div></div>
       </div>
     </section>
   );

@@ -4,9 +4,12 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { CONTACT } from "@/data/projects";
 import Badge from "./Badge";
+import Pitch from "./Pitch";
+import AppIcon, { type App } from "./AppIcon";
 import NightShop from "./NightShop";
 import RecordPlayer from "./RecordPlayer";
 import SunsetSilk from "./SunsetSilk";
+import Visitors from "./Visitors";
 import Wallet from "./Wallet";
 import { sfx } from "@/lib/audio";
 
@@ -52,8 +55,7 @@ export default function Finale() {
         <div className="ft-inner">
           <SunsetSilk />
           <div className="ftx-top">
-            <p className="ftx-k mono">Before you go</p>
-            <h2 className="ftx-say display">Working on something <span className="serif lime">similar?</span><br />I&apos;d like to <span className="serif pink">hear about it.</span></h2>
+            <Pitch />
           </div>
 
           <div className="ftx-mid">
@@ -68,10 +70,9 @@ export default function Finale() {
                   ))}
                 </div>
                 <div><div className="mono ft-h">Elsewhere</div>
-                  <a className="ft-a" href={`mailto:${CONTACT.email}`}>Email</a>
-                  <a className="ft-a" href={CONTACT.linkedin} target="_blank" rel="noreferrer">LinkedIn ↗</a>
-                  <a className="ft-a" href={CONTACT.github} target="_blank" rel="noreferrer">GitHub ↗</a>
-                  <a className="ft-a" href={RESUME} target="_blank" rel="noreferrer">Resume ↗</a>
+                  {([["email", "Email", `mailto:${CONTACT.email}`], ["linkedin", "LinkedIn", CONTACT.linkedin], ["github", "GitHub", CONTACT.github], ["resume", "Resume", RESUME]] as [App, string, string][]).map(([app, name, href]) => (
+                    <a key={app} className="ft-app" href={href} target={app === "email" ? undefined : "_blank"} rel="noreferrer" onMouseEnter={() => sfx.hover()}><AppIcon app={app} /><span>{name}</span></a>
+                  ))}
                 </div>
               </div>
               <div className="ftx-now">
@@ -79,6 +80,7 @@ export default function Finale() {
                 <div className="ftx-now-row">
                   <div className="ft-now"><span className="ft-dot" /> <Clock /> <span className="dim">IST</span></div>
                   <div className="ft-now mono">27.18° N · 88.50° E</div>
+                  <Visitors />
                   <div className="ft-now">Currently exploring LLM agents, RAG &amp; LangGraph</div>
                 </div>
               </div>

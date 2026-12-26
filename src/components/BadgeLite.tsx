@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { FACE, LINKS, STRAP_TEXT } from "@/lib/badgeFace";
 import { sfx } from "@/lib/audio";
 
@@ -25,13 +25,6 @@ export default function BadgeLite() {
   const path = useRef<SVGPathElement>(null);
   const cardEl = useRef<HTMLDivElement>(null);
   const sheen = useRef<HTMLDivElement>(null);
-  const [flipped, setFlipped] = useState(false);
-  const flipRef = useRef(flipped);
-
-  useEffect(() => {
-    flipRef.current = flipped;
-  }, [flipped]);
-
   useEffect(() => {
     const el = root.current!, line = path.current!, card = cardEl.current!, gloss = sheen.current!;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -55,7 +48,7 @@ export default function BadgeLite() {
 
     let anchorX = ax, anchorY = ay, anchorVel = 0, dropping = false;
     let grab: { t: number; tx: number; ty: number; sx: number; sy: number; moved: number; at: number; id: number } | null = null;
-    let time = 0;
+    let time = 0, tapped = false;
 
     const draw = () => {
       let d = `M${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
@@ -174,12 +167,10 @@ export default function BadgeLite() {
     };
     const down = (e: PointerEvent) => {
       if (e.button !== 0 || !started) return;
-      // links on the back stay plain links
-      if ((e.target as Element).closest("a")) return;
       const p = local(e), top = pts[POINTS], mid = pts[POINTS + 1];
       const dx = mid.x - top.x, dy = mid.y - top.y;
       const t = Math.max(0, Math.min(2, ((p.x - top.x) * dx + (p.y - top.y) * dy) / (dx * dx + dy * dy)));
-      grab = { t, tx: p.x, ty: p.y, sx: e.clientX, sy: e.clientY, moved: 0, at: performance.now(), id: e.pointerId };
+      grab = { t, tx: p.x, ty: p.y, sx: e.clientX, sy: e.clientY, moved: 0, at: e.timeStamp, id: e.pointerId };
       card.setPointerCapture(e.pointerId);
       card.classList.add("is-held");
       wake();
@@ -193,15 +184,17 @@ export default function BadgeLite() {
     };
     const up = (e: PointerEvent) => {
       if (!grab || e.pointerId !== grab.id) return;
-      const tap = grab.moved < 8 && performance.now() - grab.at < 450;
+      tapped = e.type === "pointerup" && grab.moved < 8 && e.timeStamp - grab.at < 450;
       grab = null;
       card.classList.remove("is-held");
-      if (tap) { sfx.click(); setFlipped(!flipRef.current); }
     };
+    // opened from the click that follows, which every phone counts as a real tap
+    const open = () => { if (!tapped) return; tapped = false; sfx.click(); window.open(LINKS[0].href, "_blank", "noopener"); };
     card.addEventListener("pointerdown", down);
     card.addEventListener("pointermove", move);
     card.addEventListener("pointerup", up);
     card.addEventListener("pointercancel", up);
+    card.addEventListener("click", open);
 
     return () => {
       sleep(); io.disconnect();
@@ -211,10 +204,9 @@ export default function BadgeLite() {
       card.removeEventListener("pointermove", move);
       card.removeEventListener("pointerup", up);
       card.removeEventListener("pointercancel", up);
+      card.removeEventListener("click", open);
     };
   }, []);
-
-  const flip = () => setFlipped((f) => !f);
 
   return (
     <div className="badge-lite" ref={root}>
@@ -231,8 +223,8 @@ export default function BadgeLite() {
 
       <div className="badge-card" ref={cardEl} onPointerEnter={() => sfx.hover()}>
         <span className="badge-clip" aria-hidden />
-        <div className={`badge-flip${flipped ? " is-flipped" : ""}`}>
-          <div className="badge-face badge-front" aria-hidden={flipped}>
+        <div className="badge-flip">
+          <div className="badge-face badge-front">
             <div className="badge-sheen" ref={sheen} />
             <span className="badge-slot" />
             <div className="badge-row badge-mono">
@@ -252,38 +244,10 @@ export default function BadgeLite() {
             <p className="badge-mono">{FACE.school}</p>
             <p className="badge-cta">{FACE.cta} →</p>
           </div>
-
-          <div className="badge-face badge-back" aria-hidden={!flipped}>
-            <span className="badge-slot" />
-            <div className="badge-row badge-mono">
-              <span>Elsewhere</span><span>tap to flip</span>
-            </div>
-            <ul className="badge-links">
-              {LINKS.map((l) => (
-                <li key={l.key}>
-                  <a
-                    href={l.href}
-                    target={l.key === "email" ? undefined : "_blank"}
-                    rel="noopener noreferrer"
-                    tabIndex={flipped ? 0 : -1}
-                    onClick={() => sfx.click()}
-                  >
-                    <span className="badge-mono">{l.label}</span>
-                    <b>{l.value}</b>
-                    <i aria-hidden>↗</i>
-                  </a>
-                </li>
-              ))}
-            </ul>
-            <p className="badge-coords">{FACE.coords}</p>
-            <p className="badge-mono">{FACE.place}</p>
-          </div>
         </div>
       </div>
 
-      <button type="button" className="badge-sr" onClick={flip}>
-        {flipped ? "Show the front of the badge" : "Flip the badge to see links"}
-      </button>
+      <a className="badge-sr" href={LINKS[0].href} target="_blank" rel="noopener noreferrer">Ashish Ranjan on GitHub</a>
     </div>
   );
 }

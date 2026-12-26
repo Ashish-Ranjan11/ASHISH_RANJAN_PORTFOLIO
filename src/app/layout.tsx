@@ -10,10 +10,12 @@ import "../styles/footer.css";
 import "../styles/theme.css";
 
 export const metadata: Metadata = {
-  title: "Ashish Ranjan",
-  description:
-    "Ashish Ranjan, CSE undergrad at SMIT, East Sikkim ('28) and ex-AI Research & Development intern at C-DAC India (MeitY). Selected projects, 2024 to present.",
-  openGraph: { title: "Ashish Ranjan", description: "Selected projects by Ashish Ranjan, 2024 to present." },
+  metadataBase: new URL("https://ashish11.vercel.app"),
+  title: "Ashish Ranjan, AI Engineer & Creative Designer",
+  description: "Portfolio of Ashish Ranjan: deepfake forensics at C-DAC, eye screening, multiplayer netcode and seven more, in a small bookshop you can walk into.",
+  alternates: { canonical: "/" },
+  openGraph: { type: "website", url: "/", siteName: "Ashish Ranjan", title: "Ashish Ranjan, AI Engineer & Creative Designer", description: "Come and see what I've built." },
+  twitter: { card: "summary_large_image" },
 };
 export const viewport: Viewport = { themeColor: "#050507" };
 

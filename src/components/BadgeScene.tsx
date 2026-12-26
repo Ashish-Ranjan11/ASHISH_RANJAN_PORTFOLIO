@@ -303,7 +303,7 @@ function Badge3D({ live, still }: { live: boolean; still: boolean }) {
 }
 
 function Lanyard({ faces, live, still }: { faces: Faces; live: boolean; still: boolean }) {
-  const { camera, gl, invalidate } = useThree();
+  const { gl, invalidate, setEvents } = useThree();
   // the canvas is wider than the badge's box and ignores the mouse; events come from the box
   const events = useThree((st) => st.events);
   const card = useRef<THREE.Group>(null);
@@ -323,6 +323,18 @@ function Lanyard({ faces, live, still }: { faces: Faces; live: boolean; still: b
   }, [still, invalidate]);
 
   useEffect(() => () => simRef.current?.geo.dispose(), []);
+
+  // Aim clicks from where the canvas really is. Left alone, the library takes the page's corner as
+  // the canvas's own, and a click on the card lands somewhere beside it.
+  useEffect(() => {
+    setEvents({
+      compute: (e, state) => {
+        const r = state.gl.domElement.getBoundingClientRect(), m = e as unknown as PointerEvent;
+        state.pointer.set(((m.clientX - r.left) / r.width) * 2 - 1, -((m.clientY - r.top) / r.height) * 2 + 1);
+        state.raycaster.setFromCamera(state.pointer, state.camera);
+      },
+    });
+  }, [setEvents]);
 
   // start the drop the first time the badge is properly in view
   useEffect(() => {
@@ -357,19 +369,13 @@ function Lanyard({ faces, live, still }: { faces: Faces; live: boolean; still: b
       const g = sim.grab;
       if (!g) return;
       sim.grab = null;
-      setCursor(el, "grab");
+      setCursor(el, "pointer");
       if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
-      if (g.moved > 6 || performance.now() - g.at > 450) return;
-      // a click, not a drag: open the link under it on the back, otherwise flip
+      if (g.moved > 6 || e.timeStamp - g.at > 450) return;
+      // a click, not a drag: whichever link is under it on the back, otherwise my GitHub
       sfx.click();
-      const link = g.back && g.link ? LINKS.find((l) => l.key === g.link) : null;
-      if (link) {
-        window.open(link.href, link.key === "email" ? "_self" : "_blank", "noopener");
-        return;
-      }
-      sim.yawTarget += Math.PI;
-      if (still) sim.yaw = sim.yawTarget;
-      invalidate();
+      const link = (g.back && LINKS.find((l) => l.key === g.link)) || LINKS[0];
+      window.open(link.href, link.key === "email" ? "_self" : "_blank", "noopener");
     };
     el.addEventListener("pointerdown", toNdc);
     window.addEventListener("pointermove", move);
@@ -395,7 +401,7 @@ function Lanyard({ faces, live, still }: { faces: Faces; live: boolean; still: b
     const faceHit = e.intersections.find((i) => i.object.name === "badge-front" || i.object.name === "badge-back");
     const back = faceHit?.object.name === "badge-back";
     const link = back && faceHit?.uv ? linkAt(faceHit.uv.x, faceHit.uv.y)?.key ?? null : null;
-    sim.grab = { t, z: e.point.z, x: e.clientX, y: e.clientY, moved: 0, at: performance.now(), link, back };
+    sim.grab = { t, z: e.point.z, x: e.clientX, y: e.clientY, moved: 0, at: e.nativeEvent.timeStamp, link, back };
     hitArea().setPointerCapture(e.pointerId);
     setCursor(hitArea(), "grabbing");
     sfx.tick();
@@ -406,7 +412,7 @@ function Lanyard({ faces, live, still }: { faces: Faces; live: boolean; still: b
     if (getSim().grab) return;
     const faceHit = e.intersections.find((i) => i.object.name === "badge-back");
     const overLink = faceHit?.uv && linkAt(faceHit.uv.x, faceHit.uv.y);
-    setCursor(hitArea(), overLink ? "pointer" : "grab");
+    setCursor(hitArea(), overLink || !faceHit ? "pointer" : "grab");
   };
 
   const onLeave = () => {

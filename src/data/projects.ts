@@ -555,7 +555,7 @@ export const STACK: { key: string; label: string }[] = [
   { key: "googlegemini", label: "Gemini" }, { key: "fastapi", label: "FastAPI" }, { key: "flask", label: "Flask" },
   { key: "nodedotjs", label: "Node.js" }, { key: "socketdotio", label: "WebSockets" }, { key: "jsonwebtokens", label: "JWT" },
   { key: "react", label: "React" }, { key: "nextdotjs", label: "Next.js" }, { key: "tailwindcss", label: "Tailwind" },
-  { key: "figma", label: "Figma" }, { key: "postgresql", label: "PostgreSQL" }, { key: "mongodb", label: "MongoDB" },
+  { key: "figma", label: "Figma" }, { key: "blender", label: "Blender" }, { key: "threedotjs", label: "Three.js" }, { key: "gsap", label: "GSAP" }, { key: "postgresql", label: "PostgreSQL" }, { key: "mongodb", label: "MongoDB" },
   { key: "sqlite", label: "SQLite" }, { key: "sqlalchemy", label: "SQLAlchemy" }, { key: "pandas", label: "Pandas" },
   { key: "numpy", label: "NumPy" }, { key: "docker", label: "Docker" }, { key: "git", label: "Git" },
   { key: "linux", label: "Linux" }, { key: "googlecolab", label: "Colab" },
