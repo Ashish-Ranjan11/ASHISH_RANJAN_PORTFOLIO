@@ -416,7 +416,7 @@ export default function SpiralScene({ view, onPick, live, films, phone }: { view
       frameloop={live ? "demand" : "never"}
       dpr={1}
       camera={{ position: [0, 0, 13], fov: 32, near: 0.1, far: 60 }}
-      gl={{ alpha: false, antialias: false, powerPreference: "high-performance" }}
+      gl={{ alpha: false, antialias: false, powerPreference: "high-performance" }} onCreated={({ gl }) => { gl.debug.checkShaderErrors = false; }}
     >
       <color attach="background" args={["#0b1511"]} />
       <Tick live={live} millions={phone ? 0.5 : 1.5} most={1.4} />

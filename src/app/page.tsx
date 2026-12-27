@@ -114,17 +114,14 @@ export default function Home() {
     window.addEventListener("go-to-y", goToY);
 
     // the hello ticker and the contact panel belong to the opening screen only
-    const heroEl = document.querySelector<HTMLElement>(".sec-hero")!;
-    const onScroll = () => document.documentElement.classList.toggle("past-hero", window.scrollY > heroEl.offsetHeight - window.innerHeight * 0.6);
-    window.addEventListener("scroll", onScroll, { passive: true });
-    onScroll();
+    const past = ScrollTrigger.create({ trigger: ".sec-hero", start: "bottom 60%", end: "+=9999999", toggleClass: { targets: document.documentElement, className: "past-hero" } });
     // how busy the music gets in each section
     const zones: [string, number][] = [[".sec-hero", 0.1], [".statement", 0.3], [".about", 0.55], [".beyond", 0.45], [".work-intro", 0.7], [".sec-work", 0.7], [".sec-stack", 0.6], [".lb", 0.3], [".ft", 0.2]];
     // the name in the corner turns to ink over the light sections
     const light = [".statement"].map((sel) => ScrollTrigger.create({ trigger: sel, start: "top 40px", end: "bottom 40px", toggleClass: { targets: document.documentElement, className: "on-light" } }));
     const zs = zones.map(([sel, v]) => ScrollTrigger.create({ trigger: sel, start: "top 50%", end: "bottom 50%", onToggle: (s) => { if (s.isActive) { setIntensity(v); sfx.whoosh(); } } }));
     return () => {
-      window.removeEventListener("scroll", onScroll); [...zs, ...light].forEach((s) => s.kill()); gsap.ticker.remove(tick);
+      [past, ...zs, ...light].forEach((s) => s.kill()); gsap.ticker.remove(tick);
       window.removeEventListener("go-top", goTop); window.removeEventListener("go-to", goTo); window.removeEventListener("go-to-y", goToY);
       window.removeEventListener("touchstart", stopGlide); cancelAnimationFrame(watch);
       l?.destroy();

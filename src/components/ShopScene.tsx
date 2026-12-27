@@ -2,7 +2,7 @@
 import { useEffect, useRef } from "react";
 import { Fluid, LIQUID_GLSL } from "@/lib/fluid";
 import { makeAirborne } from "@/lib/airborne";
-import { gate, onPace, sharpness } from "@/lib/pace";
+import { gate, lull, onPace, sharpness } from "@/lib/pace";
 
 /**
  * The bookshop front. The picture itself is a ray-traced still I modelled for this page; this
@@ -83,7 +83,9 @@ void main(){
   o = vec4(mix(c, vec3(.965, .918, .824), smoothstep(.66, .97, e)), 1.);
 }`;
 
-const load = (src: string) => new Promise<HTMLImageElement>((ok, no) => {
+const load = (src: string) => fetch(src).then((r) => r.blob()).then((b) => createImageBitmap(b)).catch(() => plain(src));
+// older browsers: an ordinary picture, unpacked when it is handed over
+const plain = (src: string) => new Promise<HTMLImageElement>((ok, no) => {
   const i = new Image();
   i.onload = () => i.decode().then(() => ok(i), () => ok(i));
   i.onerror = no; i.src = src;
@@ -187,10 +189,11 @@ export default function ShopScene({ live, frame, progress, onReady, lamp, sun, o
       stop: () => { cancelAnimationFrame(raf); raf = 0; },
     };
 
-    Promise.all([load(frame.src), load(frame.data), frame.dark ? load(frame.dark) : null, frame.day ? load(frame.day) : null]).then(([pic, dat, off, day]) => {
-      if (dead) return;
-      size();
-      tex = [texture(pic, true), texture(dat, true), texture(off), texture(day)];
+    Promise.all([load(frame.src), load(frame.data), frame.dark ? load(frame.dark) : null, frame.day ? load(frame.day) : null]).then(async (sheets) => {
+      // one at a time; all four together stop a phone for half a second
+      const up: WebGLTexture[] = [];
+      for (const [i, s] of sheets.entries()) { if (frame.day) await lull(); if (dead) return; up.push(texture(s, i < 2)); if (s && "close" in s) s.close(); }
+      size(); tex = up;
       run.current!.start(); onReady();
     }).catch(() => { /* the plain picture underneath stays */ });
 

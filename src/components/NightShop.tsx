@@ -26,7 +26,7 @@ export default function NightShop() {
 
   useEffect(() => {
     const io = new IntersectionObserver(([e]) => setLive(e.isIntersecting));
-    const soon = new IntersectionObserver(([e]) => { setNear(e.isIntersecting); }, { rootMargin: "100% 0px" });
+    const soon = new IntersectionObserver(([e]) => { setNear(e.isIntersecting); }, { rootMargin: "170% 0px" });
     io.observe(root.current!); soon.observe(root.current!);
     return () => { io.disconnect(); soon.disconnect(); };
   }, []);

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import gsap from "gsap";
+import { labouring, onPace } from "@/lib/pace";
 
 const BTN = "button.lg, .hero-horn, .sp-open, .sp-sound, .sp-link, .cf-linkrow .btn, .cf-close, .cf-next";
 
@@ -33,6 +34,19 @@ export default function Glass() {
     if (!/Chrom(e|ium)\//.test(navigator.userAgent) || matchMedia("(pointer: coarse)").matches) return;
     const id = setTimeout(() => { setMaps(PANES.map(([, w, h, r, rim]) => bevel(w, h, r, rim))); document.documentElement.classList.add("gx"); }, 60);
     return () => { clearTimeout(id); document.documentElement.classList.remove("gx"); };
+  }, []);
+  // on a phone there is no pointer to turn the light, so the scroll does it: when the page comes
+  // to rest the bright lip slides round the rim. Nothing is touched while it is still moving
+  useEffect(() => {
+    if (!matchMedia("(pointer: coarse)").matches) return;
+    const seen = new Set<HTMLElement>(), root = document.documentElement; let rest: ReturnType<typeof setTimeout>;
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) seen.add(e.target as HTMLElement); else seen.delete(e.target as HTMLElement); }));
+    const find = () => { seen.forEach((n) => { if (!n.isConnected) seen.delete(n); }); document.querySelectorAll<HTMLElement>(".lg").forEach((n) => io.observe(n)); };
+    const turn = () => { clearTimeout(rest); rest = setTimeout(() => { const a = `${(315 + scrollY * 0.16) | 0}deg`; seen.forEach((n) => n.style.setProperty("--ga", a)); }, 90); };
+    const plain = () => root.classList.toggle("thin-glass", labouring());
+    // panes come and go with their sections (the project card is a new one each time)
+    const id = setInterval(find, 1500), off = onPace(plain); find(); plain(); addEventListener("scroll", turn, { passive: true });
+    return () => { clearInterval(id); clearTimeout(rest); off(); io.disconnect(); removeEventListener("scroll", turn); root.classList.remove("thin-glass"); };
   }, []);
   useEffect(() => {
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;

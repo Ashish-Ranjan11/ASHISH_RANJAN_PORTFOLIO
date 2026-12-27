@@ -14,10 +14,11 @@ export function WorkIntro() {
   useEffect(() => {
     const ctx = gsap.context(() => {
       const tl = gsap.timeline({ scrollTrigger: { trigger: root.current, start: "top top", end: "bottom bottom", scrub: 0.25, invalidateOnRefresh: true } });
-      tl.fromTo(".wi-a", { xPercent: -120 }, { xPercent: 0, duration: 1, ease: "power3.out" })
-        .fromTo(".wi-b", { xPercent: 120 }, { xPercent: 0, duration: 1, ease: "power3.out" }, "<")
-        .fromTo(".wi-sub", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6 }, "-=0.4")
-        .fromTo(".wi-marquee:not(.is-up)", { xPercent: 0 }, { xPercent: -45, duration: 2.4, ease: "none" }, 0)
+      // it lies over the end of the darkroom, unseen until that has gone red; then the title runs in by itself
+      gsap.timeline({ scrollTrigger: { trigger: root.current, start: "top 5%", toggleActions: "play none none reset", toggleClass: { targets: root.current!, className: "is-in" }, end: "+=9999999" } })
+        .fromTo(".wi-a", { xPercent: -112 }, { xPercent: 0, duration: 0.75, ease: "power3.out" })
+        .fromTo(".wi-b", { xPercent: 112 }, { xPercent: 0, duration: 0.75, ease: "power3.out" }, 0.06);
+      tl.fromTo(".wi-marquee:not(.is-up)", { xPercent: 0 }, { xPercent: -45, duration: 2.4, ease: "none" }, 0)
         .fromTo(".wi-marquee.is-up", { xPercent: -45 }, { xPercent: 0, duration: 2.4, ease: "none" }, 0)
         // the title lifts off and the first project comes up through the colour behind it
         .to(".wi-a, .wi-b", { yPercent: -34, opacity: 0, duration: 0.7, ease: "power2.in", stagger: 0.1 }, "+=0.35")

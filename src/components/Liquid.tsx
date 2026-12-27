@@ -8,7 +8,8 @@ const WET = ".st-p, .dk-h, .wi-sub, .sp-title, .sp-tag, .stack-title, .bp-title,
  * The same liquid that sits over the shop front, for the rest of the page. One displacement
  * filter is shared by the whole site and lent to whichever headline or picture is under the
  * pointer. How far it bends follows how fast you move, then it settles and lets go, so nothing
- * is being filtered while the page is at rest. On phones a tap or a quick scroll stirs it.
+ * is being filtered while the page is at rest. On phones a tap stirs it, and so does a flick:
+ * as the page slows down, the headline nearest the middle is still sloshing from it.
  */
 export default function Liquid() {
   const push = useRef<SVGFEDisplacementMapElement>(null), noise = useRef<SVGFETurbulenceElement>(null);
@@ -16,13 +17,15 @@ export default function Liquid() {
   useEffect(() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const touch = matchMedia("(pointer: coarse)").matches;
-    let el: HTMLElement | null = null, amt = 0, want = 0, raf = 0, x = 0, y = 0, t = 0, top = scrollY;
+    let el: HTMLElement | null = null, amt = 0, want = 0, raf = 0, x = 0, y = 0, t = 0, odd = false;
     const drop = () => { if (el) el.style.filter = ""; el = null; };
     const tick = () => {
-      want *= 0.94; amt += (want - amt) * 0.08; t += 0.012;
+      // every other frame is plenty for water, and leaves a phone the rest for the scroll
+      if (touch && (odd = !odd)) { raf = requestAnimationFrame(tick); return; }
+      want *= touch ? 0.88 : 0.94; amt += (want - amt) * (touch ? 0.16 : 0.08); t += 0.012;
       if (amt < 0.4 && want < 0.4) { drop(); amt = 0; raf = 0; return; }
       push.current!.setAttribute("scale", amt.toFixed(1));
-      noise.current!.setAttribute("baseFrequency", `${(0.008 + Math.sin(t) * 0.0016).toFixed(5)} ${(0.015 + Math.cos(t * 0.8) * 0.0025).toFixed(5)}`);
+      if (!touch) noise.current!.setAttribute("baseFrequency", `${(0.008 + Math.sin(t) * 0.0016).toFixed(5)} ${(0.015 + Math.cos(t * 0.8) * 0.0025).toFixed(5)}`);
       raf = requestAnimationFrame(tick);
     };
     const stir = (target: HTMLElement | null, force: number) => {
@@ -39,18 +42,22 @@ export default function Liquid() {
       if (e.pointerType === "mouse" && performance.now() - moving > 140) stir(wet(e.target), d * 0.4);
     };
     const tap = (e: PointerEvent) => { if (e.pointerType !== "mouse") stir(wet(e.target), 18); };
-    // a quick flick on a phone stirs whichever headline is passing the middle of the screen
-    let calm = 0;
-    const scroll = () => {
-      const d = Math.abs(scrollY - top); top = scrollY;
-      if (d < 26 || performance.now() < calm) return;
-      calm = performance.now() + 220;
-      const n = wet(document.elementFromPoint(innerWidth / 2, innerHeight * 0.4));
-      if (n && !n.matches(".bp-poster, .st-p")) stir(n, Math.min(14, d * 0.25));
+    // the liquid is let in as a flick runs out, not at full speed, where nobody could see it and it would cost frames
+    let top = scrollY, when = 0, fast = 0, rest: ReturnType<typeof setTimeout>;
+    const near = () => {
+      let best: HTMLElement | null = null, gap = innerHeight * 0.42;
+      document.querySelectorAll<HTMLElement>(WET).forEach((n) => { if (n.matches(".bp-poster, .wl-card, .ct-shell, .ft-a, .cf-title, .cf-shotimg")) return; const r = n.getBoundingClientRect(), d = Math.abs(r.top + r.height / 2 - innerHeight * 0.45); if (r.height && d < gap) { gap = d; best = n; } });
+      return best;
+    };
+    const slosh = () => { const f = fast; fast = 0; if (f > 0.9) stir(near(), Math.min(20, 9 + f * 4)); };
+    const flick = () => {
+      const now = performance.now(), v = Math.abs(scrollY - top) / Math.max(8, now - when); top = scrollY; when = now;
+      fast = Math.max(fast, Math.min(4, v)); clearTimeout(rest);
+      if (v < 0.35 && fast > 0.9) slosh(); else rest = setTimeout(slosh, 70);
     };
     addEventListener("pointermove", move, { passive: true }); addEventListener("pointerdown", tap, { passive: true });
-    addEventListener("scroll", touch ? scroll : still, { passive: true });
-    return () => { cancelAnimationFrame(raf); drop(); removeEventListener("pointermove", move); removeEventListener("pointerdown", tap); removeEventListener("scroll", scroll); removeEventListener("scroll", still); };
+    addEventListener("scroll", touch ? flick : still, { passive: true });
+    return () => { cancelAnimationFrame(raf); drop(); removeEventListener("pointermove", move); removeEventListener("pointerdown", tap); removeEventListener("scroll", still); removeEventListener("scroll", flick); clearTimeout(rest); };
   }, []);
 
   return (

@@ -17,6 +17,8 @@ if (typeof window !== "undefined") {
 /** Device pixels per CSS pixel for a canvas this size, within a budget given in millions of pixels. */
 export const sharpness = (w: number, h: number, millions: number, most: number) => Math.max(0.55, Math.min(devicePixelRatio || 1, most * (0.5 + level / 2), Math.sqrt((millions * 1e6 * level) / Math.max(1, w * h))));
 export const onPace = (f: () => void) => { ears.add(f); return () => { ears.delete(f); }; };
+/** True once this device has shown it can't keep up, so the dearest effects can go plain. */
+export const labouring = () => level < 0.7;
 export const busy = () => performance.now() - poked < 1400;
 
 /** A gate for one scene's loop: true when it should draw this time round. `roll` is its rate while a phone is scrolling. */
@@ -35,5 +37,10 @@ export function gate(rest = 30, roll = 60) {
     last = now; return true;
   };
 }
+/** Waits for a gap in the scrolling, or `most` ms at the longest: for handing big pictures to the graphics card unnoticed. */
+export const lull = (most = 350) => new Promise<void>((ok) => {
+  const from = performance.now(), look = () => { const now = performance.now(); if (now - rolled > 140 || now - from > most) ok(); else setTimeout(look, 40); };
+  setTimeout(look, 24);
+});
 /** Judging starts once the page has loaded; the first seconds are always rough. */
 export const startWatching = () => { watching = true; };

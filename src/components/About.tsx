@@ -175,7 +175,7 @@ export default function About() {
     const tw = [
       gsap.fromTo(room, { xPercent: 0 }, { xPercent: () => -100 * (1 - innerWidth / room.offsetWidth), ease: "none", scrollTrigger: { trigger: el, start: "top bottom", end: "bottom top", scrub: 0.3, invalidateOnRefresh: true } }),
       gsap.fromTo(".dk-dark", { opacity: 1 }, { opacity: 0, ease: "none", scrollTrigger: { trigger: el, start: "top 88%", end: "top 30%", scrub: 0.2 } }),
-      gsap.fromTo(".dk-out", { opacity: 0 }, { opacity: 1, ease: "none", scrollTrigger: { trigger: el, start: "bottom 128%", end: "bottom 98%", scrub: 0.2 } }),
+      gsap.fromTo(".dk-out", { opacity: 0 }, { opacity: 1, ease: "none", scrollTrigger: { trigger: el, start: "bottom 138%", end: "bottom 108%", scrub: 0.2 } }),
     ];
     return () => {
       off = true; undo.forEach((f) => f()); st?.kill(); tl?.kill(); tw.forEach((t) => { t.scrollTrigger?.kill(); t.kill(); }); sheet?.end();

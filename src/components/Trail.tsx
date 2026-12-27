@@ -17,7 +17,7 @@ export default function Trail() {
     const box = root.current!, stage = box.parentElement!, host = stage.closest("section")!;
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const cards = Array.from(box.children) as HTMLElement[];
-    let n = 0, pic = 0, lx = -1, ly = -1;
+    const thumb = matchMedia("(pointer: coarse)").matches; let n = 0, pic = 0, lx = -1, ly = -1;
     const deal = (x: number, y: number) => {
       // only while the title is up: not on the way in, and not once the title clears
       const h = host.getBoundingClientRect(), at = -h.top / (h.height - innerHeight); if (at < -0.15 || at > 0.62) { lx = -1; return; }
@@ -28,6 +28,12 @@ export default function Trail() {
       im.src = `/films/${p.id}.jpg`; c.style.zIndex = String(n);
       const ux = dx / d, uy = dy / d;
       gsap.killTweensOf([c, im]);
+      // under a thumb: the same deal, opening out of a small pane, without the blur a phone can't redraw while it scrolls
+      if (thumb) {
+        gsap.timeline().fromTo(c, { x: x - r.left - ux * 60, y: y - r.top - uy * 60, xPercent: -50, yPercent: -50, scale: 0.35, rotation: ux * -14, opacity: 0, clipPath: "inset(38% 38% 38% 38% round 28px)" }, { x: x - r.left + ux * 26, y: y - r.top + uy * 26, scale: 1, rotation: ux * 5, opacity: 1, clipPath: "inset(0% 0% 0% 0% round 22px)", duration: 0.6, ease: "expo.out" })
+          .to(c, { y: `+=${70 + uy * 40}`, scale: 0.72, opacity: 0, duration: 0.6, ease: "power2.in" }, 0.55);
+        return;
+      }
       gsap.timeline()
         .fromTo(c, { x: x - r.left - ux * 60, y: y - r.top - uy * 60, xPercent: -50, yPercent: -50, scale: 0.35, rotation: ux * -14, opacity: 0, filter: "blur(10px)", clipPath: "inset(38% 38% 38% 38% round 28px)" }, { x: x - r.left + ux * 26, y: y - r.top + uy * 26, scale: 1, rotation: ux * 5, opacity: 1, filter: "blur(0px)", clipPath: "inset(0% 0% 0% 0% round 22px)", duration: 0.75, ease: "expo.out" })
         .fromTo(im, { scale: 1.7 }, { scale: 1.06, duration: 1.1, ease: "expo.out" }, 0)

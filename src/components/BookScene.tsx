@@ -1,9 +1,9 @@
 "use client";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useTexture } from "@react-three/drei";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import Tick from "./Tick";
+import { lull } from "@/lib/pace";
 import LiquidPass, { type LiquidState } from "./LiquidPass";
 import type { Chapter } from "@/data/chapters";
 import bulbs from "@/data/bulbs.json";
@@ -50,14 +50,19 @@ function bend(g: THREE.BufferGeometry, t: number, stiff: number, lift: number, l
   p.needsUpdate = true; g.computeVertexNormals();
 }
 
+const DESK = "/shop/desk.webp";
 type Prints = Record<string, THREE.Texture>;
 const PRINTS: Prints = {};
 const SHEETS = ["cover", "back", "spine", "edges", "feather", "endL", "endR", "left", "right", "title", "last", "text0", "text1", "text2", "plate0", "plate1", "plate2", "word0", "word1", "word2", "word3"];
 /** Fetched and decoded off the main thread, then kept for the next visit. */
-async function sheet(k: string) {
+async function sheet(k: string, phone = false) {
   if (PRINTS[k]) return PRINTS[k];
-  const blob = await fetch(`/shop/book/${k}.webp`).then((r) => r.blob());
-  const t = new THREE.Texture(await createImageBitmap(blob, { imageOrientation: "flipY", premultiplyAlpha: "none", colorSpaceConversion: "none" }) as unknown as HTMLImageElement);
+  const blob = await fetch(k[0] === "/" ? k : `/shop/book/${k}.webp`).then((r) => r.blob());
+  const how: ImageBitmapOptions = { imageOrientation: "flipY", premultiplyAlpha: "none", colorSpaceConversion: "none" };
+  let pic = await createImageBitmap(blob, how);
+  // a phone shows a page about 450 pixels wide, so it doesn't need to hold them all at full size
+  if (phone && !k.startsWith("shelf") && pic.width > 800) { const small = await createImageBitmap(blob, { ...how, resizeWidth: Math.round(pic.width * 0.72), resizeHeight: Math.round(pic.height * 0.72), resizeQuality: "high" }).catch(() => null); if (small) { pic.close(); pic = small; } }
+  const t = new THREE.Texture(pic as unknown as HTMLImageElement);
   t.wrapS = THREE.RepeatWrapping; // the backs of the leaves are mirrored, and wrapping is fixed at upload
   t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true;
   return (PRINTS[k] = t);
@@ -182,14 +187,13 @@ function Dust({ n }: { n: number }) {
 }
 
 function Book({ prints, progress, chapters, phone, state }: { prints: Prints; progress: React.RefObject<number>; chapters: Chapter[]; phone: boolean; state: React.RefObject<LiquidState> }) {
-  const [desk, ...pops] = useTexture(["/shop/desk.webp", ...chapters.map((c) => c.cutout)]);
   const { size, gl, scene, camera } = useThree();
   // have the shaders ready before the section arrives, not on the frame it does
   useEffect(() => { gl.compileAsync(scene, camera).catch(() => {}); }, [gl, scene, camera]);
   const book = useRef<THREE.Group>(null), turnTable = useRef<THREE.Group>(null), table = useRef<THREE.Mesh>(null), pen = useRef<THREE.Mesh>(null), jumpers = useRef<(THREE.Mesh | null)[]>([]), sun = useRef<THREE.DirectionalLight>(null);
   const eased = useRef(0), out = useRef(state), up = useRef([0, 0, 0]), shelfOn = useRef(0);
   const blocks = useRef<(THREE.Mesh | null)[]>([]), spine = useRef<THREE.Mesh>(null), spineFace = useRef<THREE.Mesh>(null), ribbon = useRef<THREE.Mesh>(null);
-  const [colours] = useState(() => [desk, ...pops].map((t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }));
+  const colours = useMemo(() => [DESK, ...chapters.map((c) => c.cutout)].map((k) => prints[k]), [prints, chapters]);
 
   /** Six leaves: board, title, three chapters, board. Each has a front and a back. */
   const leaves = useMemo(() => {
@@ -317,11 +321,13 @@ function Press({ chapters, ...rest }: Omit<Parameters<typeof Book>[0], "prints">
   useEffect(() => {
     let off = false;
     (async () => {
-      for (const t of [...SHEETS, rest.phone ? "shelf-tall" : "shelf-wide"].map(sheet)) { const map = await t; await new Promise((ok) => setTimeout(ok, 30)); if (off) return; gl.initTexture(map); }
+      const all = [...SHEETS, rest.phone ? "shelf-tall" : "shelf-wide", DESK, ...chapters.map((c) => c.cutout)];
+      // a few at a time, and handed over between flicks of the thumb rather than during one
+      for (let i = 0; i < all.length; i += 4) for (const map of await Promise.all(all.slice(i, i + 4).map((k) => sheet(k, rest.phone)))) { await lull(); if (off) return; gl.initTexture(map); }
       setDone(true);
     })().catch(() => { /* offline: the words are still in the page for readers that need them */ });
     return () => { off = true; };
-  }, [gl, rest.phone]);
+  }, [gl, rest.phone, chapters]);
   return done ? <Book prints={PRINTS} chapters={chapters} {...rest} /> : null;
 }
 
@@ -330,7 +336,7 @@ export default function BookScene({ live, phone, progress, chapters }: { live: b
   const [type, setType] = useState(false);
   useEffect(() => { let off = false; const go = () => { if (!off) setType(true); }; Promise.all([document.fonts.load('40px "Bodoni Text"'), document.fonts.load('italic 40px "Bodoni Text"'), document.fonts.load('40px "Bodoni"'), document.fonts.load('italic 40px "Bodoni"')]).then(go, go); return () => { off = true; }; }, []);
   return (
-    <Canvas shadows={phone ? "basic" : "percentage"} frameloop={live ? "demand" : "never"} dpr={1} camera={{ fov: 27, position: [0, -1.6, 6], near: 0.1, far: 30 }} gl={{ antialias: false, alpha: false, powerPreference: "high-performance" }}>
+    <Canvas shadows={phone ? "basic" : "percentage"} frameloop={live ? "demand" : "never"} dpr={1} camera={{ fov: 27, position: [0, -1.6, 6], near: 0.1, far: 30 }} gl={{ antialias: false, alpha: false, powerPreference: "high-performance" }} onCreated={({ gl }) => { gl.debug.checkShaderErrors = false; }}>
       <color attach="background" args={["#170a05"]} />
       <Tick live={live} millions={phone ? 0.55 : 1.5} most={1.4} rest={24} roll={30} />
       <ambientLight intensity={1.6} color="#ffe2b8" />
