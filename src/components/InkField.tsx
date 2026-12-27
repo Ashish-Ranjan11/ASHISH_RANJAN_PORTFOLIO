@@ -10,13 +10,15 @@ float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); ret
 float f(vec2 p){ float s = 0., w = .5; for (int i = 0; i < 4; i++) { s += w * n(p); p = p * 2.03 + 17.; w *= .5; } return s; }
 void main(){
   vec2 q = v * vec2(res.x / res.y, 1.), d = (v - m) * vec2(res.x / res.y, 1.);
+  // tall and narrow shows too small a piece of it, so step back
+  float tall = step(res.x, res.y); q *= 1. + tall * .75;
   float near = exp(-dot(d, d) * 9.);
   q += vel * near * .55 + d * near * .12 * sin(t * 1.7);
   vec2 w = vec2(f(q * 1.5 + t * .035), f(q * 1.5 + 7. - t * .028));
   vec2 z = vec2(f(q * 1.8 + w * 2.6 + t * .05), f(q * 1.8 + w * 2.2 + 3.));
   float s = f(q * 1.3 + z * 2.4);
   float edge = smoothstep(.32, .0, min(min(v.y, 1. - v.y) * 1.6, 1.));
-  float body = smoothstep(.50, .78, s + near * .10) , rim = smoothstep(.045, 0., abs(s - .53)) * .55;
+  float body = smoothstep(.50, .78, s + near * .10 + tall * .035) , rim = smoothstep(.045, 0., abs(s - .53)) * .55;
   vec3 ink = mix(mix(a, b, smoothstep(.35, .65, z.x)), c, smoothstep(.55, .75, w.y));
   gl_FragColor = vec4(mix(paper, ink, clamp(body + rim, 0., 1.) * k * (1. - edge)), 1.);
 }`;

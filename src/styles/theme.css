@@ -21,7 +21,7 @@ body { background: var(--ivy); }
   -webkit-backdrop-filter: blur(10px) saturate(180%) brightness(1.06); backdrop-filter: blur(10px) saturate(180%) brightness(1.06);
   box-shadow: inset 0 1px 0 rgba(255, 252, 240, .62), inset 1px 0 0 rgba(255, 252, 240, .2), inset 0 -1px 0 rgba(255, 252, 240, .22), inset 0 -18px 30px -18px rgba(255, 236, 196, .2), inset 0 0 0 1px rgba(255, 246, 226, .1), 0 24px 60px -20px rgba(0, 0, 0, .55);
 }
-.hero-horn span { position: absolute; }
+.hero-horn span { position: absolute; background: linear-gradient(155deg, rgba(74, 30, 12, .62), rgba(44, 16, 7, .56)); }
 
 /* ---------- the two dots and their pane ---------- */
 .dn { position: fixed; left: clamp(12px, 1.7vw, 28px); top: 50%; z-index: 95; transform: translateY(-50%); }
@@ -56,6 +56,8 @@ html.on-light .hud-tl { color: var(--soot); }
 
 /* ---------- introduction: the signboard ---------- */
 /* the introduction: a page still being corrected in red pen */
+@font-face { font-family: "Instrument Serif"; src: url("/fonts/serif.woff2") format("woff2"); font-style: normal; font-weight: 400; font-display: block; }
+@font-face { font-family: "Instrument Serif"; src: url("/fonts/serif-italic.woff2") format("woff2"); font-style: italic; font-weight: 400; font-display: block; }
 @font-face { font-family: "Jost"; src: url("/fonts/jost.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: "Pen"; src: url("/fonts/pen.woff2") format("woff2"); font-display: swap; }
 .statement { background: var(--sign); color: var(--soot); padding: 0; height: 330vh; --red: #b3202b; }
@@ -86,10 +88,10 @@ html.on-light .hud-tl { color: var(--soot); }
 /* ---------- selected work: painted oxblood, and through it ---------- */
 .work-intro { position: relative; z-index: 2; pointer-events: none; }
 .wi-stage { background: radial-gradient(90% 80% at 50% 45%, #7e1d26, #55121a 70%, #3d0c12); color: var(--sign); }
-.wi-title { font-size: clamp(92px, 20vw, 360px); line-height: .8; letter-spacing: -.026em; } .wi-title .serif { color: var(--lamp); font-size: 1em; }
+.display.wi-title, .display.wi-title .serif { font-family: "Instrument Serif", Georgia, serif; letter-spacing: -.055em; } .wi-title { font-size: clamp(92px, min(20vw, 33vh), 360px); line-height: .8; } .wi-title .serif { color: var(--lamp); font-size: 1em; }
 .wi-sub { font: 400 clamp(20px, 1.9vw, 30px)/1.3 "Bricolage", sans-serif; letter-spacing: -.01em; color: rgba(246, 234, 210, .82); }
 .work-intro .mono { color: rgba(246, 234, 210, .7); font-size: 16px; }
-.wi-marquee { font: 400 clamp(36px, 5vw, 84px)/1 "Bodoni", serif; letter-spacing: -.014em; color: rgba(246, 234, 210, .34); }
+.wi-marquee { font: 400 clamp(36px, 5vw, 84px)/1 "Instrument Serif", serif; letter-spacing: -.03em; color: rgba(246, 234, 210, .34); }
 
 /* ---------- tools: ivy dark ---------- */
 .sec-stack, html[data-theme="dark"] .sec-stack { background: #1d0d07; color: var(--sign); }
@@ -189,11 +191,22 @@ html.on-light .hud-tl { color: var(--soot); }
 /* ink behind the plain sections */
 .ink { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
 .statement, .ft { position: relative; isolation: isolate; } .ft > .ft-inner { position: relative; z-index: 1; } .wi-stage > *:not(.ink) { z-index: 1; } .wi-title, .wi-sub { position: relative; }
+.wi-marquee.is-up { display: none; }
+/* on a phone the title is set to the width of the screen, a line at a time, with its small lines kept close and the project names above and below */
+@media (max-width: 760px) {
+  .wi-stage { padding: 0 20px; } .wi-k { position: relative; top: auto; left: auto; margin-bottom: 14px; } .work-intro .wi-k { font-size: 17px; color: #ffc65c; }
+  .wi-title { font-size: min(38vw, 25svh); line-height: .76; margin-left: -.02em; } .wi-title .wi-b { font-size: .87em; line-height: .88; white-space: nowrap; } .display.wi-title, .display.wi-title .serif { letter-spacing: -.05em; }
+  .wi-sub { margin-top: 26px; font-size: 19px; } .wi-marquee { bottom: max(7svh, 40px); font-size: 17vw; color: rgba(246, 234, 210, .2); } .wi-marquee.is-up { display: block; bottom: auto; top: 13svh; }
+}
 .ft > .ink { height: 100%; }
 
 /* landing line sits in the middle, on the paving, clear of the records and the cycle */
 .hero-words { justify-content: center; padding-bottom: clamp(16px, 2.6vh, 28px); padding-top: 90px; background: linear-gradient(180deg, transparent, rgba(14, 6, 3, .55)); }
 .hero-quote { font-size: clamp(34px, 3.4vw, 62px); text-align: center; } .hero .hero-hint { position: absolute; left: auto; right: clamp(20px, 3.2vw, 52px); bottom: clamp(20px, 3vh, 32px); }
+/* a play or stop mark on the gramophone's label */
+.hero-horn span::before { content: ""; display: inline-block; width: 9px; height: 11px; margin-right: 9px; vertical-align: -1px; background: #ffc65c; clip-path: polygon(0 0, 100% 50%, 0 100%); } .hero-horn.on span::before { clip-path: inset(1px 0); }
+/* short, wide laptop windows crop the paving away, so the line steps to the right of the records */
+@media (min-aspect-ratio: 37/20) { .hero-quote { font-size: clamp(30px, min(3.2vw, 5.8vh), 62px); translate: 10vw; } }
 @media (max-aspect-ratio: 9/10) { .hero-words { justify-content: flex-start; padding: 130px 20px 26px; } .hero-quote { text-align: left; font-size: 44px; } }
 
 /* case files, in the same evening light as the shop */
@@ -270,6 +283,8 @@ button.lg:hover::after, .hero-horn:hover span::after, .sp-open:hover::after, .sp
 .wl-stage::before { background: radial-gradient(38% 46% at 50% 66%, rgba(255, 196, 104, .34), rgba(255, 170, 80, .1) 55%, transparent 75%), linear-gradient(180deg, rgba(4, 18, 14, .5), transparent 40%, rgba(4, 18, 14, .55)); }
 .wl-h { position: absolute; left: 0; right: 0; top: 12.5vh; margin: 0; text-align: center; font-size: min(10.8vw, 23vh); line-height: .86; letter-spacing: -.026em; color: #fff1d8; white-space: nowrap; }
 .wl-wallet { position: absolute; left: 50%; bottom: 7.5vh; margin: 0 0 0 -200px; perspective: 1500px; perspective-origin: 50% 20%; scale: 1; transform-origin: 50% 100%; }
+/* a short laptop window: the cards would fan out over the heading */
+@media (min-width: 761px) and (max-height: 780px) { .wl-wallet { scale: .76 !important; bottom: 5vh !important; } }
 .wl-wallet::after { content: ""; position: absolute; left: -12%; right: -12%; bottom: -46px; height: 60px; z-index: -1; background: radial-gradient(50% 50% at 50% 50%, rgba(0, 10, 7, .8), transparent); }
 .wl-tilt, .wl-lean { position: absolute; inset: 0; transform-style: preserve-3d; transform-origin: 50% 100%; } .wl-lean { transition: transform .5s cubic-bezier(.2, .8, .2, 1); }
 .wl-left, .wl-right { position: absolute; bottom: 8vh; z-index: 2; } .wl-left { left: clamp(24px, 5vw, 90px); width: min(23vw, 370px); } .wl-right { right: clamp(24px, 5vw, 90px); }
@@ -396,11 +411,11 @@ button.lg:hover::after, .hero-horn:hover span::after, .sp-open:hover::after, .sp
 /* ---------- type pressed out of the page: lit from the top left like everything else, shaded underneath ---------- */
 .statement .st-say, .st-note h3 { text-shadow: -.014em -.016em .02em rgba(255, 253, 244, .95), .018em .026em .034em rgba(128, 92, 50, .5), .05em .07em .12em rgba(128, 92, 50, .2); }
 .statement .st-say .st-fix { text-shadow: none; }
-.wl-h, .pt-say, .pt-line input, .wi-title, .dk-h, .sp-title { text-shadow: -.008em -.01em .012em rgba(255, 255, 255, .5), .016em .024em .03em rgba(0, 0, 0, .5), .06em .09em .16em rgba(0, 0, 0, .34); }
+.wl-h, .pt-say, .pt-line input, .dk-h, .sp-title { text-shadow: -.008em -.01em .012em rgba(255, 255, 255, .5), .016em .024em .03em rgba(0, 0, 0, .5), .06em .09em .16em rgba(0, 0, 0, .34); }
 
 /* ---------- the book: long enough to read, and the silk comes up over its last screen ---------- */
 .beyond.bk { height: 1300vh; }
-.wl { margin-top: -100vh; z-index: 2; height: 200vh; background: none; }
+.wl { margin-top: -100vh; z-index: 2; height: 330vh; background: none; }
 .wl-stage { overflow: visible; clip-path: inset(-26vh 0 0 0); background: #082019; }
 .wl-silk { inset: -26vh 0 0; opacity: 1; } .wl-stage::before { inset: 0; }
 .wl-w { white-space: nowrap; } .wl-h .wl-c { display: inline-block; will-change: transform; }
@@ -418,7 +433,7 @@ button.lg:hover::after, .hero-horn:hover span::after, .sp-open:hover::after, .sp
   .beyond.bk { height: 1260svh; } .sec-stack, html[data-theme="dark"] .sec-stack { height: auto; }
 }
 @media (max-width: 900px) {
-  .wl { margin-top: -100svh; height: 185svh; } .wl-label { left: 17px; top: 18px; font-size: 21px; } .wl-line { left: 17px; top: 44px; font-size: 11px; } .wl-go { top: 18px; right: 19px; } .wl-card a::after { inset: 6px; }
+  .wl { margin-top: -100svh; height: 320svh; } .wl-label { left: 17px; top: 18px; font-size: 21px; } .wl-line { left: 17px; top: 44px; font-size: 11px; } .wl-go { top: 18px; right: 19px; } .wl-card a::after { inset: 6px; }
   .ct { width: 100%; max-width: 380px; margin-inline: auto; }
 }
 /* small labels on a small shop front; the area you can tap stays finger sized */

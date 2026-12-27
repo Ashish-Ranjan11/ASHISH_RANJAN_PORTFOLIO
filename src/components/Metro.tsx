@@ -117,12 +117,12 @@ export default function Metro() {
     set();
     // the section only gets its real height now, so everything below it is measured again
     const settle = setTimeout(() => ScrollTrigger.refresh(), 120);
-    const tw = gsap.to(at, { p: 1, duration: phone ? 3.4 : 4.6, ease: "sine.inOut", paused: true, onUpdate: set });
-    const st = ScrollTrigger.create({ trigger: phone ? svg : sec, start: phone ? "top 72%" : "top 30%", onEnter: () => tw.timeScale(1).play(), onLeaveBack: () => tw.timeScale(3).reverse() });
-    // and it dries out behind you on the way to the book
-    const out = ScrollTrigger.create({ trigger: sec, start: phone ? "bottom 80%" : "bottom 125%", end: phone ? "bottom 15%" : "bottom 35%", onUpdate: (s) => { flood.current.gone = s.progress; } });
+    const tw = gsap.to(at, { p: 1, duration: phone ? 4.4 : 4.6, ease: "sine.inOut", paused: true, onUpdate: set });
+    const st = ScrollTrigger.create({ trigger: phone ? svg : sec, start: phone ? "top 52%" : "top 30%", onEnter: () => tw.timeScale(1).play(), onLeaveBack: () => tw.timeScale(3).reverse() });
+    // on a big screen it dries out behind you on the way to the book; on a phone you're still reading it then, so it stays lit
+    const out = phone ? null : ScrollTrigger.create({ trigger: sec, start: "bottom 100%", end: "bottom 25%", onUpdate: (s) => { flood.current.gone = s.progress; } });
     const ro = new ResizeObserver(() => { frame(); set(); }); ro.observe(el);
-    return () => { clearTimeout(settle); st.kill(); out.kill(); tw.kill(); ro.disconnect(); quit(); if (head) head.style.opacity = ""; };
+    return () => { clearTimeout(settle); st.kill(); out?.kill(); tw.kill(); ro.disconnect(); quit(); if (head) head.style.opacity = ""; };
   }, [phone]);
 
   const dim = (lines: string[]) => (lit && !lines.some((l) => lit.includes(l)) ? " is-dim" : "");

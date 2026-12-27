@@ -75,14 +75,14 @@ void main() {
   if (drop.z < 2.) { vec2 e = g - drop.xy * vec2(ar, 1.); float l = length(e); w += normalize(e + 1e-5) * exp(-pow((l - drop.z * .55) * 13., 2.)) * exp(-drop.z * 2.4) * .03; }
   vec4 k = texture(plate, w); vec3 c = k.rgb;
   if (k.a > .1) c += vec3(.022, .036, .06) * k.a * smoothstep(.5, .515, n(vec2(g.x * 5. - t * .06, g.y * 11. + t * .1)));
-  c += GOLD * texture(lamps, vec2(w.x, 1. - w.y)).r * .4 * sin(t * 1.7 + g.y * 40.);
+  c += GOLD * texture(lamps, vec2(w.x, 1. - w.y)).r * (.3 + .3 * sin(t * 1.7 + g.y * 40.));
   if (up < 1.) {
     float a = up * 1.85 - length((g - vec2(.32 * ar, .56)) * vec2(.75, 1.)) - (n(g * 5. + 20.) * .7 + n(g * 13.) * .3 - .5) * .8, sheet = 1. - smoothstep(0., .014, a);
     float m = n(g * 2.4 + vec2(-t * .1, t * .06) + 40.); vec3 hot = mix(vec3(.5, .08, .06), RED, smoothstep(.24, .25, m)); hot = mix(hot, EMBER, smoothstep(.5, .51, m)); hot = mix(hot, GOLD, smoothstep(.72, .73, m));
     vec2 m2 = min(v, 1. - v) * vec2(ar, 1.); hot = mix(INK, hot, smoothstep(-.01, .06, min(m2.x, m2.y)));
     c = mix(c + GOLD * (1. - smoothstep(0., .07, a)) * .75, hot, sheet);
   }
-  c = mix(INK, c, smoothstep(0., .2, 1. - v.y));
+  c = mix(INK, c, smoothstep(.05, mix(.3, .2, up), 1. - v.y));
   if (gone > 0.) c = mix(c, INK, smoothstep(0., .25, gone * 1.35 - n(g * 9. + 60.)));
   o = vec4(c, 1.);
 }`;
@@ -107,7 +107,7 @@ export default function CityField({ tall, flood }: { tall: boolean; flood: React
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     const plate = light ? gl.createTexture() : null, frame = light ? gl.createFramebuffer() : null; let fresh = false;
     const hand = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5, vx: 0, vy: 0 }, drop = { x: 0.5, y: 0.5, at: -9 };
-    let raf = 0, seen = false, ready = false, time = 0, was = 0; const due = tall ? gate(8, 1) : gate(30, 20), rush = gate(24, 14);
+    let raf = 0, seen = false, ready = false, time = 0, was = 0; const due = tall ? gate(8, 1) : gate(30, 20), rush = gate(30, 24);
     const fit = () => { const w = cv.offsetWidth, h = cv.offsetHeight, k = sharpness(w, h, tall ? 0.72 : 1, tall ? 1.6 : 1); cv.width = Math.max(1, Math.round(w * k)); cv.height = Math.max(1, Math.round(h * k)); gl.viewport(0, 0, cv.width, cv.height); fresh = false; };
     const pass = ({ pr, at }: NonNullable<typeof full>, time: number, up: number, gone: number) => {
       gl.useProgram(pr); gl.uniform1f(at.t, time + 20); gl.uniform1f(at.up, up); gl.uniform1f(at.gone, gone); gl.uniform1f(at.ar, cv.width / cv.height); gl.uniform2f(at.size, cv.width, cv.height);
@@ -126,7 +126,7 @@ export default function CityField({ tall, flood }: { tall: boolean; flood: React
     const tick = (now: number) => {
       raf = seen && ready && !still ? requestAnimationFrame(tick) : 0; 
       // on a phone nothing is drawn under a moving thumb; only the opening runs quicker
-      const f = flood.current, opening = tall && (f.up < 1 || f.gone > 0) && f.up > 0; if (!(opening ? rush : due)(now)) return;
+      const f = flood.current, opening = tall && f.up < 1; if (!(opening ? rush : due)(now)) return;
       const dt = Math.min(0.06, (now - was) / 1000); was = now; time += dt;
       const k = 1 - Math.exp(-dt * 7), dx = (hand.tx - hand.x) * k, dy = (hand.ty - hand.y) * k; hand.x += dx; hand.y += dy;
       const lim = (n: number) => Math.max(-0.075, Math.min(0.075, n)); hand.vx += (lim(dx * 3.4) - hand.vx) * k; hand.vy += (lim(dy * 3.4) - hand.vy) * k;

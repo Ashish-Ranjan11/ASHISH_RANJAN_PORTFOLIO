@@ -17,7 +17,8 @@ export function WorkIntro() {
       tl.fromTo(".wi-a", { xPercent: -120 }, { xPercent: 0, duration: 1, ease: "power3.out" })
         .fromTo(".wi-b", { xPercent: 120 }, { xPercent: 0, duration: 1, ease: "power3.out" }, "<")
         .fromTo(".wi-sub", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6 }, "-=0.4")
-        .fromTo(".wi-marquee", { xPercent: 0 }, { xPercent: -45, duration: 2.4, ease: "none" }, 0)
+        .fromTo(".wi-marquee:not(.is-up)", { xPercent: 0 }, { xPercent: -45, duration: 2.4, ease: "none" }, 0)
+        .fromTo(".wi-marquee.is-up", { xPercent: -45 }, { xPercent: 0, duration: 2.4, ease: "none" }, 0)
         // the title lifts off and the first project comes up through the colour behind it
         .to(".wi-a, .wi-b", { yPercent: -34, opacity: 0, duration: 0.7, ease: "power2.in", stagger: 0.1 }, "+=0.35")
         .to(".wi-sub, .wi-marquee, .wi-k", { opacity: 0, duration: 0.5 }, "<")
@@ -34,6 +35,8 @@ export function WorkIntro() {
         <div className="mono wi-k">The things I&apos;ve built so far</div>
         <h2 className="display wi-title"><span className="wi-a">Selected</span><br /><span className="wi-b"><span className="serif">the</span> work</span></h2>
         <p className="wi-sub">Open any card for the full story.</p>
+        {/* a phone is tall, so a second row runs the other way above the title */}
+        <div className="wi-marquee is-up" aria-hidden>{[...PROJECTS].reverse().map((p) => p.title).join(", ")}</div>
         <div className="wi-marquee">{[...PROJECTS, ...PROJECTS.slice(0, 3)].map((p) => p.title).join(", ")}</div>
       </div>
     </section>
