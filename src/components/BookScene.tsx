@@ -216,7 +216,13 @@ function Book({ prints, progress, chapters, phone, state }: { prints: Prints; pr
   const bound = useRef(leaves);
   useEffect(() => { bound.current = leaves; }, [leaves]);
 
+  const odd = useRef(false), shown = useRef(0);
+  // until there is a real frame, and again if the phone takes the context back, a still of the book is what you see
+  useEffect(() => { const cv = gl.domElement, gone = () => { shown.current = 0; cv.closest(".bk-stage")?.classList.remove("is-inked"); }; cv.addEventListener("webglcontextlost", gone); return () => { gone(); cv.removeEventListener("webglcontextlost", gone); }; }, [gl]);
   useFrame((s, dt) => {
+    if (++shown.current === 3) s.gl.domElement.closest(".bk-stage")?.classList.add("is-inked");
+    // a shadow can be a frame old on a phone; drawing it is half the work
+    if (phone) { s.gl.shadowMap.autoUpdate = false; if ((odd.current = !odd.current)) s.gl.shadowMap.needsUpdate = true; }
     const was = eased.current, sheets = bound.current;
     // however hard the page is flicked, a leaf takes its time going over
     const want = progress.current! - was, most = (dt * (Math.abs(want) > 0.24 ? 0.85 : 0.52)) / (LEAVES + 2.15);
@@ -323,7 +329,7 @@ function Press({ chapters, ...rest }: Omit<Parameters<typeof Book>[0], "prints">
     (async () => {
       const all = [...SHEETS, rest.phone ? "shelf-tall" : "shelf-wide", DESK, ...chapters.map((c) => c.cutout)];
       // a few at a time, and handed over between flicks of the thumb rather than during one
-      for (let i = 0; i < all.length; i += 4) for (const map of await Promise.all(all.slice(i, i + 4).map((k) => sheet(k, rest.phone)))) { await lull(); if (off) return; gl.initTexture(map); }
+      for (let i = 0; i < all.length; i += 4) for (const map of await Promise.all(all.slice(i, i + 4).map((k) => sheet(k, rest.phone)))) { await lull(140); if (off) return; gl.initTexture(map); }
       setDone(true);
     })().catch(() => { /* offline: the words are still in the page for readers that need them */ });
     return () => { off = true; };

@@ -490,7 +490,7 @@ const Silk = ({
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
 
-    const due = gate(24, 12);
+    const due = gate(24, 0);
     const frame = (now: number) => {
       raf = 0;
       if (!due(now)) { raf = requestAnimationFrame(frame); return; }

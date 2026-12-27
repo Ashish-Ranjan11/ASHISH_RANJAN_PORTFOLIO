@@ -84,7 +84,7 @@ export default function Metro() {
     const at = { p: 0 };
     // on a phone everything that moves is drawn on its own small sheet, and the map underneath stays put
     const pen = phone ? metroInk(el.querySelector<HTMLCanvasElement>(".mt-ink")!, 378, 716, paths, STATIONS.map((s): InkStop => { const { x, y, r, k, t } = sign(s, true, U); return { x, y, r, k, logo: LOGO[s.key]?.p, label: s.label, tx: t.x, ty: t.y, anchor: t.a }; })) : null;
-    const due = gate(30, 30); let settled = 0;
+    const due = gate(30, 0); let settled = 0;
     const ride = (now: number) => {
       raf = shown && !still ? requestAnimationFrame(ride) : 0; if (!pen || at.p < 1 || !due(now)) return;
       // the finished map has faded in over the drawing by now, so the drawing can go

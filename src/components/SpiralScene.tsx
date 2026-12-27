@@ -7,6 +7,7 @@ import Tick from "./Tick";
 import LiquidPass, { type LiquidState } from "./LiquidPass";
 import { PROJECTS } from "@/data/projects";
 import { filmUrl, warmFilms } from "@/lib/films";
+import { rolling } from "@/lib/pace";
 
 export type SpiralView = { f: number; color: string };
 
@@ -173,14 +174,15 @@ function Flora({ blossoms, dust }: { blossoms: number; dust: number }) {
   );
 }
 
-type Film = { el: HTMLVideoElement; tex: THREE.VideoTexture; ok: boolean; ready: Promise<void> };
+type Film = { el: HTMLVideoElement; tex: THREE.Texture; ok: boolean; ready: Promise<void> };
 
 /**
  * One short film per project. The file is already in memory by the time its card comes round (see
  * lib/films), and the next one along has its first picture decoded and waiting. Only the card at
  * the front plays on.
  */
-function useFilms(view: React.RefObject<SpiralView>, playing: boolean) {
+function useFilms(view: React.RefObject<SpiralView>, playing: boolean, phone: boolean) {
+  const fed = useRef(0);
   const films = useRef<Map<number, Film>>(new Map());
   const front = useRef(-1);
   useEffect(() => {
@@ -196,9 +198,13 @@ function useFilms(view: React.RefObject<SpiralView>, playing: boolean) {
     if (!f) {
       const el = document.createElement("video");
       el.muted = true; el.loop = true; el.playsInline = true; el.preload = "auto";
-      const tex = new THREE.VideoTexture(el);
+      // handing a video frame to WebGL is slow on an iPhone, so there it's done by hand, fifteen times a second and never mid-scroll
+      const tex = phone ? new THREE.Texture(el) : new THREE.VideoTexture(el);
+      tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = false;
       tex.colorSpace = THREE.SRGBColorSpace;
       const made: Film = { el, tex, ok: false, ready: filmUrl(i).then((url) => { el.src = url; }) };
+      // a plain texture reads its size from these, and a video leaves them at nought
+      if (phone) el.addEventListener("loadedmetadata", () => { el.width = el.videoWidth; el.height = el.videoHeight; });
       el.addEventListener("playing", () => { made.ok = true; });
       films.current.set(i, (f = made));
     }
@@ -215,22 +221,23 @@ function useFilms(view: React.RefObject<SpiralView>, playing: boolean) {
   return () => {
     if (!playing) return null;
     const v = view.current!, k = Math.max(0, Math.min(N - 1, Math.round(v.f)));
-    if (k !== front.current && Math.abs(v.f - k) < 0.42) {
+    if (k !== front.current && Math.abs(v.f - k) < 0.42 && !(phone && rolling())) {
       films.current.get(front.current)?.el.pause();
       front.current = k;
       if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
         start(k);
-        if (k + 1 < N) start(k + 1);
+        if (k + 1 < N && !phone) start(k + 1);
         warmFilms([k + 1, k + 2, k + 3, k - 1]);
       }
     }
     const f = films.current.get(front.current);
-    return f && f.ok && f.el.readyState >= 2 ? { i: front.current, tex: f.tex } : null;
+    if (phone && f?.ok && f.el.readyState >= 2 && !rolling() && performance.now() - fed.current > 64) { fed.current = performance.now(); f.tex.needsUpdate = true; }
+    return f && f.ok && (!phone || f.tex.version > 0) && f.el.readyState >= 2 ? { i: front.current, tex: f.tex } : null;
   };
 }
 
-function Cards({ view, onPick, playing }: { view: React.RefObject<SpiralView>; onPick: (i: number) => void; playing: boolean }) {
-  const film = useFilms(view, playing);
+function Cards({ view, onPick, playing, phone }: { view: React.RefObject<SpiralView>; onPick: (i: number) => void; playing: boolean; phone: boolean }) {
+  const film = useFilms(view, playing, phone);
   const textures = useTexture(TEX);
   const hover = useRef(-1);
   const mats = useMemo(() => textures.map((t, i) => {
@@ -310,7 +317,7 @@ function Helix({ view, onPick, phone, live }: { view: React.RefObject<SpiralView
         <cylinderGeometry args={[0.42, 0.42, N * RISE + 30, 48, 1, true]} />
       </mesh>
       <Flora blossoms={phone ? 90 : 210} dust={phone ? 220 : 600} />
-      <Cards view={view} onPick={onPick} playing={live} />
+      <Cards view={view} onPick={onPick} playing={live} phone={phone} />
     </group>
   );
 }
@@ -419,7 +426,7 @@ export default function SpiralScene({ view, onPick, live, films, phone }: { view
       gl={{ alpha: false, antialias: false, powerPreference: "high-performance" }} onCreated={({ gl }) => { gl.debug.checkShaderErrors = false; }}
     >
       <color attach="background" args={["#0b1511"]} />
-      <Tick live={live} millions={phone ? 0.5 : 1.5} most={1.4} />
+      <Tick live={live} millions={phone ? 0.5 : 1.5} most={1.4} rest={phone ? 24 : 30} roll={30} />
       <Neurons view={view} count={phone ? 60 : 140} />
       <Suspense fallback={null}>
         <Helix view={view} onPick={onPick} phone={phone} live={live && films} />

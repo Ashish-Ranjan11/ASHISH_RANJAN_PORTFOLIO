@@ -36,11 +36,11 @@ export function Cursor() {
 }
 
 /** Name in the corner, and a hairline along the bottom for how far down the page you are. */
-export function HUD({ progress }: { progress: number }) {
+export function HUD({ bar }: { bar: React.RefObject<HTMLDivElement | null> }) {
   return (
     <div className="hud">
       <div className="hud-tl"><span className="hud-hello"><Hello /></span><span className="hud-name">Ashish Ranjan</span></div>
-      <div className="hud-bl"><div className="bar"><div style={{ transform: `scaleX(${progress})` }} /></div></div>
+      <div className="hud-bl"><div className="bar"><div ref={bar} style={{ transform: "scaleX(0)" }} /></div></div>
     </div>
   );
 }

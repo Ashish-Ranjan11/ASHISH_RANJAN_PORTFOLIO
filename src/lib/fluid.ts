@@ -4,6 +4,8 @@
  * its picture through them. Works on a bare WebGL2 context, so the plain shaders and the
  * three.js scenes share it.
  */
+import { rolling } from "./pace";
+
 const VERT = `#version 300 es
 in vec2 p; out vec2 v; void main(){ v = p * .5 + .5; gl_Position = vec4(p, 0., 1.); }`;
 const HEAD = `#version 300 es
@@ -32,10 +34,10 @@ export class Fluid {
   private prog = {} as Record<Name, { p: WebGLProgram; u: (n: string) => WebGLUniformLocation | null }>;
   private vel: [Side, Side]; private ink: [Side, Side]; private prs: [Side, Side]; private crl: Side; private dvg: Side;
   private vao: WebGLVertexArrayObject; private buf: WebGLBuffer; private clock = Math.random() * 50; private last: Pointer = { x: 0.5, y: 0.5, on: false }; private hand = { x: 0.5, y: 0.5 };
-  private w: number; private h: number; private steps: number;
+  private w: number; private h: number; private steps: number; private light: boolean;
 
   constructor(gl: WebGL2RenderingContext, light = false) {
-    this.gl = gl; this.w = light ? 96 : 144; this.h = light ? 96 : 96; this.steps = light ? 5 : 9;
+    this.gl = gl; this.light = light; this.w = light ? 96 : 144; this.h = light ? 96 : 96; this.steps = light ? 5 : 9;
     this.ok = !!(gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float"));
     gl.getExtension("OES_texture_float_linear");
     (Object.keys(SRC) as Name[]).forEach((n) => {
@@ -76,6 +78,8 @@ export class Fluid {
   /** Move the liquid on by one frame. `stir` adds a push of its own, for scrolling and turning. */
   step(dt: number, ptr: Pointer, ar: number, stir = 0) {
     if (!this.ok) return;
+    // a thumb that is scrolling isn't stirring: on a phone the liquid is for taps, and sleeps while the page moves
+    if (this.light) { stir = 0; if (rolling()) { this.wet = 0; this.calm = 9; this.last = { ...ptr, on: false }; return; } }
     const moved = ptr.on && (!this.last.on || Math.hypot(ptr.x - this.last.x, ptr.y - this.last.y) > 0.0008);
     this.calm = moved || stir > 0.02 ? 0 : this.calm + dt;
     this.wet = this.calm < 1.6 ? 1 : Math.max(0, this.wet - dt * 1.4);

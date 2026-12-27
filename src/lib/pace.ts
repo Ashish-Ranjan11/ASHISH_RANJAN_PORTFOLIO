@@ -21,7 +21,10 @@ export const onPace = (f: () => void) => { ears.add(f); return () => { ears.dele
 export const labouring = () => level < 0.7;
 export const busy = () => performance.now() - poked < 1400;
 
-/** A gate for one scene's loop: true when it should draw this time round. `roll` is its rate while a phone is scrolling. */
+/** True while a phone is being scrolled, or still coasting from a flick. */
+export const rolling = () => thumb && performance.now() - rolled < 180;
+/** A gate for one scene's loop: true when it should draw this time round. `roll` is its rate while a phone is scrolling;
+ *  0 holds the picture until the page rests, which nobody notices and which gives the phone back to the scroll. */
 export function gate(rest = 30, roll = 60) {
   let last = 0, gap = 0, slow = 0, seen = 0;
   return (now: number) => {
@@ -33,7 +36,9 @@ export function gate(rest = 30, roll = 60) {
       try { sessionStorage.setItem("pace", level.toFixed(2)); } catch { /* fine */ }
       ears.forEach((f) => f());
     }
-    if (now - last < 1000 / (thumb && now - rolled < 200 ? roll : busy() ? 60 : rest) - 3) return false;
+    const moving = thumb && now - rolled < 200;
+    // even a held picture gets a frame now and then, so one that arrives mid-flick is never blank
+    if (now - last < (moving ? (roll ? 1000 / roll : last ? 1500 : 0) : 1000 / (busy() && !thumb ? 60 : rest)) - 3) return false;
     last = now; return true;
   };
 }

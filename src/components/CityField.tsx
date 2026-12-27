@@ -107,7 +107,7 @@ export default function CityField({ tall, flood }: { tall: boolean; flood: React
     const ink = build(tall ? LIGHT : FRAG); if (!ink) return; const { pr, at } = ink;
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     const hand = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5, vx: 0, vy: 0 }, drop = { x: 0.5, y: 0.5, at: -9 };
-    let raf = 0, seen = false, ready = false, time = 0, was = 0; const due = tall ? gate(12, 12) : gate(30, 20), rush = gate(30, 30);
+    let raf = 0, seen = false, ready = false, time = 0, was = 0; const due = tall ? gate(12, 0) : gate(30, 20), rush = gate(30, 30);
     const fit = () => { const w = cv.offsetWidth, h = cv.offsetHeight, k = sharpness(w, h, tall ? 0.72 : 1, tall ? 1.6 : 1); cv.width = Math.max(1, Math.round(w * k)); cv.height = Math.max(1, Math.round(h * k)); gl.viewport(0, 0, cv.width, cv.height); };
     const draw = () => {
       const { up, gone } = flood.current; gl.useProgram(pr); gl.uniform1f(at.t, time + 20); gl.uniform1f(at.up, up); gl.uniform1f(at.gone, gone); gl.uniform1f(at.ar, cv.width / cv.height); gl.uniform2f(at.size, cv.width, cv.height);

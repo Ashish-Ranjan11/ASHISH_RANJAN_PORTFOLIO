@@ -42,14 +42,26 @@ function useNear(sel: string) {
 /** The project named by a #case-<id> hash, if there is one. */
 const caseInUrl = () => (location.hash.startsWith("#case-") ? PROJECTS.find((x) => x.id === location.hash.slice(6)) ?? null : null);
 
-/** Page progress changes on every scroll frame, so only the HUD should re-render for it. */
+/** Page progress changes on every scroll frame, so it goes straight to the bar without React. */
 function PageHUD() {
-  const [prog, setProg] = useState(0);
+  const bar = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const st = ScrollTrigger.create({ start: 0, end: "max", onUpdate: (s) => setProg(s.progress) });
+    const st = ScrollTrigger.create({ start: 0, end: "max", onUpdate: (s) => { bar.current!.style.transform = `scaleX(${s.progress.toFixed(4)})`; } });
     return () => st.kill();
   }, []);
-  return <HUD progress={prog} />;
+  return <HUD bar={bar} />;
+}
+
+/** The heavy stages. On a phone each lets go of its pictures and canvases while it's out of sight. */
+const STAGES = ".hero-stage, .st-page, .dk-stage, .wi-stage, .sp-stage, .sec-stack > .sticky, .bk-stage, .wl-stage, .ftx-top, .ftx-mid, .ft-silk, .ft-night";
+function useQuietStages() {
+  useEffect(() => {
+    if (!matchMedia("(pointer: coarse)").matches) return;
+    gsap.ticker.fps(60);
+    const io = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle("far", !e.isIntersecting)), { rootMargin: "70% 0px" });
+    document.querySelectorAll(STAGES).forEach((n) => io.observe(n));
+    return () => io.disconnect();
+  }, []);
 }
 
 export default function Home() {
@@ -58,6 +70,7 @@ export default function Home() {
   const [closing, setClosing] = useState(false);
   const lenis = useRef<Lenis | null>(null);
   const heroNear = useNear(".sec-hero");
+  useQuietStages();
 
   useEffect(() => {
     // Phones/tablets keep native scrolling (smooth-scroll libraries fight iOS momentum and skip sections).

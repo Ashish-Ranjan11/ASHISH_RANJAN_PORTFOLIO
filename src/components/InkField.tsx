@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 
+import { rolling } from "@/lib/pace";
+
 const VERT = `attribute vec2 p; varying vec2 v; void main(){ v = p * .5 + .5; gl_Position = vec4(p, 0., 1.); }`;
 /** Ink let into wet paper: noise folded through itself, thicker where it pools, pushed by the pointer. */
 const FRAG = `precision highp float; varying vec2 v;
@@ -55,7 +57,7 @@ function Ink({ paper, inks, strength = 0.6 }: Props) {
     const size = () => { const r = cv.getBoundingClientRect(), k = slow > 30 ? 0.5 : 0.32; cv.width = Math.max(2, r.width * k); cv.height = Math.max(2, Math.min(900, r.height * k)); gl.viewport(0, 0, cv.width, cv.height); };
     const draw = (now: number) => {
       raf = still ? 0 : requestAnimationFrame(draw);
-      if (now - was < slow) return;
+      if (now - was < slow || (was && rolling())) return;
       was = now;
       const ox = mx, oy = my; mx += (tx - mx) * 0.09; my += (ty - my) * 0.09; vx += ((ox - mx) * 9 - vx) * 0.12; vy += ((oy - my) * 9 - vy) * 0.12;
       gl.uniform2f(U.res, cv.width, cv.height); gl.uniform2f(U.m, mx, my); gl.uniform2f(U.vel, vx, vy); gl.uniform1f(U.t, now / 1000);
