@@ -38,7 +38,7 @@ float snoise(vec2 v){
 const cardShader = {
   vertex: /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragment: /* glsl */ `
-    uniform sampler2D map; uniform float uTime, uLit, uAlpha, uHover, uFilm; uniform vec3 uTint;
+    uniform sampler2D map; uniform float uTime, uLit, uAlpha, uHover, uFilm, uSlosh; uniform vec3 uTint;
     varying vec2 vUv;
     ${NOISE}
     float box(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
@@ -52,13 +52,21 @@ const cardShader = {
       vec2 bend = -normalize(p + 1e-4) * edge * edge * .045;
       vec2 uv = vUv + n * (.006 + .018 * uHover) + bend;
       float ca = .004 + edge * .022;
+      if (uSlosh > .004) {
+        // phones: the film is under water. A swell bends it, a finer one runs across that, and the colours part where it bends most
+        vec2 q = vUv * vec2(A, 1.);
+        vec2 big = vec2(snoise(q * 1.3 + vec2(0., uTime * .5)), snoise(q * 1.3 + vec2(4.7, -uTime * .42)));
+        vec2 fine = vec2(sin(q.y * 17. + big.x * 3.4 + uTime * 3.1), cos(q.x * 14. + big.y * 3.4 - uTime * 2.6));
+        vec2 push = (big * .062 + fine * .011) * uSlosh * (1. - edge * .6);
+        uv += push; ca += length(push) * .32;
+      }
       vec3 col = vec3(texture2D(map, uv + vec2(ca, 0.)).r, texture2D(map, uv).g, texture2D(map, uv - vec2(ca, 0.)).b);
       // a video arrives still gamma-encoded, unlike the stills
       col = mix(col, mix(col / 12.92, pow((max(col, 0.) + .055) / 1.055, vec3(2.4)), step(.04045, col)), uFilm);
       col = mix(col, uTint, edge * .16);
       col += edge * edge * .12;
       float glint = smoothstep(.12, 0., abs(vUv.x + vUv.y * .5 - fract(uTime * .045) * 2.6 + .4));
-      col += glint * .08;
+      col += glint * .08 + uSlosh * smoothstep(.55, 1., sin((vUv.x + vUv.y) * 9. + n.x * 5. + uTime * 2.)) * .05;
       float rim = smoothstep(.016, 0., abs(d + .008));
       col += rim * vec3(1., .93, .8);
       col *= .2 + .8 * uLit;
@@ -245,20 +253,27 @@ function Cards({ view, onPick, playing, phone }: { view: React.RefObject<SpiralV
     t.anisotropy = 8;
     return new THREE.ShaderMaterial({
       vertexShader: cardShader.vertex, fragmentShader: cardShader.fragment, transparent: true, depthWrite: false,
-      uniforms: { map: { value: t }, uTime: { value: 0 }, uLit: { value: 1 }, uAlpha: { value: 1 }, uHover: { value: 0 }, uFilm: { value: 0 }, uTint: { value: new THREE.Color(PROJECTS[i].color) } },
+      uniforms: { map: { value: t }, uTime: { value: 0 }, uLit: { value: 1 }, uAlpha: { value: 1 }, uHover: { value: 0 }, uFilm: { value: 0 }, uSlosh: { value: 0 }, uTint: { value: new THREE.Color(PROJECTS[i].color) } },
     });
   }), [textures]);
   const geo = useMemo(() => new THREE.PlaneGeometry(CW, CH), []);
   const meshes = useRef<(THREE.Mesh | null)[]>([]);
+  // how stirred up the films are: turning the helix or a tap pushes it, then it settles, but never quite goes still
+  const slosh = useRef({ v: 0.16, f: 0, tap: 0 });
+  useEffect(() => { if (!phone) return; const poke = () => { slosh.current.tap = 1; }; addEventListener("pointerdown", poke, { passive: true }); return () => removeEventListener("pointerdown", poke); }, [phone]);
 
-  useFrame((s) => {
+  useFrame((s, dt) => {
     const f = view.current!.f, t = s.clock.elapsedTime, now = film();
+    if (phone) {
+      const w = slosh.current, d = Math.min(dt, 0.1), want = Math.max(0.16, Math.min(1, (Math.abs(f - w.f) / Math.max(d, 0.001)) * 0.75), w.tap);
+      w.v += (want - w.v) * (1 - Math.exp(-d * (want > w.v ? 9 : 1.5))); w.f = f; w.tap *= Math.exp(-d * 5);
+    }
     mats.forEach((m, i) => {
       if (now?.i === i) { m.uniforms.map.value = now.tex; m.uniforms.uFilm.value = 1; }
       const d = i - f;
       const face = Math.cos(d * STEP), far = Math.abs(d);
       const a = far > 4 ? 0 : Math.max(0, Math.min(1, (0.22 + 0.78 * Math.max(0, face)) * (1 - Math.max(0, far - 2.5) / 1.5)));
-      m.uniforms.uTime.value = t;
+      m.uniforms.uTime.value = t; if (phone) m.uniforms.uSlosh.value = slosh.current.v;
       m.uniforms.uLit.value = Math.max(0, face) ** 5; // the films are bright, so only the front card gets full light
       m.uniforms.uAlpha.value = a;
       m.uniforms.uHover.value += ((hover.current === i ? 1 : 0) - m.uniforms.uHover.value) * 0.08;

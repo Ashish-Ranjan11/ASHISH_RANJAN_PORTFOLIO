@@ -78,8 +78,8 @@ export class Fluid {
   /** Move the liquid on by one frame. `stir` adds a push of its own, for scrolling and turning. */
   step(dt: number, ptr: Pointer, ar: number, stir = 0) {
     if (!this.ok) return;
-    // a thumb that is scrolling isn't stirring: on a phone the liquid is for taps, and sleeps while the page moves
-    if (this.light) { stir = 0; if (rolling()) { this.wet = 0; this.calm = 9; this.last = { ...ptr, on: false }; return; } }
+    // a thumb that is scrolling isn't stirring: on a phone the liquid sleeps while the page moves, and takes the push once it stops
+    if (this.light) { if (rolling()) { this.wet = 0; this.calm = 9; this.last = { ...ptr, on: false }; return; } }
     const moved = ptr.on && (!this.last.on || Math.hypot(ptr.x - this.last.x, ptr.y - this.last.y) > 0.0008);
     this.calm = moved || stir > 0.02 ? 0 : this.calm + dt;
     this.wet = this.calm < 1.6 ? 1 : Math.max(0, this.wet - dt * 1.4);

@@ -19,7 +19,7 @@ const CARDS: Card[] = [
   { key: "email", label: "Email", line: CONTACT.email, href: `mailto:${CONTACT.email}`, finish: "email" },
   { key: "linkedin", label: "LinkedIn", line: "in/ashish-ranjan", href: CONTACT.linkedin, finish: "linkedin", external: true },
   { key: "github", label: "GitHub", line: "@Ashish-Ranjan11", href: CONTACT.github, finish: "github", external: true },
-  { key: "resume", label: "Resume", line: "one page · PDF", href: CONTACT.resume, finish: "resume", external: true },
+  { key: "resume", label: "Resume", line: "PDF", href: CONTACT.resume, finish: "resume", external: true },
 ];
 
 // a little overshoot, like a card snapping out of a tight pocket

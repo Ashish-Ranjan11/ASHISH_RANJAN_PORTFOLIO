@@ -60,8 +60,8 @@ async function sheet(k: string, phone = false) {
   const blob = await fetch(k[0] === "/" ? k : `/shop/book/${k}.webp`).then((r) => r.blob());
   const how: ImageBitmapOptions = { imageOrientation: "flipY", premultiplyAlpha: "none", colorSpaceConversion: "none" };
   let pic = await createImageBitmap(blob, how);
-  // a phone shows a page about 450 pixels wide, so it doesn't need to hold them all at full size
-  if (phone && !k.startsWith("shelf") && pic.width > 800) { const small = await createImageBitmap(blob, { ...how, resizeWidth: Math.round(pic.width * 0.72), resizeHeight: Math.round(pic.height * 0.72), resizeQuality: "high" }).catch(() => null); if (small) { pic.close(); pic = small; } }
+  // a phone shows a page about 650 pixels wide, so it doesn't need to hold them all at full size
+  if (phone && !k.startsWith("shelf") && pic.width > 800) { const small = await createImageBitmap(blob, { ...how, resizeWidth: Math.round(pic.width * 0.86), resizeHeight: Math.round(pic.height * 0.86), resizeQuality: "high" }).catch(() => null); if (small) { pic.close(); pic = small; } }
   const t = new THREE.Texture(pic as unknown as HTMLImageElement);
   t.wrapS = THREE.RepeatWrapping; // the backs of the leaves are mirrored, and wrapping is fixed at upload
   t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true;
@@ -344,7 +344,7 @@ export default function BookScene({ live, phone, progress, chapters }: { live: b
   return (
     <Canvas shadows={phone ? "basic" : "percentage"} frameloop={live ? "demand" : "never"} dpr={1} camera={{ fov: 27, position: [0, -1.6, 6], near: 0.1, far: 30 }} gl={{ antialias: false, alpha: false, powerPreference: "high-performance" }} onCreated={({ gl }) => { gl.debug.checkShaderErrors = false; }}>
       <color attach="background" args={["#170a05"]} />
-      <Tick live={live} millions={phone ? 0.55 : 1.5} most={1.4} rest={24} roll={30} />
+      <Tick live={live} millions={phone ? 1.05 : 1.5} most={phone ? 2 : 1.4} least={phone ? 1.7 : 0} rest={24} roll={30} />
       <ambientLight intensity={1.6} color="#ffe2b8" />
       <Suspense fallback={null}>{type && <Press progress={progress} chapters={chapters} phone={phone} state={state} />}</Suspense>
       <LiquidPass state={state} glow={0} vignette={0.55} />
