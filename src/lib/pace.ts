@@ -3,12 +3,15 @@
  * whether it is time for another frame: sixty a second at most, thirty when nobody is touching
  * anything. If frames still run long the whole site steps down a notch, and stays there.
  */
-let level = 1, poked = 0, watching = false;
+let level = 1, poked = 0, rolled = 0, thumb = false, watching = false;
 const ears = new Set<() => void>();
 if (typeof window !== "undefined") {
   try { level = Math.max(0.5, Math.min(1, Number(sessionStorage.getItem("pace")) || 1)); } catch { /* no storage */ }
   const poke = () => { poked = performance.now(); };
-  for (const e of ["pointermove", "pointerdown", "wheel", "touchmove", "scroll", "keydown"]) window.addEventListener(e, poke, { passive: true });
+  // under a thumb the picture is already moving, and the phone needs the time for the scroll itself
+  thumb = matchMedia("(pointer: coarse)").matches;
+  if (thumb) window.addEventListener("scroll", () => { rolled = performance.now(); }, { passive: true });
+  for (const e of thumb ? ["pointerdown"] : ["pointermove", "pointerdown", "wheel", "scroll", "keydown"]) window.addEventListener(e, poke, { passive: true });
 }
 
 /** Device pixels per CSS pixel for a canvas this size, within a budget given in millions of pixels. */
@@ -16,8 +19,8 @@ export const sharpness = (w: number, h: number, millions: number, most: number) 
 export const onPace = (f: () => void) => { ears.add(f); return () => { ears.delete(f); }; };
 export const busy = () => performance.now() - poked < 1400;
 
-/** A gate for one scene's loop: true when it should draw this time round. */
-export function gate(rest = 30) {
+/** A gate for one scene's loop: true when it should draw this time round. `roll` is its rate while a phone is scrolling. */
+export function gate(rest = 30, roll = 60) {
   let last = 0, gap = 0, slow = 0, seen = 0;
   return (now: number) => {
     // how long the browser really takes between frames, whatever we ask of it
@@ -28,7 +31,7 @@ export function gate(rest = 30) {
       try { sessionStorage.setItem("pace", level.toFixed(2)); } catch { /* fine */ }
       ears.forEach((f) => f());
     }
-    if (now - last < 1000 / (busy() ? 60 : rest) - 3) return false;
+    if (now - last < 1000 / (thumb && now - rolled < 200 ? roll : busy() ? 60 : rest) - 3) return false;
     last = now; return true;
   };
 }

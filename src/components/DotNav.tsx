@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { CONTACT } from "@/data/projects";
+import { Octocat } from "./AppIcon";
 import { sfx } from "@/lib/audio";
 import { useSound } from "@/lib/useSound";
 
@@ -53,7 +54,7 @@ export default function DotNav() {
           ))}
         </ul>
         <div className="dn-foot">
-          {LINKS.map(([label, href]) => <a key={label} href={href} target={href.startsWith("http") ? "_blank" : undefined} rel="noreferrer">{label}</a>)}
+          {LINKS.map(([label, href]) => <a key={label} href={href} target={href.startsWith("http") ? "_blank" : undefined} rel="noreferrer" aria-label={label}>{label === "GitHub" ? <Octocat /> : label}</a>)}
           <button type="button" className="dn-sound" onClick={toggle} aria-pressed={on}><span className={`disc-s${on ? " on" : ""}`} aria-hidden />{on ? "Music on" : "Music off"}</button>
         </div>
       </div>

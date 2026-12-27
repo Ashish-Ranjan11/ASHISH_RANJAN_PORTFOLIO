@@ -9,6 +9,9 @@ const PATHS = {
 };
 export type App = keyof typeof PATHS;
 
+/** GitHub's mark on its own, in the colour of the text around it. */
+export const Octocat = () => <svg className="gh-mark" viewBox="0 0 24 24" aria-hidden><path d={PATHS.github} /></svg>;
+
 /** A small app tile: the logo everyone already knows, on its own colour. */
 export default function AppIcon({ app }: { app: App }) {
   return <span className={`app app-${app}`} aria-hidden><svg viewBox="0 0 24 24"><path fillRule="evenodd" d={PATHS[app]} /></svg></span>;

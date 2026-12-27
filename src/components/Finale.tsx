@@ -4,11 +4,12 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { CONTACT } from "@/data/projects";
 import Badge from "./Badge";
+import Sikkim from "./Sikkim";
 import Onward from "./Onward";
 import Pitch from "./Pitch";
 import AppIcon, { type App } from "./AppIcon";
 import NightShop from "./NightShop";
-import RecordPlayer from "./RecordPlayer";
+import Cassette from "./Cassette";
 import SunsetSilk from "./SunsetSilk";
 import Visitors from "./Visitors";
 import Wallet from "./Wallet";
@@ -32,8 +33,8 @@ const go = (sel: string) => { sfx.click(); window.dispatchEvent(new CustomEvent(
 /**
  * Closing sequence.
  * 1 · Get in touch: contact cards sliding out of a leather wallet.
- * 2 · The footer, on silk that goes from afternoon to dusk: the ID badge, the index, a record
- *     player for the site's own music.
+ * 2 · The footer, on silk that goes from afternoon to dusk: the ID badge, the index, a tape
+ *     of the site's own music.
  * 3 · The shop again. The sun sets on it as you scroll, the lamps go out, the name falls.
  */
 export default function Finale() {
@@ -61,6 +62,7 @@ export default function Finale() {
 
           <div className="ftx-mid">
             <div className="ftx-badge">
+              <Sikkim />
               <Badge />
             </div>
             <div className="ftx-side"><div className="ftx-index">
@@ -80,18 +82,18 @@ export default function Finale() {
                 <div className="mono ft-h">Now</div>
                 <div className="ftx-now-row">
                   <div className="ft-now"><span className="ft-dot" /> <Clock /> <span className="dim">IST</span></div>
-                  <div className="ft-now mono">27.18° N · 88.50° E</div>
+                  <div className="ft-now mono">27.18° N · 88.53° E</div>
                   <Visitors />
                   <div className="ft-now">Open to research collaborations, internships and UI/UX design</div>
                 </div>
               </div>
             </div>
-            <RecordPlayer /></div>
+            <Cassette /></div>
           </div>
 
           <div className="ft-bar mono">
             <span>© 2026 ASHISH RANJAN. ALL RIGHTS RESERVED.</span>
-            <span>East Sikkim, India</span>
+            <span>Rangpo, Sikkim, India</span>
           </div>
         </div>
         <NightShop />

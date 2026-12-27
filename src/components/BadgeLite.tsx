@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef } from "react";
-import { CTA_FROM, FACE, LINKS, STRAP_TEXT } from "@/lib/badgeFace";
+import { CTA_FROM, FACE, LINKS } from "@/lib/badgeFace";
 import { sfx } from "@/lib/audio";
 
 type Pt = { x: number; y: number; px: number; py: number };
@@ -48,7 +48,7 @@ export default function BadgeLite() {
 
     let anchorX = ax, anchorY = ay, anchorVel = 0, dropping = false;
     let grab: { t: number; tx: number; ty: number; sx: number; sy: number; moved: number; at: number; id: number } | null = null;
-    let time = 0, tapped = false, write = false;
+    let tapped = false, write = false;
 
     const draw = () => {
       let d = `M${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
@@ -66,7 +66,6 @@ export default function BadgeLite() {
     };
 
     const step = () => {
-      time += STEP / 1000;
       if (dropping) {
         anchorVel += GRAVITY * 1.3;
         anchorY = Math.min(ay, anchorY + anchorVel);
@@ -82,7 +81,6 @@ export default function BadgeLite() {
         p.px = p.x; p.py = p.y;
         p.x += vx;
         p.y += vy + GRAVITY;
-        if (!grab && !still && i === last) p.x += Math.sin(time * 0.9) * 0.012 + Math.sin(time * 2.2) * 0.005;
       }
       for (let k = 0; k < ITERATIONS; k++) {
         pts[0].x = anchorX; pts[0].y = anchorY;
@@ -116,10 +114,10 @@ export default function BadgeLite() {
       while (acc >= STEP && n < 6) { step(); acc -= STEP; n++; }
       if (n === 6) acc = 0;
       if (now - drawn >= FRAME_MIN) { drawn = now; draw(); }
-      if (still && !grab) {
-        // with reduced motion nothing sways, so stop once a released card has settled
+      if (!grab && !dropping) {
+        // once it hangs still there is nothing left to work out
         const m = pts[POINTS + 1];
-        calm = Math.abs(m.x - m.px) + Math.abs(m.y - m.py) < 0.02 ? calm + 1 : 0;
+        calm = Math.abs(m.x - m.px) + Math.abs(m.y - m.py) < 0.035 ? calm + 1 : 0;
         if (calm > 30) { running = false; draw(); }
       }
     };
@@ -217,22 +215,14 @@ export default function BadgeLite() {
         </defs>
         <use href="#badge-strap-path" className="badge-strap-edge" />
         <use href="#badge-strap-path" className="badge-strap-band" />
-        <text className="badge-strap-print" dominantBaseline="central" fontSize="7">
-          <textPath href="#badge-strap-path" startOffset="4">{STRAP_TEXT.repeat(6)}</textPath>
-        </text>
       </svg>
 
       <div className="badge-card" ref={cardEl} onPointerEnter={() => sfx.hover()}>
         <span className="badge-clip" aria-hidden />
         <div className="badge-face">
-          <div className="badge-sheen" ref={sheen} />
-          <span className="badge-slot" />
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="badge-photo" src={FACE.avatar} alt="" width={460} height={460} loading="lazy" decoding="async" draggable={false} />
-          <p className="badge-name">{FACE.name[0]}<br />{FACE.name[1]}</p>
-          <p className="badge-role">{FACE.role}</p>
-          <p className="badge-small">{FACE.was}<br />{FACE.school}</p>
-          <p className="badge-cta">{FACE.cta}</p>
+          <img className="badge-print" src={FACE.src} alt={FACE.text} width={1116} height={1785} loading="lazy" decoding="async" draggable={false} />
+          <div className="badge-sheen" ref={sheen} />
         </div>
       </div>
 

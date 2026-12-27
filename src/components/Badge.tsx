@@ -1,6 +1,7 @@
 "use client";
 import dynamic from "next/dynamic";
 import { Component, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Octocat } from "./AppIcon";
 import { LINKS } from "@/lib/badgeFace";
 import BadgeLite from "./BadgeLite";
 
@@ -41,7 +42,7 @@ function Desktop() {
   return (
     <div className="badge-desk" ref={ref}>
       {near && <Fallback><BadgeScene /></Fallback>}
-      <p className="badge-hint" aria-hidden>Drag it. Tap for GitHub.</p>
+      <p className="badge-hint" aria-hidden>Drag it. Tap for <Octocat /></p>
       {/* the canvas can't hold real links, so they're here for keyboards and screen readers */}
       <ul className="badge-sr">
         {LINKS.map((l) => (

@@ -6,6 +6,7 @@ import * as THREE from "three";
 import Tick from "./Tick";
 import LiquidPass, { type LiquidState } from "./LiquidPass";
 import type { Chapter } from "@/data/chapters";
+import bulbs from "@/data/bulbs.json";
 
 /**
  * An old storybook, taken down from the shop. It is lit and shadowed for real. Each leaf bends
@@ -132,36 +133,42 @@ function PopUp({ tex, kind, up, w, seat }: { tex: THREE.Texture; kind: number; u
   );
 }
 
-/** The shelf it goes back to: the shop's own spines, sliding in from both sides. */
-function Shelf({ on, atlas, wood, wide }: { on: React.RefObject<number>; atlas: THREE.Texture; wood: THREE.Texture; wide: number }) {
-  const root = useRef<THREE.Group>(null), halves = useRef<(THREE.Group | null)[]>([]), boards = useRef<THREE.Group>(null);
-  const sets = useMemo(() => [-1, 1].map((side) => {
-    const r = rng(side > 0 ? 91 : 47), pos: number[] = [], uv: number[] = [], col: number[] = [], idx: number[] = [];
-    let x = 0.095;
-    while (x < wide) {
-      const w = 0.075 + r() * 0.12, h = H * (0.72 + r() * 0.29), y0 = -H * 0.52, z = 0.02 - r() * 0.12, c = Math.floor(r() * 8), q = Math.floor(r() * 8), n = pos.length / 3, bend = 6;
-      // a rounded back, darker into the joints, with the title running up it
-      for (let i = 0; i <= bend; i++) { const f = i / bend, a = (f - 0.5) * 2, zz = z + 0.03 * Math.sqrt(1 - a * a * 0.96), sh = 0.36 + 0.64 * Math.sqrt(1 - a * a * 0.92); for (const k of [0, 1]) { pos.push(side * (x + f * w), y0 + k * h, zz); const vv = 1 - (q + 0.05 + 0.9 * (side > 0 ? 1 - f : f)) / 8; uv.push((c + 0.004 + (1 - k) * 0.992) / 8, vv); col.push(sh, sh, sh); } }
-      for (let i = 0; i < bend; i++) { const a = n + i * 2; if (side > 0) idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); else idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
-      x += w + 0.004;
-    }
-    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
-  }), [wide]);
-  useFrame(() => {
-    const k = on.current!, g = root.current!; g.visible = k > 0.001; if (!g.visible) return;
-    halves.current.forEach((h, i) => { if (h) h.position.x = (i ? 1 : -1) * (1 - ease(clamp(k * 1.35))) * wide * 1.05; });
-    boards.current!.position.y = -(1 - ease(clamp(k * 1.6))) * 4.2;
-    g.position.z = 0.3;
+/** How much of the shelf each picture shows, in the book's own units: the tall one is for phones. */
+const FRAME = { wide: [5.8, 3.4], tall: [3, 6.4] };
+
+/**
+ * The shelf it goes back to: the books I'd recommend with my own projects in between, a camera, a lamp.
+ * It's modelled and lit beforehand (tools/book/shelf.py), so here it is two halves of one picture that
+ * slide in and leave a gap the width of the book.
+ */
+function Shelf({ on, view, phone }: { on: React.RefObject<number>; view: THREE.Texture; phone: boolean }) {
+  const root = useRef<THREE.Group>(null), halves = useRef<(THREE.Group | null)[]>([]), lights = useRef<(THREE.BufferGeometry | null)[]>([]), [w, h] = FRAME[phone ? "tall" : "wide"];
+  const sides = useMemo(() => [0, 1].map((i) => { const g = new THREE.PlaneGeometry(w / 2, h), uv = g.attributes.uv as THREE.BufferAttribute; for (let k = 0; k < uv.count; k++) uv.setX(k, uv.getX(k) / 2 + i / 2); g.translate(((i ? 1 : -1) * w) / 4, 0, 0); return g; }), [w, h]);
+  // the bulbs are part of the picture; these are the halos that breathe over them
+  const strings = useMemo(() => [0, 1].map((i) => {
+    const at = bulbs[phone ? "tall" : "wide"].filter(([x]) => (x >= 0.5 ? 1 : 0) === i), g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(at.flatMap(([x, y]) => [(x - 0.5) * w, (0.5 - y) * h, 0.01]), 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(new Float32Array(at.length * 3), 3)); return g;
+  }), [w, h, phone]);
+  const halo = useMemo(() => page((g) => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, "rgba(255,196,120,.9)"); r.addColorStop(0.3, "rgba(255,160,74,.34)"); r.addColorStop(0.62, "rgba(255,136,50,.1)"); r.addColorStop(1, "rgba(255,120,40,0)"); g.fillStyle = r; g.fillRect(0, 0, 128, 128); }, 128, 128), []);
+  useEffect(() => () => { [...sides, ...strings].forEach((g) => g.dispose()); halo.dispose(); }, [sides, strings, halo]);
+  useFrame((s) => {
+    const k = on.current!, g = root.current!, t = s.clock.elapsedTime; g.visible = k > 0.001; if (!g.visible) return;
+    halves.current.forEach((m, i) => { if (m) m.position.x = (i ? 1 : -1) * (1 - ease(clamp(k * 1.35))) * (w / 2) * 1.05; });
+    lights.current.forEach((p, i) => {
+      if (!p) return; const c = p.attributes.color as THREE.BufferAttribute;
+      for (let n = 0; n < c.count; n++) { const q = (0.52 + 0.3 * Math.sin(t * (0.7 + (n % 5) * 0.23) + n * 2.4 + i) + 0.18 * Math.sin(t * 2.1 + n * 5.1)) * clamp(k * 2 - 0.6) * 1.5; c.setXYZ(n, q, q, q); }
+      c.needsUpdate = true;
+    });
   });
   return (
-    <group ref={root}>
-      <mesh position={[0, 0, -0.2]}><planeGeometry args={[wide * 2.4, 9]} /><meshBasicMaterial color="#1c0c06" toneMapped={false} /></mesh>
-      {sets.map((g, i) => (
+    <group ref={root} position={[0, 0, 0.3]}>
+      <mesh position={[0, 0, -0.02]}><planeGeometry args={[w * 2.4, 9]} /><meshBasicMaterial color="#14070a" toneMapped={false} /></mesh>
+      {sides.map((g, i) => (
         <group key={i} ref={(el) => { halves.current[i] = el; }}>
-          {[-1, 0, 1].map((row) => <mesh key={row} geometry={g} position-y={row * H * 1.23} scale-x={1}><meshStandardMaterial map={atlas} vertexColors roughness={0.62} color={row ? "#8d7f76" : "#fff"} /></mesh>)}
+          <mesh geometry={g}><meshBasicMaterial map={view} toneMapped={false} /></mesh>
+          <points><primitive ref={(el: THREE.BufferGeometry | null) => { lights.current[i] = el; }} object={strings[i]} attach="geometry" /><pointsMaterial map={halo} size={0.62} vertexColors transparent depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} /></points>
         </group>
       ))}
-      <group ref={boards}>{[-1.75, -0.52, 0.71, 1.94].map((y) => <mesh key={y} position={[0, y * H - 0.055, 0.02]}><boxGeometry args={[wide * 2, 0.11, 0.34]} /><meshStandardMaterial map={wood} roughness={0.6} color="#d9b48c" /></mesh>)}</group>
     </group>
   );
 }
@@ -175,14 +182,14 @@ function Dust({ n }: { n: number }) {
 }
 
 function Book({ prints, progress, chapters, phone, state }: { prints: Prints; progress: React.RefObject<number>; chapters: Chapter[]; phone: boolean; state: React.RefObject<LiquidState> }) {
-  const [desk, spines, ...pops] = useTexture(["/shop/desk.webp", "/shop/spines.webp", ...chapters.map((c) => c.cutout)]);
+  const [desk, ...pops] = useTexture(["/shop/desk.webp", ...chapters.map((c) => c.cutout)]);
   const { size, gl, scene, camera } = useThree();
   // have the shaders ready before the section arrives, not on the frame it does
   useEffect(() => { gl.compileAsync(scene, camera).catch(() => {}); }, [gl, scene, camera]);
   const book = useRef<THREE.Group>(null), turnTable = useRef<THREE.Group>(null), table = useRef<THREE.Mesh>(null), pen = useRef<THREE.Mesh>(null), jumpers = useRef<(THREE.Mesh | null)[]>([]), sun = useRef<THREE.DirectionalLight>(null);
   const eased = useRef(0), out = useRef(state), up = useRef([0, 0, 0]), shelfOn = useRef(0);
   const blocks = useRef<(THREE.Mesh | null)[]>([]), spine = useRef<THREE.Mesh>(null), spineFace = useRef<THREE.Mesh>(null), ribbon = useRef<THREE.Mesh>(null);
-  const [colours] = useState(() => [desk, spines, ...pops].map((t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }));
+  const [colours] = useState(() => [desk, ...pops].map((t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }));
 
   /** Six leaves: board, title, three chapters, board. Each has a front and a back. */
   const leaves = useMemo(() => {
@@ -208,7 +215,7 @@ function Book({ prints, progress, chapters, phone, state }: { prints: Prints; pr
   useFrame((s, dt) => {
     const was = eased.current, sheets = bound.current;
     // however hard the page is flicked, a leaf takes its time going over
-    const want = progress.current! - was, most = (dt * (Math.abs(want) > 0.2 ? 1.7 : 1.05)) / (LEAVES + 2.15);
+    const want = progress.current! - was, most = (dt * (Math.abs(want) > 0.24 ? 0.85 : 0.52)) / (LEAVES + 2.15);
     eased.current += Math.max(-most, Math.min(most, want * (1 - Math.exp(-dt * 5))));
     const p = eased.current, turnFor = phone ? 0.4 : 0.46;
     const beat = p * (LEAVES + 2.15) - 0.75, turn = (i: number) => ease(clamp((beat - i) / turnFor));
@@ -281,13 +288,13 @@ function Book({ prints, progress, chapters, phone, state }: { prints: Prints; pr
       <directionalLight ref={sun} position={[-2.4, 2.1, 3.3]} intensity={3.1} color="#ffd9a2" castShadow shadow-mapSize={phone ? [512, 512] : [1024, 1024]} shadow-bias={-0.0012} shadow-normalBias={0.012} shadow-radius={5} shadow-camera-left={-2.6} shadow-camera-right={2.6} shadow-camera-top={2.2} shadow-camera-bottom={-2.2} shadow-camera-near={1} shadow-camera-far={9} />
       <mesh ref={table} position={[0, 0, -0.012]} scale={phone ? 1.05 : 1.32}><planeGeometry args={[6.4, 4]} /><meshBasicMaterial map={colours[0]} toneMapped={false} /></mesh>
       <mesh position={[0, 0, -0.008]} receiveShadow><planeGeometry args={[9, 6]} /><shadowMaterial opacity={0.62} color="#120402" /></mesh>
-      <Shelf on={shelfOn} atlas={colours[1]} wood={colours[0]} wide={phone ? 2.4 : 4.2} />
+      <Shelf on={shelfOn} view={prints[phone ? "shelf-tall" : "shelf-wide"]} phone={phone} />
       <group ref={turnTable}><group ref={book} position={[-W / 2, 0, 0]}>
         {[1, -1].map((k, i) => (
           <mesh key={k} ref={(el) => { blocks.current[i] = el; }} position={[(k * W) / 2 - k * 0.012, 0, 0]} castShadow receiveShadow><boxGeometry args={[W - 0.024, H - 0.012, 1]} /><meshStandardMaterial map={edges} roughness={0.8} /></mesh>
         ))}
-        <mesh ref={spine} castShadow><boxGeometry args={[0.07, H * 1.035, 1]} /><meshStandardMaterial color="#6d1119" roughness={0.5} /></mesh>
-        <mesh ref={spineFace} position={[0.037, 0, 0]} rotation-y={Math.PI / 2}><planeGeometry args={[THICK + 0.024, H * 1.035]} /><meshStandardMaterial map={back} roughness={0.45} metalness={0.15} /></mesh>
+        <mesh ref={spine} castShadow><boxGeometry args={[0.07, H * 1.035, 1]} /><meshStandardMaterial color="#cc2f1c" roughness={0.42} /></mesh>
+        <mesh ref={spineFace} position={[0.037, 0, 0]} rotation-y={Math.PI / 2}><planeGeometry args={[THICK + 0.024, H * 1.035]} /><meshStandardMaterial map={back} roughness={0.4} /></mesh>
         <mesh ref={ribbon} position={[0.2, -H / 2 - 0.1, 0.1]} rotation-z={0.05} castShadow><planeGeometry args={[0.05, 0.34]} /><meshStandardMaterial color="#e0a030" side={THREE.DoubleSide} /></mesh>
         {geos.map((g, i) => (
           <group key={i} scale={i === 0 || i === LEAVES - 1 ? [1.035, 1.035, 1] : 1}>
@@ -295,7 +302,7 @@ function Book({ prints, progress, chapters, phone, state }: { prints: Prints; pr
             <mesh geometry={g} material={leaves[i][1].m} receiveShadow />
           </group>
         ))}
-        {chapters.map((c, i) => <PopUp key={c.no} tex={colours[2 + i]} kind={i} up={up} w={[0.52, 0.94, 0.92][i]} seat={[-W * 0.52, -0.42, THICK * [0.25, 0.5, 0.75][i] + 0.03]} />)}
+        {chapters.map((c, i) => <PopUp key={c.no} tex={colours[1 + i]} kind={i} up={up} w={[0.52, 0.94, 0.92][i]} seat={[-W * 0.52, -0.42, THICK * [0.25, 0.5, 0.75][i] + 0.03]} />)}
         {words.map((t, i) => <mesh key={i} ref={(el) => { jumpers.current[i] = el; }} visible={false}><planeGeometry args={[0.56, 0.184]} /><meshBasicMaterial map={t} transparent depthWrite={false} toneMapped={false} /></mesh>)}
         <mesh ref={pen} scale={0}><planeGeometry args={[0.95, 0.95]} onUpdate={(g) => g.translate(0.44, 0.44, 0)} /><meshStandardMaterial map={feather} transparent alphaTest={0.08} side={THREE.DoubleSide} roughness={0.9} /></mesh>
       </group></group>
@@ -310,11 +317,11 @@ function Press({ chapters, ...rest }: Omit<Parameters<typeof Book>[0], "prints">
   useEffect(() => {
     let off = false;
     (async () => {
-      for (const t of SHEETS.map(sheet)) { const map = await t; await new Promise((ok) => setTimeout(ok, 30)); if (off) return; gl.initTexture(map); }
+      for (const t of [...SHEETS, rest.phone ? "shelf-tall" : "shelf-wide"].map(sheet)) { const map = await t; await new Promise((ok) => setTimeout(ok, 30)); if (off) return; gl.initTexture(map); }
       setDone(true);
     })().catch(() => { /* offline: the words are still in the page for readers that need them */ });
     return () => { off = true; };
-  }, [gl]);
+  }, [gl, rest.phone]);
   return done ? <Book prints={PRINTS} chapters={chapters} {...rest} /> : null;
 }
 
@@ -325,7 +332,7 @@ export default function BookScene({ live, phone, progress, chapters }: { live: b
   return (
     <Canvas shadows={phone ? "basic" : "percentage"} frameloop={live ? "demand" : "never"} dpr={1} camera={{ fov: 27, position: [0, -1.6, 6], near: 0.1, far: 30 }} gl={{ antialias: false, alpha: false, powerPreference: "high-performance" }}>
       <color attach="background" args={["#170a05"]} />
-      <Tick live={live} millions={phone ? 0.55 : 1.5} most={1.4} rest={24} />
+      <Tick live={live} millions={phone ? 0.55 : 1.5} most={1.4} rest={24} roll={30} />
       <ambientLight intensity={1.6} color="#ffe2b8" />
       <Suspense fallback={null}>{type && <Press progress={progress} chapters={chapters} phone={phone} state={state} />}</Suspense>
       <LiquidPass state={state} glow={0} vignette={0.55} />

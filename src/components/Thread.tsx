@@ -6,7 +6,7 @@ export type Yarn = { /** 0 knotted, 1 pulled straight and stitched down */ loose
 type P = [number, number];
 
 /**
- * The hard problem itself: one gold thread, badly knotted. Two canvases. The upper one draws the
+ * The knot in the heading: one gold thread, badly knotted. Two canvases. The upper one draws the
  * thread while it moves and is empty afterwards; the lower one only ever has stitches added to it,
  * so when the sewing stops there is nothing left to draw. A small round canvas follows the mouse
  * and shows the same stitches lit up.

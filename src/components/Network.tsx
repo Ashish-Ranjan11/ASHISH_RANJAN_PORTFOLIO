@@ -19,7 +19,7 @@ export default function Network({ guess }: { guess: React.RefObject<HTMLElement 
     const cv = ref.current!, page = cv.parentElement!, g = cv.getContext("2d")!, net = new TinyNet();
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches, touch = matchMedia("(pointer: coarse)").matches;
     const notes = Array.from(page.querySelectorAll<SVGElement>(".st-note > svg"));
-    const due = gate(30);
+    const due = gate(30, 20);
     let W = 0, H = 0, raf = 0, was = 0, phone = false, at: XY[][] = [], said = "", win = -1;
     const eye = { x: -0.7, y: 0 }, to = { x: -0.7, y: 0 }, show = SHAPE.map((n) => new Float32Array(n));
 

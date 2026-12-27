@@ -12,6 +12,7 @@ const SILKS: [number[], number[]][] = [
   [[150, 112, 66], [255, 246, 222]], // cream
   [[16, 74, 56], [124, 206, 158]], // leaf, a little lighter than the ground
   [[92, 16, 20], [232, 74, 62]], // red
+  [[22, 74, 92], [150, 226, 232]], // river
 ];
 const rand = (seed: number) => { let s = seed; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; };
 
@@ -27,7 +28,7 @@ export function through(pts: P[], n: number): P[] {
   return out;
 }
 
-class Hoop {
+export class Hoop {
   s: Stitch[] = []; r = rand(41);
   constructor(readonly u: number) {}
   put(x0: number, y0: number, x1: number, y1: number, silk: number, at: number, w = 2.1) { const j = () => (this.r() - 0.5) * 0.9 * this.u; this.s.push([x0 + j(), y0 + j(), x1 + j(), y1 + j(), w * this.u, silk, at]); }

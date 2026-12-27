@@ -4,7 +4,9 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { LINES, ON_FOOT, STATIONS, where, type Line } from "@/data/metro";
 import ICONS from "@/data/icons.json";
+import MUMBAI from "@/data/mumbai.json";
 import { sfx } from "@/lib/audio";
+import CityField, { type Flood } from "./CityField";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -14,7 +16,7 @@ const watch = (cb: () => void) => { const mq = matchMedia(PHONE); mq.addEventLis
 const clamp = (n: number) => Math.max(0, Math.min(1, n)), ease = (n: number) => n * n * (3 - 2 * n);
 const list = (a: string[]) => (a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}`);
 
-// where the drawn city sits under the map, in map units (tools/metro/city.py)
+// where the drawn city sits under the map, in map units (tools/metro/mumbai.py)
 const CITY = { x: -420, y: -330, w: 2412, h: 1400 };
 
 /** A line's path: shifted sideways into its own lane so shared track runs in parallel, corners rounded. */
@@ -32,15 +34,30 @@ function track(line: Line, unit: number, gap: number, flip: boolean) {
   const e = pts[pts.length - 1]; return `${d}L${e[0].toFixed(1)} ${e[1].toFixed(1)}`;
 }
 
+/** Place names on the ground, and the Sea Link with its two masts leaning out over the bay. */
+function Ground({ tall }: { tall: boolean }) {
+  const { places, link } = MUMBAI[tall ? "tall" : "wide"] as { places: [string, number, number, number][]; link: number[][] }, high = tall ? 13 : 29;
+  const mast = (at: number) => {
+    const n = Math.round(at * (link.length - 1)), [x, y] = link[n], [ax, ay] = link[n - 1], [bx, by] = link[n + 1], d = Math.hypot(bx - ax, by - ay), s = tall ? -1 : 1, nx = ((by - ay) / d) * s, ny = (-(bx - ax) / d) * s, up = ny > 0 && !tall ? -1 : 1, top = [x + nx * high * up, y + ny * high * up];
+    return `M${x} ${y}L${top[0].toFixed(1)} ${top[1].toFixed(1)}` + [1, 2, 3].flatMap((k) => [n - k, n + k]).filter((i) => link[i]).map((i) => `M${(x + (top[0] - x) * 0.96).toFixed(1)} ${(y + (top[1] - y) * 0.96).toFixed(1)}L${link[i][0]} ${link[i][1]}`).join("");
+  };
+  return (
+    <g className="mt-ground" aria-hidden>
+      <path className="mt-deck" d={`M${link.map((q) => q.join(" ")).join("L")}`} /><path className="mt-stay" d={mast(0.4) + mast(0.62)} />
+      {places.map(([name, x, y, big]) => <text key={name} className={big ? "mt-sea" : ""} x={x} y={y} textAnchor="middle">{name}</text>)}
+    </g>
+  );
+}
+
 /**
- * Tools of the trade, as a metro map over a small invented city. On a big screen the camera starts
+ * Tools of the trade, as a metro map laid over Mumbai: the sea along the top, north to the right. On a big screen the camera starts
  * low beside the first train and rides with it while the track is laid; then it climbs, the other
  * lines run out across the city, and the map is yours. It plays by itself once you arrive, so a
  * quick scroll can't skip it: point at a station to see which projects
  * stop there, or at a line to ride just that one. On a phone the same map stands upright.
  */
 export default function Metro() {
-  const root = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLDivElement>(null), flood = useRef<Flood>({ up: 0, gone: 0 });
   const phone = useSyncExternalStore(watch, () => matchMedia(PHONE).matches, () => false);
   const [stop, setStop] = useState(""), [ride, setRide] = useState("");
   const U = phone ? 42 : 92;
@@ -50,8 +67,13 @@ export default function Metro() {
   useEffect(() => {
     const el = root.current!, svg = el.querySelector("svg")!, sec = el.closest("section")!, head = sec.querySelector<HTMLElement>(".stack-head");
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const run = new IntersectionObserver(([e]) => { if (e.isIntersecting && !still) svg.unpauseAnimations(); else svg.pauseAnimations(); });
+    let shown = false, rest: ReturnType<typeof setTimeout>;
+    const run = new IntersectionObserver(([e]) => { shown = e.isIntersecting; el.classList.toggle("is-away", !shown); if (shown && !still) svg.unpauseAnimations(); else svg.pauseAnimations(); });
     run.observe(svg);
+    // every train that moves repaints the map, so on a phone they wait at the platform while it scrolls
+    const hold = () => { if (!shown || still) return; svg.pauseAnimations(); clearTimeout(rest); rest = setTimeout(() => { if (shown) svg.unpauseAnimations(); }, 220); };
+    if (phone) addEventListener("scroll", hold, { passive: true });
+    const quit = () => { run.disconnect(); clearTimeout(rest); removeEventListener("scroll", hold); };
     const lines = gsap.utils.toArray<SVGGElement>(".mt-g", el), stops = gsap.utils.toArray<SVGGElement>(".mt-st", el), first = el.querySelector<SVGPathElement>(".mt-line")!, long = first.getTotalLength();
     const cam = el.querySelector<HTMLElement>(".mt-cam")!, tilt = el.querySelector<HTMLElement>(".mt-tilt")!, lead = el.querySelector<SVGGElement>(".mt-lead");
     // how far along the first line each of its stations is
@@ -70,7 +92,7 @@ export default function Metro() {
     };
     frame();
     const set = () => {
-      const p = at.p, go = clamp(p / 0.5), up = ease(clamp((p - 0.4) / 0.4)), rest = clamp((p - 0.44) / 0.42);
+      flood.current.up = ease(clamp(phone ? at.p * 1.1 : (at.p - 0.12) / 0.7)); const p = at.p, go = clamp(p / 0.5), up = ease(clamp((p - 0.4) / 0.4)), rest = clamp((p - 0.44) / 0.42);
       lines.forEach((g, n) => { const i = n % LINES.length, t = i ? ease(clamp((rest * 1.5 - i * 0.045) / 0.95)) : go; g.style.setProperty("--off", String(1 - t)); g.style.visibility = t > 0.001 ? "visible" : "hidden"; });
       stops.forEach((g, i) => { const r = reach[i], x = Number(g.dataset.x), t = r >= 0 ? clamp((go - r) * 26 + (r > 0.96 ? 1 : 0.5)) : clamp((rest * 1.5 - x * 0.95) * 7), k = t + Math.sin(t * Math.PI) * 0.35; g.style.setProperty("--k", k.toFixed(3)); g.style.setProperty("--t", t.toFixed(3)); });
       el.classList.toggle("is-open", p > 0.88);
@@ -85,29 +107,30 @@ export default function Metro() {
       if (lead) { lead.setAttribute("transform", `translate(${tip.x} ${tip.y}) rotate(${(Math.atan2(tip.y - behind.y, tip.x - behind.x) * 180) / Math.PI})`); lead.style.opacity = String(clamp((0.62 - p) * 10)); }
       if (head) head.style.opacity = String(clamp((p - 0.55) * 6));
     };
-    if (still) { at.p = 1; set(); return () => run.disconnect(); }
+    if (still) { at.p = 1; set(); return quit; }
     set();
     // the section only gets its real height now, so everything below it is measured again
     const settle = setTimeout(() => ScrollTrigger.refresh(), 120);
     const tw = gsap.to(at, { p: 1, duration: phone ? 3.4 : 4.6, ease: "sine.inOut", paused: true, onUpdate: set });
     const st = ScrollTrigger.create({ trigger: phone ? svg : sec, start: phone ? "top 72%" : "top 30%", onEnter: () => tw.timeScale(1).play(), onLeaveBack: () => tw.timeScale(3).reverse() });
+    // and it dries out behind you on the way to the book
+    const out = ScrollTrigger.create({ trigger: sec, start: phone ? "bottom 80%" : "bottom 125%", end: phone ? "bottom 15%" : "bottom 35%", onUpdate: (s) => { flood.current.gone = s.progress; } });
     const ro = new ResizeObserver(() => { frame(); set(); }); ro.observe(el);
-    return () => { clearTimeout(settle); st.kill(); tw.kill(); ro.disconnect(); run.disconnect(); if (head) head.style.opacity = ""; };
+    return () => { clearTimeout(settle); st.kill(); out.kill(); tw.kill(); ro.disconnect(); quit(); if (head) head.style.opacity = ""; };
   }, [phone]);
 
   const dim = (lines: string[]) => (lit && !lines.some((l) => lit.includes(l)) ? " is-dim" : "");
   const name = (id: string) => LINES.find((l) => l.id === id)!.name, stops = STATIONS.filter((s) => s.lines.includes(ride));
-  const src = `/shop/city-${phone ? "tall" : "wide"}.webp`, cars = phone ? [0] : [0, 1, 2];
+  const cars = phone ? [0] : [0, 1, 2];
   return (
     <div className={`mt${lit ? " has-lit" : ""}`} ref={root}>
       <div className="mt-tilt">
         <div className="mt-cam">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="mt-city" key={src} src={src} alt="" />
-        <span className="mt-cloud" /><span className="mt-cloud" /><span className="mt-cloud" />
+        <CityField key={phone ? "tall" : "wide"} tall={phone} flood={flood} />
         <div className="mt-hush" />
         <svg viewBox={phone ? "0 0 378 716" : "0 0 1612 740"} role="img" aria-label="Metro map: each line is a project, each station a tool used in it" onPointerLeave={() => { setStop(""); setRide(""); }}>
-          <g className="mt-shade">{paths.map((l) => <g key={l.id} className="mt-g"><path className="mt-under" pathLength={1} d={l.d} /></g>)}</g>
+          <Ground tall={phone} />
+          <g className="mt-shade">{paths.map((l) => <g key={l.id} className="mt-g"><path className="mt-under" pathLength={1} d={l.d} stroke={l.color} /></g>)}</g>
           {paths.map((l) => (
             <g key={l.id} className={`mt-g${dim([l.id])}`} onPointerEnter={() => { setStop(""); setRide(l.id); }}>
               <path className="mt-hit" d={l.d} /><path className="mt-case" pathLength={1} d={l.d} /><path className="mt-line" pathLength={1} d={l.d} stroke={l.color} />
@@ -118,11 +141,11 @@ export default function Metro() {
           <g className="mt-trains">
             {paths.map((l, i) => { const s = phone ? 0.62 : 1, dur = 12 + l.via.length * 1.5; return (
               <g key={l.id} className={dim([l.id])}>{cars.map((c) => (
-                <g key={c}><rect x={-9.5 * s} y={-6.4 * s} width={19 * s} height={12.8 * s} rx={4 * s} fill="#fffaf0" stroke={l.color} strokeWidth={2.6 * s} /><rect x={-5 * s} y={-2.6 * s} width={10 * s} height={5.2 * s} rx={1.6 * s} fill={l.color} opacity={0.85} />
+                <g key={c}><rect x={-9.5 * s} y={-6.4 * s} width={19 * s} height={12.8 * s} rx={4 * s} fill="#fff2dc" stroke={l.color} strokeWidth={2.6 * s} /><rect x={-5 * s} y={-2.6 * s} width={10 * s} height={5.2 * s} rx={1.6 * s} fill={l.color} opacity={0.85} />
                   <animateMotion dur={`${dur}s`} begin={`${-i * 2.7 - c * 0.24 * (dur / 20)}s`} repeatCount="indefinite" rotate="auto" keyPoints="0;1;1;0;0" keyTimes="0;.47;.5;.97;1" calcMode="linear" path={l.d} /></g>))}
               </g>); })}
           </g>
-          {!phone && <g className="mt-lead">{[0, -23, -46].map((x) => <g key={x} transform={`translate(${x - 8} 0)`}><rect x={-10.5} y={-7.4} width={21} height={14.8} rx={4.6} fill="#fffaf0" stroke="#c8262c" strokeWidth={2.8} /><rect x={-6} y={-3} width={12} height={6} rx={2} fill="#c8262c" /></g>)}<circle cx={5} cy={0} r={2.2} fill="#ffd27a" /></g>}
+          {!phone && <g className="mt-lead">{[0, -23, -46].map((x) => <g key={x} transform={`translate(${x - 8} 0)`}><rect x={-10.5} y={-7.4} width={21} height={14.8} rx={4.6} fill="#fffaf0" stroke="#e8452c" strokeWidth={2.8} /><rect x={-6} y={-3} width={12} height={6} rx={2} fill="#e8452c" /></g>)}<circle cx={5} cy={0} r={2.2} fill="#ffd27a" /></g>}
           {STATIONS.map((s, i) => {
             const [a, b] = s.at, x = (phone ? b : a) * U, y = (phone ? a : b) * U, n = s.lines.length, r = phone ? 10.5 + n * 0.9 : 17 + n * 2, k = (r * 1.12) / 24, right = phone ? (b <= 6 || s.key === "figma" ? 1 : -1) : 0;
             const t = phone && s.key === "blender" ? { x: 0, y: -r - 7, a: "middle" } : phone ? { x: right * (r + 6), y: 4.4, a: right > 0 ? "start" : "end" } : s.side === "up" ? { x: 0, y: -r - 12, a: "middle" } : s.side === "down" ? { x: 0, y: r + 26, a: "middle" } : s.side === "left" ? { x: -r - 9, y: 2, a: "end" } : { x: r + 11, y: 7, a: "start" };
@@ -143,7 +166,7 @@ export default function Metro() {
         <div className="mt-lines">
           {LINES.map((l) => <button type="button" key={l.id} className={lit && !lit.includes(l.id) ? "is-dim" : ""} style={{ "--c": l.color } as CSSProperties} onPointerEnter={(e) => { if (e.pointerType === "mouse") { setStop(""); setRide(l.id); } }} onPointerLeave={(e) => { if (e.pointerType === "mouse") setRide(""); }} onClick={() => { sfx.click(); setStop(""); setRide((r) => (r === l.id && matchMedia("(hover: none)").matches ? "" : l.id)); }}><i />{l.name}</button>)}
         </div>
-        <p className="mt-foot"><span>A short walk away:</span> {ON_FOOT.map((t) => t.label).join(", ")}</p>
+        <p className="mt-foot"><span>Change at Dadar for</span> {ON_FOOT.map((t) => t.label).join(", ")}</p>
       </div>
       <p className="mt-note" aria-live="polite">{station ? <><b>{station.label}</b> <span>{station.lines.length > 4 ? `${station.lines.length} lines change here` : list(station.lines.map(name))}</span></> : ride ? <><b>{name(ride)}</b> <span>{stops.length === 1 ? "one stop" : `${stops.length} stops`}</span></> : <span>{phone ? "Tap" : "Point at"} a station to see who stops there.</span>}</p>
     </div>

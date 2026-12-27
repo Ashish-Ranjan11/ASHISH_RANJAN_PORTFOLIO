@@ -135,10 +135,10 @@ export default function ShopScene({ live, frame, progress, onReady, lamp, sun, o
     // birds by day; after dark only a few petals are left in the air
     const air = makeAirborne(gl, frame.dark ? 12 : touch ? 22 : 46, !frame.dark);
 
-    const due = gate();
+    const due = gate(touch ? 24 : 30, 20);
     let W = 0, H = 0;
     const size = () => {
-      const r = cv.getBoundingClientRect(), scale = sharpness(r.width, r.height, touch ? 0.62 : 1.7, touch ? 1.4 : 1.4), w = Math.round(r.width * scale), h = Math.round(r.height * scale);
+      const r = cv.getBoundingClientRect(), scale = sharpness(r.width, r.height, touch ? (frame.day ? 0.36 : 0.62) : 1.7, 1.4), w = Math.round(r.width * scale), h = Math.round(r.height * scale);
       if (w && h && (w !== W || h !== H)) { W = cv.width = w; H = cv.height = h; }
     };
     const ro = new ResizeObserver(size); ro.observe(cv); const unpace = onPace(size);

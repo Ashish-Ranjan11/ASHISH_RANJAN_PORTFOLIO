@@ -38,7 +38,7 @@ export default function Beyond() {
     const under = ScrollTrigger.create({ trigger: root.current, start: "bottom bottom", onEnter: () => setLive(false), onLeaveBack: () => setLive(true) });
     const io = new IntersectionObserver(([e]) => setLive(e.isIntersecting && !under.isActive && under.progress === 0));
     // the pages are printed a little before they are needed, not on the frame they appear
-    const soon = new IntersectionObserver(([e]) => { setNear(e.isIntersecting); }, { rootMargin: "260% 0px" });
+    const soon = new IntersectionObserver(([e]) => { setNear(e.isIntersecting); }, { rootMargin: "60% 0px 260% 0px" });
     io.observe(root.current!); soon.observe(root.current!);
     return () => { st.kill(); under.kill(); io.disconnect(); soon.disconnect(); };
   }, [can3D]);

@@ -18,17 +18,17 @@ const AT: Record<string, [number, number, Station["side"]]> = {
 };
 
 export const LINES: Line[] = [
-  { id: "forge", name: "", color: "#c8262c", lane: 0, via: ["python", "numpy", [3, 2], "scikitlearn", "tensorflow", "pytorch", "huggingface", "opencv", "javascript", "fastapi", [11, 4], "react", "docker"] },
-  { id: "netraai", name: "", color: "#0f7a5f", lane: 1, via: ["python", "pytorch", [8, 5], "fastapi", [11, 4], "react"] },
-  { id: "atlas", name: "", color: "#e29a1f", lane: -1, via: ["python", "numpy", "pandas", [5, 1], [6, 2], "pytorch"] },
-  { id: "flint", name: "", color: "#7a4a24", lane: 0, via: ["python", [2, 4], [3, 4]] },
-  { id: "pulse", name: "", color: "#1f7fb8", lane: 1, via: ["python", "numpy", "pandas", "scikitlearn"] },
-  { id: "aneye", name: "", color: "#d8518b", lane: -1, via: ["pytorch", "opencv", "javascript", "react"] },
-  { id: "ashaconnect", name: "", color: "#ec6a2a", lane: 1, via: ["tailwindcss", "googlegemini", [9, 5], "javascript", "fastapi", "socketdotio", "jsonwebtokens", "sqlalchemy"] },
-  { id: "digidarshan", name: "", color: "#6a3fa0", lane: 0, via: ["typescript", "nextdotjs", "tailwindcss", [10, 7], "socketdotio", "jsonwebtokens", "sqlalchemy", "postgresql", [15, 5], [16, 4], "docker"] },
-  { id: "hackpath", name: "", color: "#8b9f22", lane: -1, via: ["javascript", "fastapi", [12, 5], "sqlalchemy", "postgresql", "react", "docker"] },
-  { id: "site", name: "This website", color: "#12a0a8", lane: -1, via: ["figma", "blender", "threedotjs", "gsap", [4, 6], "typescript", "nextdotjs"] },
-  { id: "wematch", name: "", color: "#2f4154", lane: 0, via: ["huggingface", [8, 1], "sqlite"] },
+  { id: "forge", name: "", color: "#e8452c", lane: 0, via: ["python", "numpy", [3, 2], "scikitlearn", "tensorflow", "pytorch", "huggingface", "opencv", "javascript", "fastapi", [11, 4], "react", "docker"] },
+  { id: "netraai", name: "", color: "#f3e6ca", lane: 1, via: ["python", "pytorch", [8, 5], "fastapi", [11, 4], "react"] },
+  { id: "atlas", name: "", color: "#f2b134", lane: -1, via: ["python", "numpy", "pandas", [5, 1], [6, 2], "pytorch"] },
+  { id: "flint", name: "", color: "#c08a5a", lane: 0, via: ["python", [2, 4], [3, 4]] },
+  { id: "pulse", name: "", color: "#6fb1dc", lane: 1, via: ["python", "numpy", "pandas", "scikitlearn"] },
+  { id: "aneye", name: "", color: "#f2977f", lane: -1, via: ["pytorch", "opencv", "javascript", "react"] },
+  { id: "ashaconnect", name: "", color: "#ff8a35", lane: 1, via: ["tailwindcss", "googlegemini", [9, 5], "javascript", "fastapi", "socketdotio", "jsonwebtokens", "sqlalchemy"] },
+  { id: "digidarshan", name: "", color: "#a98be0", lane: 0, via: ["typescript", "nextdotjs", "tailwindcss", [10, 7], "socketdotio", "jsonwebtokens", "sqlalchemy", "postgresql", [15, 5], [16, 4], "docker"] },
+  { id: "hackpath", name: "", color: "#d8c98a", lane: -1, via: ["javascript", "fastapi", [12, 5], "sqlalchemy", "postgresql", "react", "docker"] },
+  { id: "site", name: "This website", color: "#58c4c0", lane: -1, via: ["figma", "blender", "threedotjs", "gsap", [4, 6], "typescript", "nextdotjs"] },
+  { id: "wematch", name: "", color: "#93a5b8", lane: 0, via: ["huggingface", [8, 1], "sqlite"] },
 ].map((l) => ({ ...l, name: PROJECTS.find((p) => p.id === l.id)?.title ?? l.name } as Line));
 
 const label = Object.fromEntries(STACK.map((s) => [s.key, s.label]));

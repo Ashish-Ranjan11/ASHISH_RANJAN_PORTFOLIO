@@ -1,10 +1,10 @@
 "use client";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
-import { Environment, Lightformer, RoundedBox } from "@react-three/drei";
+import { Environment, Lightformer } from "@react-three/drei";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import Tick from "./Tick";
-import { FACE_H, FACE_SCALE, FACE_W, CTA_FROM, LINKS, drawFront, drawStrap, loadFaceAssets } from "@/lib/badgeFace";
+import { CTA_FROM, LINKS, drawStrap, loadFace } from "@/lib/badgeFace";
 import { sfx } from "@/lib/audio";
 
 // card, in world units (camera sees roughly 2.8 x 4.2 at z = 0)
@@ -15,9 +15,9 @@ const CARD_R = 0.17;
 
 // lanyard
 const LINKS_N = 12;
-const SEG = 0.145;
-const CLIP = 0.26; // strap end to the top edge of the card
-const STRAP_W = 0.12;
+const SEG = 0.112;
+const CLIP = 0.3; // strap end to the top edge of the card
+const STRAP_W = 0.2;
 const STRAP_TILE = STRAP_W * 8; // the print tile is 1:8
 const SAMPLES = 48;
 const ANCHOR_Y = 2.55; // just above the top of the frame
@@ -30,7 +30,7 @@ const ITERATIONS = 10;
 const CARD_INV_MASS = 0.18;
 const DROP_HEIGHT = 3.4;
 
-type Faces = { front: THREE.CanvasTexture; strap: THREE.CanvasTexture };
+type Faces = { front: THREE.Texture; strap: THREE.CanvasTexture };
 
 type Grab = { t: number; z: number; x: number; y: number; moved: number; at: number; write: boolean };
 
@@ -63,7 +63,6 @@ function createSim() {
     yaw: 0, yawVel: 0, yawTarget: 0,
     time: 0, acc: 0,
     grab: null as Grab | null,
-    pane: null as HTMLElement | null, // the frosted sheet under the canvas
     pointer: new THREE.Vector2(),
     target: new THREE.Vector3(),
     geo,
@@ -240,20 +239,6 @@ function outline(w: number, h: number, r: number) {
   return s;
 }
 
-const _c = new THREE.Vector3(), _r = new THREE.Vector3(), _b = new THREE.Vector3();
-/**
- * What's behind the glass is the page itself, which WebGL can't see. So a frosted pane sits under
- * the canvas and is laid over the card's projection each frame, and the browser does the blurring.
- */
-function lay(pane: HTMLElement, card: THREE.Object3D, camera: THREE.Camera, w: number, h: number) {
-  const px = (v: THREE.Vector3) => { v.applyMatrix4(card.matrix).project(camera); v.x = (v.x + 1) * 0.5 * w; v.y = (1 - v.y) * 0.5 * h; return v; };
-  px(_c.set(0, 0, 0)); px(_r.set(CARD_W / 2, 0, 0)); px(_b.set(0, -CARD_H / 2, 0));
-  const a = (_r.x - _c.x) / (PANE_W / 2), b = (_r.y - _c.y) / (PANE_W / 2), c = (_b.x - _c.x) / (PANE_H / 2), d = (_b.y - _c.y) / (PANE_H / 2);
-  pane.style.visibility = "visible";
-  pane.style.transform = `matrix(${a.toFixed(4)},${b.toFixed(4)},${c.toFixed(4)},${d.toFixed(4)},${(_c.x - PANE_W / 2).toFixed(2)},${(_c.y - PANE_H / 2).toFixed(2)})`;
-}
-const PANE_W = 240, PANE_H = 384;
-
 /** True while a released card is still moving or turning (used to stop frames under reduced motion). */
 function moving(sim: Sim) {
   const b = sim.p[LINKS_N + 1];
@@ -303,17 +288,15 @@ function useFaces() {
     let dead = false;
     let made: Faces | null = null;
     const aniso = Math.min(8, gl.capabilities.getMaxAnisotropy());
-    loadFaceAssets().then((avatar) => {
+    loadFace().then((img) => {
       if (dead) return;
-      const fw = FACE_W * FACE_SCALE, fh = FACE_H * FACE_SCALE;
-      const face = (draw: (g: CanvasRenderingContext2D) => void) =>
-        makeTexture(fw, fh, (g) => { g.scale(FACE_SCALE, FACE_SCALE); draw(g); }, aniso);
+      const front = new THREE.Texture(img); front.colorSpace = THREE.SRGBColorSpace; front.anisotropy = aniso; front.needsUpdate = true;
       const strap = makeTexture(128, 1024, (g) => drawStrap(g, 128, 1024), aniso);
       strap.wrapT = THREE.RepeatWrapping;
       strap.flipY = false;
-      made = { front: face((g) => drawFront(g, avatar)), strap };
+      made = { front, strap };
       setFaces(made);
-    });
+    }).catch(() => {});
     return () => {
       dead = true;
       if (made) { made.front.dispose(); made.strap.dispose(); }
@@ -340,13 +323,12 @@ function Lanyard({ faces, live, still }: { faces: Faces; live: boolean; still: b
   useEffect(() => {
     const sim = (simRef.current ??= createSim());
     strapMesh.current!.geometry = sim.geo;
-    sim.pane = gl.domElement.closest(".badge-scene")!.querySelector(".badge-pane");
     layRest(sim);
     if (still) {
       sim.started = true;
       invalidate();
     }
-  }, [still, invalidate, gl]);
+  }, [still, invalidate]);
 
   useEffect(() => () => simRef.current?.geo.dispose(), []);
 
@@ -439,7 +421,7 @@ function Lanyard({ faces, live, still }: { faces: Faces; live: boolean; still: b
 
   useFrame((state, delta) => {
     const sim = getSim();
-    if (!sim.started) { card.current!.visible = false; strapMesh.current!.visible = false; if (sim.pane) sim.pane.style.visibility = "hidden"; return; }
+    if (!sim.started) { card.current!.visible = false; strapMesh.current!.visible = false; return; }
     if (!still || sim.grab) {
       sim.acc += Math.min(delta, 0.1);
       let n = 0;
@@ -451,20 +433,18 @@ function Lanyard({ faces, live, still }: { faces: Faces; live: boolean; still: b
       state.invalidate();
     }
     pose(sim, card.current!);
-    if (sim.pane) lay(sim.pane, card.current!, state.camera, state.size.width, state.size.height);
     card.current!.visible = true;
     strapMesh.current!.visible = true;
   });
 
-  // Glass on a dark page: the slab adds only what it reflects (clearcoat, a little iridescence),
-  // so its edges catch the light and everything else stays see-through.
+  // The lamination: it adds only what it reflects, so glare slides over the print as the card turns.
   const glass = useMemo(() => new THREE.MeshPhysicalMaterial({
     color: "#000000",
     metalness: 0,
     roughness: 0.08,
     clearcoat: 1,
     clearcoatRoughness: 0.04,
-    iridescence: 0.6,
+    iridescence: 0.35,
     iridescenceIOR: 1.3,
     iridescenceThicknessMinimum: 160,
     iridescenceThicknessMaximum: 480,
@@ -479,13 +459,18 @@ function Lanyard({ faces, live, still }: { faces: Faces; live: boolean; still: b
     blendDstAlpha: THREE.OneFactor,
     depthWrite: false,
   }), []);
-  const metal = useMemo(() => new THREE.MeshStandardMaterial({ color: "#e2c48a", metalness: 1, roughness: 0.22, envMapIntensity: 1.3 }), []);
-  const [slab, sheet] = useMemo(() => {
+  const metal = useMemo(() => new THREE.MeshStandardMaterial({ color: "#dfe2e6", metalness: 1, roughness: 0.16, envMapIntensity: 1.5 }), []);
+  const board = useMemo(() => new THREE.MeshStandardMaterial({ color: "#d3c8b0", roughness: 0.7 }), []);
+  const hook = useMemo(() => new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0, 0.105], [0.045, 0.06], [0.058, -0.005], [0.03, -0.062], [-0.022, -0.066], [-0.05, -0.02]].map(([x, y]) => new THREE.Vector3(x, y, 0))), 28, 0.0165, 10), []);
+  const [slab, sheet, print] = useMemo(() => {
     const e = 0.014, body = new THREE.ExtrudeGeometry(outline(CARD_W - e * 2, CARD_H - e * 2, CARD_R - e), { depth: CARD_D - e * 2, bevelSize: e, bevelThickness: e, bevelSegments: 4, curveSegments: 14 });
     body.translate(0, 0, -CARD_D / 2 + e);
-    return [body, new THREE.ShapeGeometry(outline(CARD_W - 0.02, CARD_H - 0.02, CARD_R - 0.01), 14)];
+    // the picture is cut to the card's own outline, so its corners are real
+    const cut = new THREE.ShapeGeometry(outline(CARD_W - 0.012, CARD_H - 0.012, CARD_R - 0.006), 14), at = cut.attributes.position, uv = cut.attributes.uv as THREE.BufferAttribute;
+    for (let i = 0; i < at.count; i++) uv.setXY(i, at.getX(i) / CARD_W + 0.5, at.getY(i) / CARD_H + 0.5);
+    return [body, new THREE.ShapeGeometry(outline(CARD_W - 0.02, CARD_H - 0.02, CARD_R - 0.01), 14), cut];
   }, []);
-  useEffect(() => () => { glass.dispose(); metal.dispose(); slab.dispose(); sheet.dispose(); }, [glass, metal, slab, sheet]);
+  useEffect(() => () => { [glass, metal, board, slab, sheet, print, hook].forEach((d) => d.dispose()); }, [glass, metal, board, slab, sheet, print, hook]);
 
   return (
     <>
@@ -494,23 +479,21 @@ function Lanyard({ faces, live, still }: { faces: Faces; live: boolean; still: b
       </mesh>
 
       <group ref={card} visible={false} onPointerDown={onDown} onPointerMove={onHover} onPointerOut={onLeave}>
-        <mesh geometry={slab} material={glass} />
+        <mesh geometry={slab} material={board} />
         <mesh position={[0, 0, CARD_D / 2 + 0.002]}>
-          <planeGeometry args={[CARD_W, CARD_H]} />
-          <meshBasicMaterial map={faces.front} transparent toneMapped={false} depthWrite={false} side={THREE.DoubleSide} />
+          <primitive object={print} attach="geometry" />
+          <meshBasicMaterial map={faces.front} toneMapped={false} />
         </mesh>
         {/* a polished sheet over the print, so glare slides across it as it turns */}
         <mesh position={[0, 0, CARD_D / 2 + 0.006]} geometry={sheet} material={glass} raycast={() => null} />
 
-        {/* clip: a clamp biting the slot, a short neck, and the ring the strap loops through */}
+        {/* a swivel clasp: the hook through the slot, its thumb lever, the barrel, and the ring the strap loops through */}
         <group position={[0, CARD_H / 2, 0]}>
-          <RoundedBox args={[0.2, 0.16, 0.075]} radius={0.025} smoothness={3} position={[0, -0.03, 0]} material={metal} />
-          <mesh position={[0, 0.09, 0]} material={metal}>
-            <boxGeometry args={[0.07, 0.1, 0.03]} />
-          </mesh>
-          <mesh position={[0, CLIP - 0.03, 0]} rotation={[0, Math.PI / 2, 0]} material={metal}>
-            <torusGeometry args={[0.06, 0.016, 10, 28]} />
-          </mesh>
+          <mesh geometry={hook} material={metal} position={[0, -0.03, 0.035]} />
+          <mesh position={[-0.052, 0.035, 0.035]} rotation={[0, 0, -0.12]} material={metal}><capsuleGeometry args={[0.012, 0.085, 4, 10]} /></mesh>
+          <mesh position={[0, 0.115, 0.03]} material={metal}><cylinderGeometry args={[0.026, 0.044, 0.09, 20]} /></mesh>
+          <mesh position={[0, 0.172, 0.02]} material={metal}><cylinderGeometry args={[0.04, 0.04, 0.022, 20]} /></mesh>
+          <mesh position={[0, CLIP - 0.055, 0.005]} scale={[1.55, 0.72, 1]} material={metal}><torusGeometry args={[0.08, 0.014, 10, 36]} /></mesh>
         </group>
       </group>
     </>
@@ -559,7 +542,6 @@ export default function BadgeScene() {
 
   return (
     <div ref={wrap} className="badge-scene">
-      <div className="badge-behind" aria-hidden><div className="badge-pane" /></div>
       <Canvas
         className="badge-gl"
         eventSource={wrap as React.RefObject<HTMLElement>}

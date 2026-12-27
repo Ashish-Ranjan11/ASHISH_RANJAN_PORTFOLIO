@@ -77,8 +77,12 @@ function write(g: CanvasRenderingContext2D, w: number, h: number) {
   FACTS.forEach(([a, b], i) => { const x = m + fw * i; g.fillStyle = red; bodoni((tall ? 20 : 32) * k, false, true); g.fillText(a, x, fy); g.fillStyle = soot; plain((tall ? 10.6 : 13.6) * k); wrap(g, b, x, fy + (tall ? 14 : 21) * k, fw - 8, 12 * k); });
 }
 
-/** Everyone at work on the case. The first four are the models; the last one signs it off. */
-const HANDS = [["Sentence-BERT", "#1d6156"], ["EfficientNet", "#a8285a"], ["CNN-BiLSTM", "#b3601a"], ["RetinaFace", "#3f4a78"], ["Ashish", "#1c120d"]];
+/**
+ * Everyone at work on the case. Four models read a print each, I sign it off, and behind each model
+ * comes the method that finds the evidence. The last two are on the case file itself.
+ */
+const HANDS = [["Sentence-BERT", "#1d6156"], ["EfficientNet", "#a8285a"], ["CNN-BiLSTM", "#b3601a"], ["RetinaFace", "#3f4a78"], ["Ashish", "#1c120d"],
+  ["Stylometry", "#2f7d5b"], ["Grad-CAM", "#c2413a"], ["LFCC", "#8a5a12"], ["Temporal", "#5a4a94"], ["SHAP", "#8e1d24"], ["Report", "#37546b"]];
 /** F.O.R.G.E.'s own line, a word at a time as each part of it happens. */
 const MOTTO = ["Detect.", "Explain.", "Authenticate."];
 
@@ -127,7 +131,20 @@ export default function About() {
           .call(() => { setSeen((s) => s | (1 << i)); sfx.cursor(i); }, undefined, t + 1.95)
           .to(c, { ...go(small ? 0.5 : 0.4, small ? 0.62 : 0.965), duration: 0.6, ease: "power2.inOut" }, t + 2.35);
         if (small) tl!.to(c, { opacity: 0, duration: 0.4 }, t + 2.9);
+        // the second pair of hands gets there as the model finishes reading, and the mark goes on
+        const d = hands[5 + i];
+        tl!.fromTo(d, { x: i % 2 ? W + 60 : W * 0.46, y: i < 2 ? H * 0.5 : H + 50, opacity: 1 }, { ...go(0.2, 0.3), duration: 0.75, ease: "power3.out" }, t + 1.2)
+          .to(d, { ...go(small ? 0.3 : 0.5, small ? 0.28 : 0.53), duration: 0.6, ease: "power2.inOut" }, t + 2.1);
+        if (small) tl!.to(d, { opacity: 0, duration: 0.4 }, t + 3.1);
       });
+      // and two more on the file: one behind the verdicts, one typing up the report
+      const [shap, report] = hands.slice(9);
+      tl.fromTo(shap, { x: W * 0.3, y: H + 40, opacity: 1 }, { ...on(file, small ? 0.62 : 0.24, 0.84), duration: 0.8, ease: "power3.out" }, 2.1)
+        .to(shap, { ...on(file, small ? 0.8 : 0.555, small ? 0.9 : 0.785), duration: 0.7, ease: "sine.inOut" }, 3)
+        .fromTo(report, { x: -90, y: H * 0.7, opacity: 1 }, { ...on(file, small ? 0.1 : 0.5, 0.56), duration: 0.8, ease: "power3.out" }, 2.4)
+        .to(report, { ...on(file, small ? 0.6 : 0.8, small ? 0.62 : 0.6), duration: 0.5, ease: "sine.inOut" }, 3.3).to(report, { ...on(file, small ? 0.1 : 0.5, small ? 0.7 : 0.69), duration: 0.4, ease: "sine.inOut" }, 3.8)
+        .to(report, { ...on(file, small ? 0.5 : 0.17, small ? 0.76 : 0.72), duration: 0.8, ease: "power2.inOut" }, 4.3);
+      if (small) tl.to([shap, report], { opacity: 0, duration: 0.4 }, 5.3);
       const a = on(sign, 0, 0.55), b = on(sign, 1, 0.6);
       tl.call(() => setAct(2), undefined, 3.65).call(() => setAct(3), undefined, small ? 5 : 5.15);
       if (small) tl.to(me, { opacity: 0, duration: 0.4 }, 2.6);

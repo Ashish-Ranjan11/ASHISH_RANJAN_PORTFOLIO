@@ -30,7 +30,7 @@ const PETALS = [[27, 31, 18, 130, 9], [70, 86, 16, 80, 8], [78, 60, 13, 250, 8]]
 
 /**
  * Get in touch, as a wallet. Green silk rises over the reading table like something poured, and
- * closes over it. The hard problem is lying there: a badly knotted gold thread. It comes undone,
+ * closes over it. What it's about is lying there: a badly knotted gold thread. It comes undone,
  * runs across the cloth and sews it full of leaves, flowers and a swallow, while the wallet tips
  * up where the knot was and four pieces of stationery spring out and fan open. With a mouse the wallet
  * leans towards the pointer and each card catches the light. Every card is a real link.
@@ -110,13 +110,13 @@ export default function Wallet() {
   };
 
   return (
-    <section className="wl lb" ref={root} id="connect">
+    <section className={`wl lb${live ? "" : " is-away"}`} ref={root} id="connect">
       <div className="wl-stage">
         <div className="wl-silk" aria-hidden>
           <Silk color="#0f4a3e" sheenColor="#7fd9ad" speed={1.8} scale={1.2} sheen={0.4} depth={0.42} glow={0.2} noiseIntensity={0.5} paused={!live} dpr={0.5} intro={false} pour={pour} />
         </div>
         {PETALS.map(([x, y, size, r, t], i) => <i key={i} className="wl-petal" aria-hidden style={{ "--x": `${x}%`, "--y": `${y}%`, "--s": `${size}px`, "--r": `${r}deg`, "--t": `${t}s`, "--d": `${-i * 1.7}s` } as CSSProperties} />)}
-        <h2 className="wl-h display" aria-label="Got a hard problem?">{["Got", "a", "hard", "problem?"].map((w, i) => <span key={w} aria-hidden>{i > 0 && " "}<span className="wl-w">{[...w].map((c, k) => <span className="wl-c" key={k}>{c}</span>)}</span></span>)}</h2>
+        <h2 className="wl-h display" aria-label="Bring me your knots.">{["Bring", "me", "your", "knots."].map((w, i) => <span key={w} aria-hidden>{i > 0 && " "}<span className="wl-w">{[...w].map((c, k) => <span className="wl-c" key={k}>{c}</span>)}</span></span>)}</h2>
         <Thread yarnRef={yarn} />
 
         <div className="wl-left">

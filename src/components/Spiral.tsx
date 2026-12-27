@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties }
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { PROJECTS, type Project } from "@/data/projects";
+import { Octocat } from "./AppIcon";
 import { sfx } from "@/lib/audio";
 import { warmFilms } from "@/lib/films";
 import { useMagnetic } from "@/lib/magnetic";
@@ -128,7 +129,7 @@ export default function Spiral({ onOpen }: { onOpen: (p: Project) => void }) {
               <button type="button" className="sp-open" onClick={openActive} onMouseEnter={() => sfx.hover()}>
                 Open case file <span aria-hidden>→</span>
               </button>
-              <a className="sp-link" href={p.github} target="_blank" rel="noreferrer" onClick={() => sfx.click()}>GitHub ↗</a>
+              <a className="sp-link" href={p.github} target="_blank" rel="noreferrer" aria-label={`${p.title} on GitHub`} onClick={() => sfx.click()}><Octocat /></a>
             </div>
           </div>
         </div>
