@@ -354,6 +354,7 @@ function Lanyard({ faces, live, still }: { faces: Faces; live: boolean; still: b
     sim.anchorVel = 0;
     sim.anchor.set(0.3, ANCHOR_Y + DROP_HEIGHT, 0);
     layRest(sim, 0.45);
+    dispatchEvent(new Event("badge-drop"));
   }, [live, still]);
 
   // pointer: grab on the card, follow and release on the window so a fast drag never slips off

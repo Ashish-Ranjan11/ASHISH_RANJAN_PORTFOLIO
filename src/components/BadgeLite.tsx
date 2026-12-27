@@ -145,6 +145,7 @@ export default function BadgeLite() {
           pts[i] = { x, y, px: x, py: y };
         }
         el.classList.add("is-in");
+        dispatchEvent(new Event("badge-drop"));
       }
       if (started && !still) wake();
     }, { threshold: [0, 0.3] });

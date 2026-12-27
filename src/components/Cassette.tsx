@@ -57,11 +57,13 @@ export default function Cassette() {
       if (!s.held) return; const a = angle(e), d = ((a - s.last + 540) % 360) - 180; s.last = a; s.moved += Math.abs(d);
       const run = (-d * pack(s.hub ? s.at : 1 - s.at)) / 60; wind(run); s.v = run * 30;
     };
-    const up = () => { if (!s.held) return; s.held = false; if (s.moved < 4) { sfx.click(); toggle(); } };
+    const up = () => { s.held = false; };
+    // from the click that follows, which every phone counts as a real tap
+    const tap = () => { if (s.moved < 4) { sfx.click(); toggle(); } };
     const off = () => { s.held = false; };
-    el.addEventListener("pointerdown", down); el.addEventListener("pointermove", move); el.addEventListener("pointerup", up); el.addEventListener("pointercancel", off);
+    el.addEventListener("pointerdown", down); el.addEventListener("pointermove", move); el.addEventListener("pointerup", up); el.addEventListener("pointercancel", off); el.addEventListener("click", tap);
     lay();
-    return () => { cancelAnimationFrame(raf); io.disconnect(); el.removeEventListener("pointerdown", down); el.removeEventListener("pointermove", move); el.removeEventListener("pointerup", up); el.removeEventListener("pointercancel", off); };
+    return () => { cancelAnimationFrame(raf); io.disconnect(); el.removeEventListener("pointerdown", down); el.removeEventListener("pointermove", move); el.removeEventListener("pointerup", up); el.removeEventListener("pointercancel", off); el.removeEventListener("click", tap); };
   }, [on, toggle]);
 
   return (

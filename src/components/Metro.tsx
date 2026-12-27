@@ -67,13 +67,13 @@ export default function Metro() {
   useEffect(() => {
     const el = root.current!, svg = el.querySelector("svg")!, sec = el.closest("section")!, head = sec.querySelector<HTMLElement>(".stack-head");
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let shown = false, rest: ReturnType<typeof setTimeout>;
+    let dead = false, shown = false, rest: ReturnType<typeof setTimeout>;
     const run = new IntersectionObserver(([e]) => { shown = e.isIntersecting; el.classList.toggle("is-away", !shown); if (shown && !still) svg.unpauseAnimations(); else svg.pauseAnimations(); });
     run.observe(svg);
     // every train that moves repaints the map, so on a phone they wait at the platform while it scrolls
     const hold = () => { if (!shown || still) return; svg.pauseAnimations(); clearTimeout(rest); rest = setTimeout(() => { if (shown) svg.unpauseAnimations(); }, 220); };
     if (phone) addEventListener("scroll", hold, { passive: true });
-    const quit = () => { run.disconnect(); clearTimeout(rest); removeEventListener("scroll", hold); };
+    const quit = () => { dead = true; run.disconnect(); clearTimeout(rest); removeEventListener("scroll", hold); };
     const lines = gsap.utils.toArray<SVGGElement>(".mt-g", el), stops = gsap.utils.toArray<SVGGElement>(".mt-st", el), first = el.querySelector<SVGPathElement>(".mt-line")!, long = first.getTotalLength();
     const cam = el.querySelector<HTMLElement>(".mt-cam")!, tilt = el.querySelector<HTMLElement>(".mt-tilt")!, lead = el.querySelector<SVGGElement>(".mt-lead");
     // how far along the first line each of its stations is
@@ -83,6 +83,12 @@ export default function Metro() {
       for (let k = 0; k <= 160; k++) { const q = first.getPointAtLength((long * k) / 160), d = Math.hypot(q.x - m.e, q.y - m.f); if (d < near) { near = d; best = k / 160; } }
       return best;
     });
+    // each name sits on a small plate, cut to fit once the lettering has loaded
+    const plates = () => stops.forEach((g) => {
+      const t = g.querySelector<SVGTextElement>("text")!, b = t.getBBox(), px = phone ? 4.5 : 8, r = g.querySelector(".mt-plate")!; if (!b.width) return;
+      for (const [k, v] of [["x", b.x - px], ["y", b.y - (phone ? 0 : 1)], ["width", b.width + px * 2], ["height", b.height + (phone ? 0 : 2)]] as const) r.setAttribute(k, v.toFixed(1));
+    });
+    plates(); void document.fonts.load('500 20px "Jost"').then(() => { if (!dead) plates(); });
     const at = { p: 0 };
     const frame = () => {
       if (phone) return;
@@ -154,7 +160,7 @@ export default function Metro() {
                 onPointerEnter={() => { setStop(s.key); setRide(""); sfx.tick(); }} onFocus={() => setStop(s.key)} onClick={() => setStop(s.key)}>
                 {n > 3 && <circle className="mt-ring" r={r} style={{ "--w": `${i * 0.7}s` } as CSSProperties} />}
                 <g className="mt-pop"><circle r={r + (phone ? 9 : 6)} fill="transparent" /><circle className="mt-drop" r={r} cy={phone ? 2 : 4} /><circle className="mt-dot" r={r} /><path d={LOGO[s.key]?.p} transform={`scale(${k}) translate(-12 -12)`} /></g>
-                <text x={t.x} y={t.y} textAnchor={t.a as "start"}>{s.label}</text>
+                <rect className="mt-plate" rx={phone ? 3.5 : 5} /><text x={t.x} y={t.y} textAnchor={t.a as "start"}>{s.label}</text>
               </g>
             );
           })}

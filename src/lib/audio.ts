@@ -33,6 +33,24 @@ let sweepN: ToneNS.NoiseSynth;
 const LOOP = 16 * 4 * 60 / 83, EDGE = 0.5, LOUD = 0.8;
 let room: AudioContext | null = null, out: GainNode, tone: BiquadFilterNode, top: GainNode, ear: AnalyserNode, heard: Uint8Array<ArrayBuffer>, asleep = 0;
 
+/**
+ * An iPhone with its ring switch on silent also silences web audio, unless the page says it is
+ * playing something. New versions let us say so; on older ones a silent <audio> tag does the same.
+ */
+let hush: HTMLAudioElement | null = null;
+function claim(on: boolean) {
+  const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+  if (session) { try { session.type = on ? "playback" : "auto"; } catch { /* leave it be */ } return; }
+  if (!/iP(hone|ad|od)/.test(navigator.userAgent)) return;
+  if (!hush) {
+    const n = 4000, b = new DataView(new ArrayBuffer(44 + n)), text = (at: number, s: string) => { for (let i = 0; i < s.length; i++) b.setUint8(at + i, s.charCodeAt(i)); };
+    text(0, "RIFF"); b.setUint32(4, 36 + n, true); text(8, "WAVEfmt "); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true); b.setUint32(24, 8000, true); b.setUint32(28, 8000, true); b.setUint16(32, 1, true); b.setUint16(34, 8, true); text(36, "data"); b.setUint32(40, n, true);
+    for (let i = 0; i < n; i++) b.setUint8(44 + i, 128);
+    hush = new Audio(URL.createObjectURL(new Blob([b.buffer], { type: "audio/wav" }))); hush.loop = true; hush.setAttribute("playsinline", "");
+  }
+  if (on) void hush.play().catch(() => { /* the music still plays with the ringer on */ }); else hush.pause();
+}
+
 function music() {
   room = new AudioContext({ latencyHint: "playback" });
   void room.resume();
@@ -53,13 +71,20 @@ function music() {
   }).catch(() => { /* no music, the rest still works */ });
 }
 
-/** Call this from a click. The music starts loading straight away and fades in when it's here. */
-export async function startAudio() {
+/**
+ * Call this from a click. The music is started there and then, inside the tap, because a phone won't
+ * allow it any later; the small sounds are a bigger download and turn up when they turn up.
+ */
+export function startAudio() {
   if (started) return;
   started = true;
   music();
+  void voices().catch(() => { /* the music doesn't need them */ });
+}
+
+async function voices() {
   const T = await import("tone");
-  await T.start();
+  void T.start();
   T.getContext().lookAhead = 0.03;
   const master = new T.Volume(-8).connect(new T.Limiter(-3).toDestination());
 
@@ -145,6 +170,7 @@ export function level(): number {
 
 export function toggleMute() {
   muted = !muted;
+  claim(!muted);
   if (room) {
     clearTimeout(asleep);
     if (!muted) void room.resume();
@@ -161,5 +187,12 @@ export function toggleMute() {
 export const isMuted = () => muted;
 export function onMute(f: (m: boolean) => void) { listeners.add(f); return () => { listeners.delete(f); }; }
 
-// nobody wants a tab in the background, or a phone in a pocket, to keep playing
-if (typeof document !== "undefined") document.addEventListener("visibilitychange", () => { if (room && !muted) void (document.hidden ? room.suspend() : room.resume()); });
+if (typeof document !== "undefined") {
+  // nobody wants a tab in the background, or a phone in a pocket, to keep playing
+  document.addEventListener("visibilitychange", () => { if (!room || muted) return; void (document.hidden ? room.suspend() : room.resume()); if (hush) { if (document.hidden) hush.pause(); else void hush.play().catch(() => {}); } });
+  // a phone call or another app can stop the sound; the next tap brings it back
+  document.addEventListener("click", () => {
+    if (muted) return;
+    for (const c of [room, Tone?.getContext().rawContext as AudioContext | undefined]) if (c && c.state !== "running") void c.resume();
+  });
+}

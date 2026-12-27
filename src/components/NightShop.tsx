@@ -43,9 +43,10 @@ export default function NightShop() {
   useEffect(() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) { const id = requestAnimationFrame(() => { setShut(true); setHere(true); }); return () => cancelAnimationFrame(id); }
     const el = root.current!.parentElement!;
-    // the sun has started down before the picture stops moving, and is gone by two thirds of the way
-    const set = ScrollTrigger.create({ trigger: el, start: "top 35%", end: "bottom bottom", onUpdate: (s) => { sun.current = 1 - Math.min(1, s.progress / 0.68); }, onRefresh: (s) => { sun.current = 1 - Math.min(1, s.progress / 0.68); } });
-    const close = ScrollTrigger.create({ trigger: el, start: "bottom bottom+=42%", end: "max", onEnter: () => { setShut(true); light(false); }, onLeaveBack: () => light(true) });
+    // the sun has started down before the picture stops moving, and is gone well before half way, so the name isn't left to the last bit of scroll
+    const DOWN = 0.4, half = () => (el.offsetHeight - innerHeight * 0.65) * (1 - DOWN);
+    const set = ScrollTrigger.create({ trigger: el, start: "top 35%", end: "bottom bottom", onUpdate: (s) => { sun.current = 1 - Math.min(1, s.progress / DOWN); }, onRefresh: (s) => { sun.current = 1 - Math.min(1, s.progress / DOWN); } });
+    const close = ScrollTrigger.create({ trigger: el, start: () => `bottom bottom+=${Math.round(half())}`, end: "max", invalidateOnRefresh: true, onEnter: () => { setShut(true); light(false); }, onLeaveBack: () => light(true) });
     // the message box is lowered in as soon as there's a shop front to hang it on
     const greet = ScrollTrigger.create({ trigger: el, start: "top 38%", onEnter: () => setHere(true), onLeaveBack: () => setHere(false) });
     return () => { set.kill(); close.kill(); greet.kill(); };

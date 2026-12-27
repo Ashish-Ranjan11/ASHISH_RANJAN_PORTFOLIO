@@ -54,10 +54,37 @@ void main() {
   hot *= 1. - k.r * .16;
   c = mix(c + GOLD * burn * .75, hot, sheet);
   // the sheet has a torn, grainy edge, seen only while the camera is low
-  vec2 m2 = min(v, 1. - v) * vec2(ar, 1.); c = mix(INK, c, smoothstep(.02, .16, min(m2.x, m2.y) + (field(g * 6.) - .5) * .12 + rough * 1.5));
+  vec2 m2 = min(v, 1. - v) * vec2(ar, 1.); float slim = step(ar, 1.); c *= 1. + slim * .28; c = mix(INK, c, smoothstep(.02 - slim * .03, .16 - slim * .11, min(m2.x, m2.y) + (field(g * 6.) - .5) * .12 + rough * 1.5));
   // leaving: it dries out in grain
   c = mix(c, INK, smoothstep(0., .25, gone * 1.35 - field(g * 5. + 60.) + rough * 3.));
-  o = vec4(c * (1. + (speck - .5) * .2) + (speck - .5) * .014, 1.);
+  o = vec4(c * (1. + (speck - .5) * .2) + (speck - .5) * .014, sea);
+}`;
+/**
+ * What a phone runs. The shader above is asked for one good picture, and this lays the parts that
+ * move over it: a swell on the water, the lamps, the opening and the way out. The slow parts are
+ * skipped whenever they have nothing to show.
+ */
+const LIGHT = `#version 300 es
+precision highp float; in vec2 v; out vec4 o;
+uniform sampler2D plate, lamps; uniform float t, up, gone, ar; uniform vec3 drop;
+const vec3 INK = vec3(.058, .038, .036), RED = vec3(.8, .184, .11), EMBER = vec3(.91, .38, .12), GOLD = vec3(.91, .65, .18);
+float h(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float n(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.), f.x), f.y); }
+void main() {
+  vec2 g = v * vec2(ar, 1.), w = v;
+  if (drop.z < 2.) { vec2 e = g - drop.xy * vec2(ar, 1.); float l = length(e); w += normalize(e + 1e-5) * exp(-pow((l - drop.z * .55) * 13., 2.)) * exp(-drop.z * 2.4) * .03; }
+  vec4 k = texture(plate, w); vec3 c = k.rgb;
+  if (k.a > .1) c += vec3(.022, .036, .06) * k.a * smoothstep(.5, .515, n(vec2(g.x * 5. - t * .06, g.y * 11. + t * .1)));
+  c += GOLD * texture(lamps, vec2(w.x, 1. - w.y)).r * .4 * sin(t * 1.7 + g.y * 40.);
+  if (up < 1.) {
+    float a = up * 1.85 - length((g - vec2(.32 * ar, .56)) * vec2(.75, 1.)) - (n(g * 5. + 20.) * .7 + n(g * 13.) * .3 - .5) * .8, sheet = 1. - smoothstep(0., .014, a);
+    float m = n(g * 2.4 + vec2(-t * .1, t * .06) + 40.); vec3 hot = mix(vec3(.5, .08, .06), RED, smoothstep(.24, .25, m)); hot = mix(hot, EMBER, smoothstep(.5, .51, m)); hot = mix(hot, GOLD, smoothstep(.72, .73, m));
+    vec2 m2 = min(v, 1. - v) * vec2(ar, 1.); hot = mix(INK, hot, smoothstep(-.01, .06, min(m2.x, m2.y)));
+    c = mix(c + GOLD * (1. - smoothstep(0., .07, a)) * .75, hot, sheet);
+  }
+  c = mix(INK, c, smoothstep(0., .2, 1. - v.y));
+  if (gone > 0.) c = mix(c, INK, smoothstep(0., .25, gone * 1.35 - n(g * 9. + 60.)));
+  o = vec4(c, 1.);
 }`;
 
 /** What the scroll and the map tell the field: how far it has opened, and how far it has gone again. */
@@ -69,20 +96,37 @@ export default function CityField({ tall, flood }: { tall: boolean; flood: React
   useEffect(() => {
     const cv = ref.current!, gl = cv.getContext("webgl2", { alpha: false, antialias: false, powerPreference: "high-performance" }); if (!gl) return;
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const pr = gl.createProgram()!;
-    for (const [k, src] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]] as const) { const s = gl.createShader(k)!; gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(pr, s); }
-    gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { console.error(gl.getProgramInfoLog(pr)); return; }
-    gl.useProgram(pr); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.bindAttribLocation(pr, 0, "p"); gl.vertexAttribPointer(gl.getAttribLocation(pr, "p"), 2, gl.FLOAT, false, 0, 0);
-    const at = Object.fromEntries(["t", "up", "gone", "ar", "size", "hand", "drop"].map((n) => [n, gl.getUniformLocation(pr, n)]));
+    const build = (frag: string) => {
+      const pr = gl.createProgram()!;
+      for (const [k, src] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, frag]] as const) { const s = gl.createShader(k)!; gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(pr, s); }
+      gl.bindAttribLocation(pr, 0, "p"); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { console.error(gl.getProgramInfoLog(pr)); return null; }
+      gl.useProgram(pr); ["ground", "lamps", "plate"].forEach((n, unit) => gl.uniform1i(gl.getUniformLocation(pr, n), unit));
+      return { pr, at: Object.fromEntries(["t", "up", "gone", "ar", "size", "hand", "drop"].map((n) => [n, gl.getUniformLocation(pr, n)])) };
+    };
+    const full = build(FRAG), light = tall ? build(LIGHT) : null; if (!full || (tall && !light)) return;
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    const plate = light ? gl.createTexture() : null, frame = light ? gl.createFramebuffer() : null; let fresh = false;
     const hand = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5, vx: 0, vy: 0 }, drop = { x: 0.5, y: 0.5, at: -9 };
-    let raf = 0, seen = false, ready = false, time = 0, was = 0; const due = tall ? gate(14, 4) : gate(30, 20);
-    const fit = () => { const w = cv.offsetWidth, h = cv.offsetHeight, k = sharpness(w, h, tall ? 0.2 : 1, 1); cv.width = Math.max(1, Math.round(w * k)); cv.height = Math.max(1, Math.round(h * k)); gl.viewport(0, 0, cv.width, cv.height); };
-    const draw = () => {
-      gl.uniform1f(at.t, time + 20); gl.uniform1f(at.up, flood.current.up); gl.uniform1f(at.gone, flood.current.gone); gl.uniform1f(at.ar, cv.width / cv.height); gl.uniform2f(at.size, cv.width, cv.height);
+    let raf = 0, seen = false, ready = false, time = 0, was = 0; const due = tall ? gate(8, 1) : gate(30, 20), rush = gate(24, 14);
+    const fit = () => { const w = cv.offsetWidth, h = cv.offsetHeight, k = sharpness(w, h, tall ? 0.72 : 1, tall ? 1.6 : 1); cv.width = Math.max(1, Math.round(w * k)); cv.height = Math.max(1, Math.round(h * k)); gl.viewport(0, 0, cv.width, cv.height); fresh = false; };
+    const pass = ({ pr, at }: NonNullable<typeof full>, time: number, up: number, gone: number) => {
+      gl.useProgram(pr); gl.uniform1f(at.t, time + 20); gl.uniform1f(at.up, up); gl.uniform1f(at.gone, gone); gl.uniform1f(at.ar, cv.width / cv.height); gl.uniform2f(at.size, cv.width, cv.height);
       gl.uniform4f(at.hand, hand.x, 1 - hand.y, hand.vx, -hand.vy); gl.uniform3f(at.drop, drop.x, 1 - drop.y, Math.min(9, time - drop.at)); gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
+    const draw = () => {
+      const f = flood.current; if (!light) return pass(full, time, f.up, f.gone);
+      if (!fresh) {
+        gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, plate); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, cv.width, cv.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+        gl.bindTexture(gl.TEXTURE_2D, null); gl.bindFramebuffer(gl.FRAMEBUFFER, frame); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, plate, 0);
+        pass(full, 99, 1, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindTexture(gl.TEXTURE_2D, plate); fresh = true;
+      }
+      pass(light, time, f.up, f.gone);
+    };
     const tick = (now: number) => {
-      raf = seen && ready && !still ? requestAnimationFrame(tick) : 0; if (!due(now)) return;
+      raf = seen && ready && !still ? requestAnimationFrame(tick) : 0; 
+      // on a phone nothing is drawn under a moving thumb; only the opening runs quicker
+      const f = flood.current, opening = tall && (f.up < 1 || f.gone > 0) && f.up > 0; if (!(opening ? rush : due)(now)) return;
       const dt = Math.min(0.06, (now - was) / 1000); was = now; time += dt;
       const k = 1 - Math.exp(-dt * 7), dx = (hand.tx - hand.x) * k, dy = (hand.ty - hand.y) * k; hand.x += dx; hand.y += dy;
       const lim = (n: number) => Math.max(-0.075, Math.min(0.075, n)); hand.vx += (lim(dx * 3.4) - hand.vx) * k; hand.vy += (lim(dy * 3.4) - hand.vy) * k;
@@ -100,7 +144,7 @@ export default function CityField({ tall, flood }: { tall: boolean; flood: React
       img.onload = () => {
         gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img); gl.generateMipmap(gl.TEXTURE_2D);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-        gl.uniform1i(gl.getUniformLocation(pr, name), unit); done();
+        done();
       };
       img.src = `/shop/${name}-${tall ? "tall" : "wide"}.webp`;
     }));

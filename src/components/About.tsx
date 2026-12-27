@@ -184,7 +184,7 @@ export default function About() {
   }, []);
 
   return (
-    <section ref={root} className="about dk" id="about" data-land="0.3">
+    <section ref={root} className="about dk" id="about" data-land="0.14">
       <div className="dk-stage">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="dk-room" src="/shop/darkroom.webp" alt="" loading="lazy" decoding="async" />

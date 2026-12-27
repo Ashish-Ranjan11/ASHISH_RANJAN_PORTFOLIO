@@ -158,5 +158,5 @@ def sheet(name, x0, y0, w, h, at, px, cell, block, seed):
 
 
 wide = sheet("wide", -420, -330, 2412, 1400, lambda lon, lat: ((lat - 18.894) * 4240 + 14, (lon - 72.7763) * KX * 4240 - 34), 2048 / 2412, 118, 25, 11)
-tall = sheet("tall", -30, -190, 438, 1080, lambda lon, lat: ((lon - 72.7763) * KX * 1840 + 14, (19.27 - lat) * 1840 - 6), 2.3, 52, 10.5, 5)
+tall = sheet("tall", -30, -190, 438, 1080, lambda lon, lat: ((lon - 72.7763) * KX * 1840 + 14, (19.27 - lat) * 1840 - 6), 2.75, 84, 17, 5)
 (ROOT / "src/data/mumbai.json").write_text(json.dumps({"wide": wide, "tall": tall}, separators=(",", ":")) + "\n")

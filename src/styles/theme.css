@@ -56,7 +56,7 @@ html.on-light .hud-tl { color: var(--soot); }
 
 /* ---------- introduction: the signboard ---------- */
 /* the introduction: a page still being corrected in red pen */
-@font-face { font-family: "Hammersmith"; src: url("/fonts/hammersmith.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Jost"; src: url("/fonts/jost.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: "Pen"; src: url("/fonts/pen.woff2") format("woff2"); font-display: swap; }
 .statement { background: var(--sign); color: var(--soot); padding: 0; height: 330vh; --red: #b3202b; }
 .st-page { position: sticky; top: 0; height: 100vh; overflow: hidden; padding: 11.5vh clamp(28px, 6vw, 118px) 4vh; display: flex; flex-direction: column; justify-content: space-between; isolation: isolate; }
@@ -251,8 +251,8 @@ button.lg:hover::after, .hero-horn:hover span::after, .sp-open:hover::after, .sp
 .ft .ft-a:hover { color: #ffd27a; } .ft .ft-a::after { background: #ffd27a; }
 .ft .ft-now { color: #fff1d8; } .ft .ft-now .dim { color: rgba(255, 239, 212, .7); }
 .ft .ft-dot { background: #a9d873; box-shadow: 0 0 0 4px rgba(169, 216, 115, .22); }
-.ft-dusk { height: 230vh; } .ft-dusk .ft-night { position: sticky; top: 0; }
-@media (max-width: 760px) { .ft-dusk { height: calc(100svh + 95vh); } .ft-dusk .ft-night { top: 0; } }
+.ft-dusk { height: 200vh; } .ft-dusk .ft-night { position: sticky; top: 0; }
+@media (max-width: 760px) { .ft-dusk { height: calc(100svh + 80vh); } .ft-dusk .ft-night { top: 0; } }
 @media (prefers-reduced-motion: reduce) { .ft-dusk { height: auto; } .ft-dusk .ft-night { position: relative; top: 0; } }
 .ft { overflow: clip; } 
 
@@ -370,11 +370,11 @@ button.lg:hover::after, .hero-horn:hover span::after, .sp-open:hover::after, .sp
 .mt-pop { transform: scale(var(--k, 1)); } .mt-dot { fill: #f9efda; stroke: #0f0a09; stroke-width: 3.2; transition: fill .3s; } .mt-drop { fill: rgba(0, 0, 0, .5); } .mt-st { cursor: pointer; outline: none; } .mt-st path { fill: #24160e; pointer-events: none; transition: fill .3s; }
 .mt-st:hover .mt-dot, .mt-st.is-on .mt-dot, .mt-st:focus-visible .mt-dot { fill: #ef4a2e; } .mt-st:hover path, .mt-st.is-on path, .mt-st:focus-visible path { fill: #fff6e6; }
 .mt-ring { fill: none; stroke: #f2b134; stroke-width: 2; opacity: 0; pointer-events: none; } .is-open .mt-ring { animation: mt-ring 4.6s ease-out var(--w) infinite; } @keyframes mt-ring { 0% { transform: scale(1); opacity: .65; } 38%, 100% { transform: scale(2.1); opacity: 0; } }
-.mt-st text { font-family: "Hammersmith", "Bricolage", sans-serif; font-weight: 400; font-size: 19px; letter-spacing: -.004em; fill: #fbf2df; opacity: var(--t, 1); paint-order: stroke; stroke: rgba(15, 9, 8, .92); stroke-width: 6px; stroke-linejoin: round; }
+.mt-st text { font-family: "Jost", "Bricolage", sans-serif; font-weight: 500; font-size: 20px; fill: #fbf2df; opacity: var(--t, 1); } .mt-plate { fill: rgba(15, 9, 8, .84); stroke: rgba(255, 226, 180, .13); stroke-width: 1; opacity: var(--t, 1); } .mt-st:hover .mt-plate, .mt-st.is-on .mt-plate, .mt-st:focus-visible .mt-plate { fill: #ef4a2e; stroke: none; }
 .mt-trains { opacity: 0; transition: opacity .8s; pointer-events: none; } .is-open .mt-trains { opacity: 1; } .mt-lead { pointer-events: none; }
 .mt-end { fill: #f9efda; stroke: #c08a5a; stroke-width: 4; opacity: 0; } .is-open .mt-end { opacity: 1; } .is-open .mt-end.is-dim { opacity: .12; }
 .mt-key { position: absolute; left: 0; right: 0; bottom: 0; padding: 70px clamp(24px, 4vw, 76px) clamp(18px, 3vh, 32px); background: linear-gradient(0deg, #0f0a09 34%, rgba(15, 10, 9, .8) 60%, rgba(15, 10, 9, 0)); opacity: calc(1 - var(--haze) * 1.6); pointer-events: none; }
-.mt-lines { display: flex; flex-wrap: wrap; gap: 4px 20px; } .mt-lines button { pointer-events: auto; display: inline-flex; align-items: center; gap: 9px; padding: 5px 0; font-family: "Hammersmith", "Bricolage", sans-serif; font-weight: 400; font-size: clamp(14.5px, 1.08vw, 18px); letter-spacing: 0; color: #f9efda; cursor: pointer; } .mt-lines i { width: 24px; height: 8px; border-radius: 9px; background: var(--c); }
+.mt-lines { display: flex; flex-wrap: wrap; gap: 4px 20px; } .mt-lines button { pointer-events: auto; display: inline-flex; align-items: center; gap: 9px; padding: 5px 0; font-family: "Jost", "Bricolage", sans-serif; font-weight: 500; font-size: clamp(14.5px, 1.07vw, 18px); color: #f9efda; cursor: pointer; } .mt-lines i { width: 24px; height: 8px; border-radius: 9px; background: var(--c); }
 .mt-foot { margin-top: 8px; max-width: 60vw; font: 400 clamp(13px, 1vw, 16px)/1.4 "Bricolage", sans-serif; color: rgba(249, 239, 218, .88); } .mt-foot span { font: italic 400 1.18em "Bodoni Text", serif; color: #f2b134; }
 .mt-note { position: absolute; right: clamp(24px, 4.4vw, 84px); bottom: clamp(18px, 3vh, 32px); display: flex; align-items: baseline; gap: 10px; opacity: calc(1 - var(--haze) * 1.6); font: 400 16px "Bricolage", sans-serif; color: rgba(249, 239, 218, .9); } .mt-note b { font: italic 400 30px/1 "Bodoni", serif; letter-spacing: -.02em; color: #ef4a2e; }
 @media (max-width: 760px) {
@@ -382,8 +382,8 @@ button.lg:hover::after, .hero-horn:hover span::after, .sp-open:hover::after, .sp
   .sec-stack .stack-head { position: relative; inset: auto; top: auto; right: auto; padding: 0 20px; text-align: left; } .sec-stack .stack-head .stack-title { font-size: min(21vw, 96px); white-space: nowrap; } .sec-stack .stack-head .stack-title .serif { font-size: .72em; } .sec-stack .stack-head::before { inset: -120px -60px -40px; }
   .mt { position: relative; inset: auto; overflow: visible; } .mt-tilt { position: relative; inset: auto; padding: 26px 6px 0; } .mt-cam { position: static; } .mt-cam, .mt-cam > svg { will-change: auto; } .mt-cam > svg { position: relative; display: block; height: auto; } .mt-hush { inset: -220px 0 -60px; }
   .mt-city { aspect-ratio: 1007 / 2484; left: -24px; top: calc(26px - 190 * (100vw - 12px) / 378); width: calc(438 * (100vw - 12px) / 378); left: calc(6px - 30 * (100vw - 12px) / 378); will-change: auto; }
-  .mt-ground text { font-size: 10.5px; stroke-width: 2.4px; } .mt-ground .mt-sea { font-size: 12.5px; letter-spacing: .04em; } .mt-deck { stroke-width: .9; } .mt-stay { stroke-width: .5; }
-  .mt-line { stroke-width: 4.2; } .mt-case { stroke-width: 7.4; } .mt-under { stroke-width: 13; } .mt-hit { stroke-width: 10; } .mt-flow { stroke-width: 1.5; stroke-dasharray: 1 11; } .mt-dot { stroke-width: 2; } .mt-end { stroke-width: 2.6; } .mt-st text { font-size: 13.6px; stroke-width: 4.5px; }
+  .mt-ground text { font-size: 11.5px; stroke-width: 2.4px; } .mt-ground .mt-sea { font-size: 12.5px; letter-spacing: .04em; } .mt-deck { stroke-width: .9; } .mt-stay { stroke-width: .5; }
+  .mt-line { stroke-width: 4.2; } .mt-case { stroke-width: 7.4; } .mt-under { stroke-width: 13; } .mt-hit { stroke-width: 10; } .mt-flow { stroke-width: 1.5; stroke-dasharray: 1 11; } .mt-dot { stroke-width: 2; } .mt-end { stroke-width: 2.6; } .mt-st text { font-size: 14.4px; } .mt-plate { stroke-width: .6; }
   .mt-key { position: relative; padding: 46px 20px 0; } .mt-lines { gap: 3px 16px; } .mt-lines button { font-size: 15px; } .mt-foot { max-width: none; font-size: 14px; }
   .mt-note { position: sticky; z-index: 3; bottom: 14px; right: auto; width: fit-content; max-width: calc(100vw - 28px); margin: 14px 14px 0; padding: 11px 17px; border-radius: 22px; background: rgba(28, 14, 11, .92); box-shadow: inset 0 0 0 1px rgba(249, 239, 218, .2), 0 8px 24px rgba(0, 0, 0, .4); } .mt-note b { font-size: 25px; } .mt-note span { font-size: 15.5px; }
 }
@@ -429,7 +429,7 @@ button.lg:hover::after, .hero-horn:hover span::after, .sp-open:hover::after, .sp
 .ftx-index a { white-space: nowrap; }
 
 /* ---------- where I've worked: the darkroom behind the shop ---------- */
-.dk { position: relative; z-index: 1; height: 200vh; background: #120403; color: #ffe6cf; --paper: #f7d6bd; }
+.dk { position: relative; z-index: 1; height: 320vh; background: #120403; color: #ffe6cf; --paper: #f7d6bd; }
 /* the light goes as you come through the door, rather than stopping at a line */
 .dk::before { content: ""; position: absolute; left: 0; right: 0; bottom: calc(100% - 1px); height: 62vh; pointer-events: none; background: linear-gradient(180deg, rgba(18, 4, 3, 0), rgba(26, 6, 4, .16) 30%, rgba(24, 5, 4, .55) 62%, rgba(20, 4, 3, .88) 86%, #120403); }
 .dk-stage { position: sticky; top: 0; height: 100vh; overflow: hidden; isolation: isolate; perspective: 1500px; }
@@ -468,7 +468,7 @@ button.lg:hover::after, .hero-horn:hover span::after, .sp-open:hover::after, .sp
 @media (prefers-reduced-motion: reduce) { .dk-sign { clip-path: none; } }
 
 @media (max-width: 760px), (max-aspect-ratio: 9/10) {
-  .dk { height: 185svh; } .dk-stage { height: 100svh; } .dk-room { width: auto; min-width: 0; object-fit: fill; }
+  .dk { height: 310svh; } .dk-stage { height: 100svh; } .dk-room { width: auto; min-width: 0; object-fit: fill; }
   .dk-h { left: 20px; top: 68px; font-size: min(12.4vw, 64px); }
   .dk-say { left: 21px; right: 20px; width: auto; top: calc(68px + min(12.4vw, 64px) + 6px); font-size: 17.5px; } .dk-sign, .dk-kind small { display: none; } .dk-stamp { top: 3%; right: -3px; padding: 1px 5px 2px; border-width: 1.5px; font-size: 12.5px; } .dk-hand span { font-size: 11px; padding: 2px 8px 3px; }
   .dk-sheet { left: 16px; right: 16px; width: auto; top: calc(68px + min(12.4vw, 64px) + 38px); bottom: calc(22px + 23svh); max-height: 560px; }
@@ -523,7 +523,7 @@ button.lg:hover::after, .hero-horn:hover span::after, .sp-open:hover::after, .sp
 /* ---------- Sikkim, sewn into the silk behind the badge ---------- */
 .sk { position: absolute; z-index: 0; top: 22px; left: 50%; height: min(calc(100% - 40px), 740px); transform: translateX(-50%); pointer-events: none; }
 .sk canvas { position: absolute; left: -12px; top: -12px; width: calc(100% + 24px); height: calc(100% + 24px); }
-.sk-name, .sk-l { position: absolute; color: #ffe9c4; opacity: 0; text-shadow: 0 1px 7px rgba(40, 10, 0, .75); transition: opacity 1.2s; white-space: nowrap; } .sk.is-sewn > * { opacity: 1; }
+.sk-name, .sk-l { position: absolute; color: #ffe9c4; opacity: 0; text-shadow: 0 1px 7px rgba(40, 10, 0, .75); transition: opacity .7s; white-space: nowrap; } .sk.is-sewn > * { opacity: 1; }
 .sk-name { left: 66%; top: 12%; font: 400 44px/1 "Bodoni", serif; letter-spacing: -.02em; } .sk-l { left: var(--x); top: var(--y); font: italic 400 16px/1 "Bodoni Text", serif; }
 .sk canvas { opacity: 1; } .sk-town { transform: translate(44px, -2px); }
 .sk-here { transform: translate(14px, -8px); } .sk-here i { position: absolute; left: -19px; top: 4px; width: 9px; height: 9px; border-radius: 50%; background: #ffe08a; box-shadow: 0 0 0 4px rgba(255, 210, 110, .28), 0 0 16px 3px rgba(255, 196, 90, .8); }

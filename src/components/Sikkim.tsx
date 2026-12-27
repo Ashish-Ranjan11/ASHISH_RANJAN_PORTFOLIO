@@ -4,6 +4,8 @@ import MAP from "@/data/sikkim.json";
 import { Hoop, sew, through, type Stitch } from "@/lib/embroidery";
 
 type P = [number, number];
+/** Milliseconds to sew the whole thing: about as long as the badge takes to fall and settle. */
+const SEW = 1900;
 const at = ([x, y]: number[]) => ({ "--x": `${(x / MAP.w) * 100}%`, "--y": `${y / 10}%` }) as CSSProperties;
 
 /** Everything on the map as stitches, for a cloth `h` pixels tall. The quilting is kept apart: it's sewn in a thinner thread. */
@@ -43,8 +45,8 @@ function draft(h: number) {
 }
 
 /**
- * Sikkim, where I live and study, worked into the silk behind the badge. It's sewn once as the
- * badge drops and is an ordinary still picture from then on.
+ * Sikkim, where I live and study, worked into the silk behind the badge. The needle starts the
+ * moment the badge is let go, and is done about when it stops swinging. After that it's a still picture.
  */
 export default function Sikkim() {
   const root = useRef<HTMLDivElement>(null);
@@ -59,21 +61,30 @@ export default function Sikkim() {
       const w = el.clientWidth, h = el.clientHeight; if (!h || Math.abs(h - H) < 2) return;
       H = h; const d = Math.min(devicePixelRatio || 1, 2);
       cv.width = Math.round((w + 24) * d); cv.height = Math.round((h + 24) * d); g.setTransform(d, 0, 0, d, 12 * d, 12 * d);
-      sets = draft(h); done = [0, 0]; if (p > 0) to(p);
+      sets = draft(h); done = [0, 0]; if (p > 0) to(1 - (1 - p) * (1 - p));
     };
     const tick = (now: number) => {
-      p = Math.min(1, p + Math.min(50, now - (was || now)) / 4200); was = now; to(p);
-      if (p > 0.9) el.classList.add("is-sewn");
+      p = Math.min(1, p + Math.min(120, now - (was || now)) / SEW); was = now; to(1 - (1 - p) * (1 - p));
+      if (p > 0.55) el.classList.add("is-sewn");
       raf = p < 1 ? requestAnimationFrame(tick) : 0;
     };
+    const ready = () => { if (!sets) { size(); ro.observe(el); } };
+    const start = () => { clearTimeout(wait); ready(); if (still || !sets || raf || p > 0) return; was = 0; raf = requestAnimationFrame(tick); };
+    let wait: ReturnType<typeof setTimeout> | undefined;
     const io = new IntersectionObserver(([e]) => {
-      if (!e.isIntersecting) { cancelAnimationFrame(raf); raf = 0; return; }
-      if (!sets) { size(); ro.observe(el); }
-      if (still) { p = 1; to(1); el.classList.add("is-sewn"); } else if (p < 1 && !raf) { was = 0; raf = requestAnimationFrame(tick); }
-    }, { threshold: 0.3 });
+      clearTimeout(wait);
+      if (!e.isIntersecting) {
+        // unpicked once it's out of sight, so it goes with the badge every time that drops
+        if (!still && sets) { cancelAnimationFrame(raf); raf = 0; p = 0; done = [0, 0]; g.clearRect(-12, -12, cv.width, cv.height); el.classList.remove("is-sewn"); }
+        return;
+      }
+      ready();
+      if (still) { p = 1; to(1); el.classList.add("is-sewn"); } else if (e.intersectionRatio > 0.3) wait = setTimeout(start, 1500); // in case the badge never comes
+    }, { threshold: [0, 0.3] });
+    addEventListener("badge-drop", start);
     const ro = new ResizeObserver(size);
     io.observe(el);
-    return () => { io.disconnect(); ro.disconnect(); cancelAnimationFrame(raf); };
+    return () => { removeEventListener("badge-drop", start); clearTimeout(wait); io.disconnect(); ro.disconnect(); cancelAnimationFrame(raf); };
   }, []);
   return (
     <div className="sk" ref={root} style={{ aspectRatio: `${MAP.w} / ${MAP.h}` }} role="img" aria-label="An embroidered map of Sikkim, with its mountains, the Teesta, Gangtok and Rangpo, where I'm based">
