@@ -15,15 +15,15 @@ function draft(h: number) {
   const even = (l: P[], step: number) => { const out: P[] = [l[0]]; let left = step; for (let i = 1; i < l.length; i++) { let [ax, ay] = l[i - 1]; const [bx, by] = l[i]; let d = Math.hypot(bx - ax, by - ay); while (d >= left) { ax += ((bx - ax) * left) / d; ay += ((by - ay) * left) / d; out.push([ax, ay]); d -= left; left = step; } left -= d; } return out; };
   const run = (l: P[], silk: number, from: number, span: number, len: number, w: number) => { const p = even(l, len * u); for (let i = 0; i < p.length - 1; i += 2) quilt.put(...p[i], ...p[i + 1], silk, from + (span * i) / p.length, w); };
 
-  top.rope(even(px(MAP.edge), 1.2 * u), 2, 0, 0.55, 3.4);
-  MAP.echo.slice(0, 2).forEach((l, i) => run(px(l), 0, 0.2 + i * 0.08, 0.25, 6.5, 1.35));
-  MAP.inner.forEach((l) => run(px(l), 2, 0.5, 0.2, 4, 1.7));
+  top.rope(even(px(MAP.edge), 1.2 * u), 4, 0, 0.55, 3.4);
+  MAP.echo.slice(0, 2).forEach((l, i) => run(px(l), 6, 0.2 + i * 0.08, 0.25, 6.5, 1.35));
+  MAP.inner.forEach((l) => run(px(l), 6, 0.5, 0.2, 4, 1.7));
   top.rope(through(px(MAP.teesta.filter((_, i) => i % 3 === 0)), 420), 5, 0.42, 0.24, 3);
 
   // mountains the way old maps draw them: two strokes and a little shading, larger towards the high north
   const inside = (x: number, y: number, ring: number[][]) => { let q = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [ax, ay] = ring[i], [bx, by] = ring[j]; if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) q = !q; } return q; };
   const clear = [[640, 150, 125, 52], [MAP.gangtok[0] + 40, MAP.gangtok[1], 95, 34], [MAP.here[0], MAP.here[1], 285, 22]];
-  const sketch = (pts: P[], from: number, w: number) => { const p = even(pts.map(([x, y]) => [x * k, y * k] as P), 3.1 * u); for (let i = 0; i < p.length - 1; i++) top.put(...p[i], ...p[i + 1], 2, from + i * 0.0012, w); };
+  const sketch = (pts: P[], from: number, w: number) => { const p = even(pts.map(([x, y]) => [x * k, y * k] as P), 3.1 * u); for (let i = 0; i < p.length - 1; i++) top.put(...p[i], ...p[i + 1], 6, from + i * 0.0012, w); };
   for (let y = 120, row = 0; y < 960; row++) {
     const s = 1.12 - y / 1700, tall = 50 * s, half = 38 * s;
     for (let x = (row % 2) * half * 1.35 + 20; x < MAP.w; x += half * 2.7) {
@@ -45,7 +45,7 @@ function draft(h: number) {
 }
 
 /**
- * Sikkim, where I live and study, worked into the silk behind the badge. The needle starts the
+ * Sikkim, where I live and study, sewn on to the paper behind the badge. The needle starts the
  * moment the badge is let go, and is done about when it stops swinging. After that it's a still picture.
  */
 export default function Sikkim() {

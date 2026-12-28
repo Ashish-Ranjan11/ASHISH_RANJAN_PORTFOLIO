@@ -76,7 +76,7 @@ export default function Hero({ active, onOpen }: { active: boolean; onOpen: (p: 
           </button>
         );
       })}
-      <button type="button" className="hero-feat lg" style={(upright ? { "--u": 0.354, "--v": 0.765 } : { "--u": 0.182, "--v": 0.862 }) as CSSProperties} onMouseEnter={() => sfx.hover()} onClick={() => { sfx.click(); dispatchEvent(new CustomEvent("go-to", { detail: ".work-intro" })); }}>Featured work</button>
+      <button type="button" className="hero-feat lg" style={(upright ? { "--u": 0.354, "--v": 0.765 } : { "--u": 0.182, "--v": 0.862 }) as CSSProperties} onMouseEnter={() => sfx.hover()} onClick={() => { sfx.click(); dispatchEvent(new CustomEvent("go-to", { detail: ".sec-work" })); }}>Featured work</button>
       <div className="hero-words">
         <p className="hero-quote">Engineered to think. <em>Designed to be felt.</em></p>
         <p className="hero-hint">Scroll<i aria-hidden /></p>

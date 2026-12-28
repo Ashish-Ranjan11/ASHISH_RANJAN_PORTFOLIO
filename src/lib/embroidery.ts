@@ -1,5 +1,5 @@
 /**
- * Gold work on silk. Everything here is built from single stitches: short straight threads whose
+ * Needlework. Everything here is built from single stitches: short straight threads whose
  * brightness depends on the way they lie, which is all that makes satin stitch look like satin.
  */
 export type Stitch = [x0: number, y0: number, x1: number, y1: number, width: number, silk: number, /** when it goes in, 0..1 */ at: number];
@@ -12,7 +12,8 @@ const SILKS: [number[], number[]][] = [
   [[150, 112, 66], [255, 246, 222]], // cream
   [[16, 74, 56], [124, 206, 158]], // leaf, a little lighter than the ground
   [[92, 16, 20], [232, 74, 62]], // red
-  [[22, 74, 92], [150, 226, 232]], // river
+  [[22, 74, 92], [96, 176, 190]], // river
+  [[84, 44, 18], [186, 118, 56]], // tobacco
 ];
 const rand = (seed: number) => { let s = seed; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; };
 

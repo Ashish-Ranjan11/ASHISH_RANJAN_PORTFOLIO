@@ -46,7 +46,7 @@ void main(){
   for (int i = 0; i < 2; i++) {
     float d = textureLod(dat, u, soft).r;
     float z = 1. + e * e * 5.2 * (.86 + .34 * d);
-    u = door + (base - door) / z + look * (d - .42) * vec2(.03 / max(ar, .6), .02) * (1. - e);
+    u = door + (base - door) / z + look * (d - .42) * vec2(.078 / max(ar, .6), .05) * (1. - e);
   }
   vec2 dm = texture(dat, u).rg;
   float leaf = dm.g;
@@ -170,6 +170,7 @@ export default function ShopScene({ live, frame, progress, onReady, lamp, sun, o
       ptr.lx = ptr.x;
       const tx = touch ? Math.sin(t * 0.35) * 0.6 : (ptr.x - 0.5) * 2, ty = touch ? Math.cos(t * 0.28) * 0.4 : (ptr.y - 0.5) * -2;
       look.x += (tx - look.x) * 0.05; look.y += (ty - look.y) * 0.05;
+      if (!touch) { const box = cv.parentElement; box?.style.setProperty("--lx", (look.x * (1 - e)).toFixed(3)); box?.style.setProperty("--ly", (look.y * (1 - e)).toFixed(3)); }
 
       fluid.step(dt, { x: ptr.x, y: ptr.y, on: ptr.inside }, W / H, wave);
       gl.bindBuffer(gl.ARRAY_BUFFER, tri); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);

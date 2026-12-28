@@ -1,19 +1,17 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useSyncExternalStore, type CSSProperties } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { sfx } from "@/lib/audio";
-import { makeSheet, type Sheet } from "@/lib/develop";
 
 gsap.registerPlugin(ScrollTrigger);
 
 const ROLE = "AI Research & Development Intern";
 const ORG = "C-DAC India, Ministry of Electronics & IT", WHEN = "May to July 2026";
-const TASK = "Developed an AI-powered multimodal platform for deepfake detection and digital forensics, for the National Cyber Crime Reporting Portal.";
-const WHERE = "Based at the IIT Guwahati Research Park.";
+const TASK = "Built an AI platform that tells real media from generated media, for the National Cyber Crime Reporting Portal.";
 const TITLE = "Forensic Observation and Recognition Gateway for Emerging Generative Exploits";
-const BUILT = "Designed and built end to end on deep learning: Sentence-BERT and stylometry for text, EfficientNetB0 for images, a CNN-BiLSTM over LFCC features for voice, and RetinaFace with temporal analysis for video. SHAP and Grad-CAM explain each finding in a PDF investigation report.";
-const FACTS = [["95%+", "detection accuracy"], ["60K+", "media files evaluated"], ["XAI", "behind every verdict"]];
+const BUILT = "Reads text, images, audio and video, and shows its reasons.";
+const FACTS: [number, string, string][] = [[95, "%+", "detection accuracy"], [60, "K+", "media files in the dataset"]];
 
 /** One engraved eye. The light in it is the tell: a camera puts the same window in both, a generator often doesn't. */
 function Eye({ x, square }: { x: number; square?: boolean }) {
@@ -26,197 +24,188 @@ function Eye({ x, square }: { x: number; square?: boolean }) {
     </g>
   );
 }
-const LETTER = ["I hope this message", "finds you well. It is", "important to note that", "your account needs", "immediate attention."];
+/* ---------- the plan of the wall ----------
+ * Everything is placed in the wall's own units and scaled to the screen in one go, so the thread always
+ * ends on its pins. The big wall is 1600 by 1000; the narrow one is 470 across and simply scrolled down. */
+type Spot = [x: number, y: number, w: number, turn: number];
+type XY = [number, number];
+type Plan = { w: number; h: number; head: XY; role: Spot; forge: Spot; photo: Spot; facts: Spot[]; /** where the thread is tied, in the order it runs */ knots: XY[]; ties: [number, number][]; hub: number };
 
-/**
- * The four kinds of evidence, one print each. `why` is what the explanation lays over it:
- * weights on the words, heat on the picture, the stretch of sound that is too even to be a person.
- */
-const KINDS = [
-  { name: "Text", by: "Sentence-BERT + SHAP", tell: "Phrasing typical of a language model", art: LETTER.map((l, i) => <text key={l} x="9" y={27 + i * 18}>{l}</text>),
-    why: <><rect x="6" y="15" width="104" height="17" opacity=".75" /><rect x="6" y="33" width="75" height="17" opacity=".62" /><rect x="6" y="51" width="106" height="17" opacity=".9" /><rect x="6" y="87" width="54" height="17" opacity=".25" /></> },
-  { name: "Images", by: "EfficientNet + Grad-CAM", tell: "Reflections differ between the eyes", art: <><Eye x={31} /><Eye x={89} square /><path d="M55 64c-1 11-3 17-6 23M50 88c-4 3-3 9 1 9M70 88c4 3 3 9-1 9M54 97c2-3 4-2 6 0 2-2 4-3 6 0" opacity=".7" /><path d="M42 114c7-4 12-5 18-3 6-2 11-1 18 3" opacity=".7" /></>,
-    why: <circle cx="89" cy="58" r="35" className="heat" /> },
-  { name: "Audio", by: "CNN-BiLSTM on LFCCs", tell: "Pitch too even for a human voice", art: <path d="M10 56v8M16 48v24M22 52v16M28 36v48M34 44v32M40 26v68M46 40v40M52 45v30M58 45v30M64 45v30M70 45v30M76 45v30M82 45v30M88 34v52M94 50v20M100 41v38M106 54v12" />,
-    why: <rect x="48.5" y="34" width="37.5" height="52" opacity=".8" /> },
-  { name: "Video", by: "RetinaFace + temporal", tell: "Face shifts from frame to frame", art: <><path d="M8 24h104v72H8zM8 36h104M8 84h104" /><path d="M16 30h5M30 30h5M44 30h5M58 30h5M72 30h5M86 30h5M100 30h5M16 90h5M30 90h5M44 90h5M58 90h5M72 90h5M86 90h5M100 90h5" /><path d="M43 36v48M77 36v48" /><ellipse cx="25" cy="60" rx="8" ry="11" /><ellipse cx="61" cy="59" rx="6.6" ry="11.6" transform="rotate(13 61 59)" /><ellipse cx="94" cy="61" rx="8" ry="11" /></>,
-    why: <path className="box" d="M49 51v-6h6M65 45h6v6M71 67v6h-6M55 73h-6v-6" /> },
-];
-
-const wrap = (g: CanvasRenderingContext2D, s: string, x: number, y: number, w: number, lh: number) => {
-  let line = "";
-  for (const word of s.split(" ")) { if (line && g.measureText(line + word).width > w) { g.fillText(line.trimEnd(), x, y); y += lh; line = ""; } line += word + " "; }
-  g.fillText(line.trimEnd(), x, y); return y + lh;
+const WIDE: Plan = {
+  w: 1600, h: 1000, head: [104, 92], role: [104, 300, 640, -0.8], forge: [904, 190, 436, 0.7], photo: [1376, 98, 156, 2.6], facts: [[900, 668, 292, -1], [1240, 690, 292, 1.2]],
+  knots: [[716, 316], [926, 210], [1454, 112], [1046, 682], [1386, 704], [996, 566]], ties: [[0, 1], [1, 2], [5, 3], [3, 4]], hub: 1,
+};
+const NARROW: Plan = {
+  w: 470, h: 1470, head: [24, 92], role: [24, 184, 422, -0.8], forge: [24, 846, 422, 0.7], photo: [0, 0, 0, 0], facts: [[24, 1244, 204, -1], [242, 1260, 204, 1.4]],
+  knots: [[428, 194], [428, 862], [0, 0], [126, 1256], [344, 1274], [344, 1206]], ties: [[0, 1], [5, 4], [4, 3]], hub: 1,
 };
 
-/** The case file. Drawn rather than laid out, so the ink can bring it up. */
-function write(g: CanvasRenderingContext2D, w: number, h: number) {
-  const tall = w < 560, m = tall ? 22 : w * 0.056, soot = "#2b0c08", red = "#8e1d24";
-  const bodoni = (px: number, it = false, text = false) => { g.font = `${it ? "italic " : ""}400 ${px}px "Bodoni${text ? " Text" : ""}", serif`; g.letterSpacing = text ? "0px" : `${-px * 0.02}px`; };
-  const plain = (px: number, wt = 400) => { g.font = `${wt} ${px}px "Bricolage", sans-serif`; g.letterSpacing = "0px"; };
-  const rule = (y: number, a = 0.32) => { g.strokeStyle = `rgba(43, 12, 8, ${a})`; g.beginPath(); g.moveTo(m, y); g.lineTo(w - m, y); g.stroke(); };
-  const label = (t: string, x: number, y: number, px: number) => { g.fillStyle = red; bodoni(px, true, true); g.fillText(t, x, y); g.fillStyle = soot; };
-  g.textBaseline = "alphabetic"; g.lineWidth = 1; g.strokeStyle = "rgba(43, 12, 8, .32)"; g.strokeRect(9.5, 9.5, w - 19, h - 19);
-  const k = tall ? Math.min(1, h / 500) : Math.min(w / 800, h / 480);
-  g.fillStyle = soot;
-  if (tall) {
-    let y = 38 * k; label(ORG, m, y, 14 * k); rule(y + 11 * k); y += 46 * k;
-    bodoni(31 * k); y = wrap(g, ROLE, m, y, (w - m * 2) * 0.86, 31 * k);
-    plain(14.2 * k); y = wrap(g, `${TASK} ${WHERE}`, m, y - 6 * k, w - m * 2, 20 * k) + 19 * k;
-    bodoni(30 * k); g.fillText("F.O.R.G.E.", m, y); g.fillStyle = red; bodoni(14.6 * k, true, true); y = wrap(g, TITLE, m, y + 21 * k, w - m * 2, 17.5 * k); g.fillStyle = soot; plain(13.8 * k); wrap(g, BUILT, m, y + 5 * k, w - m * 2, 19 * k);
-  } else {
-    let y = m + 6 * k; label(ORG, m, y, 19 * k); g.textAlign = "right"; label(WHEN, w - m, y, 19 * k); g.textAlign = "left"; rule(y + 15 * k);
-    bodoni(Math.min(56 * k, ((w - m * 2) / 13.6))); y += 74 * k; g.fillText(ROLE, m - 2, y); y += 42 * k;
-    const a = (w - m * 2) * 0.44, x = m + a + m * 0.75, b = w - m - x;
-    label("Assignment", m, y, 18 * k); bodoni(21.5 * k, false, true); const e = wrap(g, TASK, m, y + 32 * k, a, 28.5 * k); plain(15.5 * k); g.globalAlpha = 0.8; wrap(g, WHERE, m, e + 2 * k, a, 22 * k); g.globalAlpha = 1;
-    label("System", x, y, 18 * k); bodoni(47 * k); g.fillText("F.O.R.G.E.", x - 1, y + 47 * k); g.fillStyle = red; bodoni(17.5 * k, true, true); const t = wrap(g, TITLE, x, y + 74 * k, b, 21.5 * k); g.fillStyle = soot; plain(15.6 * k); wrap(g, BUILT, x, t + 8 * k, b, 22 * k);
-    g.strokeStyle = "rgba(43, 12, 8, .32)"; g.beginPath(); g.moveTo(x - m * 0.38, y - 14 * k); g.lineTo(x - m * 0.38, h - m - 72 * k); g.stroke();
-  }
-  const fy = h - (tall ? 40 * k : m + 20 * k), fw = tall ? (w - m * 2) / 3 : (w - m * 2) * 0.235;
-  rule(fy - (tall ? 28 : 42) * k);
-  FACTS.forEach(([a, b], i) => { const x = m + fw * i; g.fillStyle = red; bodoni((tall ? 20 : 32) * k, false, true); g.fillText(a, x, fy); g.fillStyle = soot; plain((tall ? 10.6 : 13.6) * k); wrap(g, b, x, fy + (tall ? 14 : 21) * k, fw - 8, 12 * k); });
-}
+/** Three agents and me, one job each, all of it where you can see it. */
+const HANDS = [["ashish", "#1a1512"], ["agent · evidence", "#3d4b5c"], ["agent · thread", "#a8141f"], ["agent · numbers", "#7b5b34"]];
+
+const NARROWLY = "(max-width: 760px), (max-aspect-ratio: 9/10)";
+const watch = (cb: () => void) => { const mq = matchMedia(NARROWLY); mq.addEventListener("change", cb); return () => mq.removeEventListener("change", cb); };
+const n = (v: number) => `calc(${v} * var(--p))`;
+const spot = ([x, y, w, turn]: Spot): CSSProperties => ({ left: n(x), top: n(y), width: w ? n(w) : undefined, rotate: `${turn}deg` });
+
+/** Small sounds for small jobs. A flick through the section would set them all off at once, so they queue for a gap. */
+let spoke = 0;
+const say = (f: () => void) => { const t = performance.now(); if (t - spoke < 55) return; spoke = t; f(); };
 
 /**
- * Everyone at work on the case. Four models read a print each, I sign it off, and behind each model
- * comes the method that finds the evidence. The last two are on the case file itself.
- */
-const HANDS = [["Sentence-BERT", "#1d6156"], ["EfficientNet", "#a8285a"], ["CNN-BiLSTM", "#b3601a"], ["RetinaFace", "#3f4a78"], ["Ashish", "#1c120d"],
-  ["Stylometry", "#2f7d5b"], ["Grad-CAM", "#c2413a"], ["LFCC", "#8a5a12"], ["Temporal", "#5a4a94"], ["SHAP", "#8e1d24"], ["Report", "#37546b"]];
-/** F.O.R.G.E.'s own line, a word at a time as each part of it happens. */
-const MOTTO = ["Detect.", "Explain.", "Authenticate."];
-
-/**
- * Where I've worked, told as a case in the darkroom behind the shop, on one screen. Ink lands on a
- * sheet and spreads until it reads as the job. Four pieces of evidence drop on to the line, each
- * model takes one, marks what gives it away and stamps it, and I sign the file. The job is
- * readable within the first second or so; the rest carries on beside it.
+ * Where I've worked, as the wall a case gets solved on. It is morning and the light comes in through a
+ * window. The job goes up, then the thing I built there, then what it came to, and one red thread runs
+ * through all of it. Four cursors do the work while you scroll, and at the end the camera goes into the
+ * red of a pin and out on to clean paper, which is what the projects are printed on.
  */
 export default function About() {
   const root = useRef<HTMLElement>(null);
-  const [lit, setLit] = useState(-1), [seen, setSeen] = useState(0), [act, setAct] = useState(0);
+  const narrow = useSyncExternalStore(watch, () => matchMedia(NARROWLY).matches, () => false), plan = narrow ? NARROW : WIDE;
 
   useEffect(() => {
-    const el = root.current!, stage = el.querySelector<HTMLElement>(".dk-stage")!, cv = el.querySelector<HTMLCanvasElement>(".dk-paper")!;
-    const file = el.querySelector<HTMLElement>(".dk-sheet")!, kinds = Array.from(el.querySelectorAll<HTMLElement>(".dk-kind")), hands = Array.from(el.querySelectorAll<HTMLElement>(".dk-hand")), sign = el.querySelector<HTMLElement>(".dk-sign")!;
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches, look = { dev: 0, wet: 0.8 };
-    let sheet: Sheet | null = null, off = false, tl: gsap.core.Timeline | null = null;
-    const paint = () => sheet?.set(look.dev, look.wet, performance.now() / 1000);
+    const el = root.current!, one = <T extends Element = HTMLElement>(s: string) => el.querySelector<T>(s)!, all = <T extends Element = HTMLElement>(s: string) => Array.from(el.querySelectorAll<T>(s));
+    const board = one(".cw-board"), cam = one(".cw-cam"), hands = all(".cw-hand"), pins = all(".cw-pin"), facts = all(".cw-fact"), sums = all(".cw-sum");
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    /** a point on something, in the stage's own pixels and ignoring whatever is animating it */
-    const on = (e: HTMLElement, fx: number, fy: number) => {
-      let x = e.offsetWidth * fx, y = e.offsetHeight * fy;
-      for (let n: HTMLElement | null = e; n && n !== stage; n = n.offsetParent as HTMLElement | null) { x += n.offsetLeft; y += n.offsetTop; }
-      return { x, y };
-    };
-    const open = () => {
-      tl?.kill();
-      const small = innerWidth < 760, W = stage.clientWidth, H = stage.clientHeight, me = hands[4];
-      look.dev = 0; look.wet = 0.8; setSeen(0); setAct(0);
-      tl = gsap.timeline({ onUpdate: () => { if (tl!.time() < 3.4) paint(); } });
-      tl.fromTo(file, { yPercent: 40, rotationX: 48, scale: 0.8, opacity: 0 }, { yPercent: 0, rotationX: 0, scale: 1, opacity: 1, duration: 0.9, ease: "power3.out" }, 0)
-        // I put the first drop down, and it runs from there
-        .fromTo(me, { ...on(file, 0.02, 1.05), opacity: 0 }, { ...on(file, 0.17, 0.2), opacity: 1, duration: 0.6, ease: "power3.out" }, 0.05)
-        .to(look, { dev: 1, duration: 2.3, ease: "power1.out" }, 0.42)
-        .to(look, { wet: 0, duration: 1.5, ease: "power1.inOut" }, 1.2)
-        .to(me, { ...on(file, 0.93, small ? 0.94 : 0.8), duration: 1.5, ease: "power2.inOut" }, 1)
-        .fromTo(kinds, { y: -46, opacity: 0, rotation: (i) => (i % 2 ? 16 : -14) }, { y: 0, opacity: 1, rotation: (i) => [-2.2, 1.6, 2.4, -1.4][i], duration: 1.3, ease: "elastic.out(1, .55)", stagger: 0.12 }, 0.7)
-        .fromTo(sign, { clipPath: "inset(-30% 100% -30% 0%)" }, { clipPath: "inset(-30% 0% -30% 0%)", duration: 0.95, ease: "power1.inOut" }, 5.15)
-        .call(() => setAct(1), undefined, 1.75);
-      hands.slice(0, 4).forEach((c, i) => {
-        const go = (fx: number, fy: number) => on(kinds[i], fx, fy), t = 1.7 + i * 0.32;
-        tl!.fromTo(c, { x: i % 2 ? W + 40 : W * 0.55, y: i < 2 ? -60 : H + 40, opacity: 1 }, { ...go(0.16, 0.16), duration: 0.8, ease: "power3.out" }, t)
-          // reads it line by line
-          .to(c, { ...go(0.8, 0.24), duration: 0.4, ease: "sine.inOut" }, t + 0.8).to(c, { ...go(0.18, 0.4), duration: 0.34, ease: "sine.inOut" }, t + 1.2).to(c, { ...go([0.6, 0.72, 0.56, 0.5][i], [0.34, 0.4, 0.4, 0.42][i]), duration: 0.36, ease: "sine.inOut" }, t + 1.54)
-          .call(() => { setSeen((s) => s | (1 << i)); sfx.cursor(i); }, undefined, t + 1.95)
-          .to(c, { ...go(small ? 0.5 : 0.4, small ? 0.62 : 0.965), duration: 0.6, ease: "power2.inOut" }, t + 2.35);
-        if (small) tl!.to(c, { opacity: 0, duration: 0.4 }, t + 2.9);
-        // the second pair of hands gets there as the model finishes reading, and the mark goes on
-        const d = hands[5 + i];
-        tl!.fromTo(d, { x: i % 2 ? W + 60 : W * 0.46, y: i < 2 ? H * 0.5 : H + 50, opacity: 1 }, { ...go(0.2, 0.3), duration: 0.75, ease: "power3.out" }, t + 1.2)
-          .to(d, { ...go(small ? 0.3 : 0.5, small ? 0.28 : 0.53), duration: 0.6, ease: "power2.inOut" }, t + 2.1);
-        if (small) tl!.to(d, { opacity: 0, duration: 0.4 }, t + 3.1);
-      });
-      // and two more on the file: one behind the verdicts, one typing up the report
-      const [shap, report] = hands.slice(9);
-      tl.fromTo(shap, { x: W * 0.3, y: H + 40, opacity: 1 }, { ...on(file, small ? 0.62 : 0.24, 0.84), duration: 0.8, ease: "power3.out" }, 2.1)
-        .to(shap, { ...on(file, small ? 0.8 : 0.555, small ? 0.9 : 0.785), duration: 0.7, ease: "sine.inOut" }, 3)
-        .fromTo(report, { x: -90, y: H * 0.7, opacity: 1 }, { ...on(file, small ? 0.1 : 0.5, 0.56), duration: 0.8, ease: "power3.out" }, 2.4)
-        .to(report, { ...on(file, small ? 0.6 : 0.8, small ? 0.62 : 0.6), duration: 0.5, ease: "sine.inOut" }, 3.3).to(report, { ...on(file, small ? 0.1 : 0.5, small ? 0.7 : 0.69), duration: 0.4, ease: "sine.inOut" }, 3.8)
-        .to(report, { ...on(file, small ? 0.5 : 0.17, small ? 0.76 : 0.72), duration: 0.8, ease: "power2.inOut" }, 4.3);
-      if (small) tl.to([shap, report], { opacity: 0, duration: 0.4 }, 5.3);
-      const a = on(sign, 0, 0.55), b = on(sign, 1, 0.6);
-      tl.call(() => setAct(2), undefined, 3.65).call(() => setAct(3), undefined, small ? 5 : 5.15);
-      if (small) tl.to(me, { opacity: 0, duration: 0.4 }, 2.6);
-      else tl.to(me, { ...a, duration: 0.5, ease: "power2.inOut" }, 4.6).to(me, { ...b, duration: 0.95, ease: "power1.inOut" }, 5.15).to(me, { x: b.x + 14, y: b.y + 12, duration: 0.4 }).call(() => sfx.bell(3), undefined, 6.1);
-    };
-    const shut = () => { tl?.kill(); tl = gsap.timeline().to([file, ...kinds, ...hands], { opacity: 0, duration: 0.3 }); };
-
-    const undo: (() => void)[] = [];
-    Promise.all(['40px "Bodoni"', '20px "Bodoni Text"', 'italic 20px "Bodoni Text"', '16px "Bricolage"'].map((f) => document.fonts.load(f))).then(() => {
-      if (off) return;
-      sheet = makeSheet(cv, write); if (still) { look.dev = 1; look.wet = 0; } sheet?.redraw(); paint();
-      let was = stage.clientWidth;
-      const ro = new ResizeObserver(() => {
-        if (Math.abs(stage.clientWidth - was) < 2) return;
-        // the arrows were sent to places that have moved, so go straight to the end
-        was = stage.clientWidth; if (tl && tl.progress() > 0) tl.progress(1); hands.forEach((c) => { c.style.opacity = "0"; }); sheet?.redraw();
-      });
-      ro.observe(stage); undo.push(() => ro.disconnect());
+    /* the thread: three strokes on one line, which hangs loose while it is being pulled and rings when it goes tight */
+    const ends = (i: number): [XY, XY] => [plan.knots[plan.ties[i][0]], plan.knots[plan.ties[i][1]]];
+    const ties = all<SVGGElement>(".cw-tie").map((g, i) => {
+      const [a, b] = ends(i), len = Math.hypot(b[0] - a[0], b[1] - a[1]), lines = Array.from(g.querySelectorAll("path"));
+      const t = { p: 0, sag: 0.16, draw: () => {
+        const x = a[0] + (b[0] - a[0]) * t.p, y = a[1] + (b[1] - a[1]) * t.p, d = t.p < 0.004 ? "" : `M${a[0]} ${a[1]}Q${((a[0] + x) / 2).toFixed(1)} ${((a[1] + y) / 2 + len * t.sag * t.p * 2).toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`;
+        lines.forEach((l) => l.setAttribute("d", d));
+      } };
+      return t;
     });
-    if (still) { gsap.set(hands, { opacity: 0 }); queueMicrotask(() => { setSeen(15); setAct(3); }); }
-    const st = still ? null : ScrollTrigger.create({ trigger: el, start: "top 62%", onEnter: open, onLeaveBack: shut });
-    // a finger in the tray
-    let last = 0;
-    const dip = (e: PointerEvent) => { const now = performance.now(); if (still || look.dev < 1 || look.wet > 0 || (e.type === "pointermove" && now - last < 170)) return; last = now; const b = cv.getBoundingClientRect(); sheet?.touch((e.clientX - b.left) / b.width, 1 - (e.clientY - b.top) / b.height); };
-    cv.addEventListener("pointermove", dip, { passive: true }); cv.addEventListener("pointerdown", dip, { passive: true });
-    // the camera walks along the bench; the lamp is off at the door and the next room is already red
-    const room = el.querySelector<HTMLElement>(".dk-room")!;
-    const tw = [
-      gsap.fromTo(room, { xPercent: 0 }, { xPercent: () => -100 * (1 - innerWidth / room.offsetWidth), ease: "none", scrollTrigger: { trigger: el, start: "top bottom", end: "bottom top", scrub: 0.3, invalidateOnRefresh: true } }),
-      gsap.fromTo(".dk-dark", { opacity: 1 }, { opacity: 0, ease: "none", scrollTrigger: { trigger: el, start: "top 88%", end: "top 30%", scrub: 0.2 } }),
-      gsap.fromTo(".dk-out", { opacity: 0 }, { opacity: 1, ease: "none", scrollTrigger: { trigger: el, start: "bottom 138%", end: "bottom 108%", scrub: 0.2 } }),
-    ];
-    return () => {
-      off = true; undo.forEach((f) => f()); st?.kill(); tl?.kill(); tw.forEach((t) => { t.scrollTrigger?.kill(); t.kill(); }); sheet?.end();
-      cv.removeEventListener("pointermove", dip); cv.removeEventListener("pointerdown", dip);
+    const ring = (i: number, hard: number) => { const t = ties[i]; gsap.killTweensOf(t, "sag"); gsap.fromTo(t, { sag: hard }, { sag: 0.014, duration: 1.5, ease: "elastic.out(1.2, .16)", onUpdate: t.draw }); say(() => sfx.string(i * 2)); };
+    const tight = ties.map(() => false);
+    const pulled = (i: number) => () => {
+      const t = ties[i], full = t.p > 0.995;
+      if (full && !tight[i]) { tight[i] = true; ring(i, 0.1); } else if (!full && tight[i]) { tight[i] = false; gsap.killTweensOf(t, "sag"); t.sag = 0.16; }
+      if (!full) t.draw();
     };
-  }, []);
+    if (still) { ties.forEach((t) => { t.p = 1; t.sag = 0.014; t.draw(); }); return; }
+
+    /* ---------- what each of them can do ---------- */
+    const P = () => board.offsetWidth / plan.w; // a unit of the wall, in pixels
+    const at = (x: number, y: number) => ({ x: () => x * P(), y: () => y * P() });
+    /** only on the way down: running it backwards is silent */
+    const cue = (tl: gsap.core.Timeline, f: () => void, t: number) => { tl.call(() => { if ((tl.scrollTrigger?.direction ?? 1) > 0) say(f); }, undefined, t); };
+    /** carry something in by its corner, and let it swing when it is let go */
+    const carry = (tl: gsap.core.Timeline, who: number, what: Element, [x, y, w]: Spot, from: XY, t: number, d = 0.6, tall = 0.6) => {
+      const hx = x + w * 0.74, hy = y + w * tall;
+      tl.fromTo(hands[who], { ...at(hx + from[0], hy + from[1]), autoAlpha: 1 }, { ...at(hx, hy), duration: d, ease: "power2.out", immediateRender: false }, t)
+        .fromTo(what, { ...at(from[0], from[1]), rotation: from[0] > 0 ? 9 : -8, autoAlpha: 0 }, { x: 0, y: 0, autoAlpha: 1, duration: d, ease: "power2.out" }, t).to(what, { rotation: 0, duration: d * 0.9, ease: "elastic.out(1, .5)" }, t + d * 0.7);
+      cue(tl, sfx.paper, t + d * 0.12);
+    };
+    const pin = (tl: gsap.core.Timeline, who: number, k: number, t: number) => {
+      const [x, y] = plan.knots[k];
+      tl.to(hands[who], { ...at(x + 5, y + 5), autoAlpha: 1, duration: 0.2, ease: "power2.inOut" }, t - 0.19)
+        .fromTo(pins[k], { scale: 2.4, y: () => -34 * P(), autoAlpha: 0 }, { scale: 1, y: 0, autoAlpha: 1, duration: 0.12, ease: "power3.in" }, t);
+      cue(tl, sfx.pin, t + 0.1);
+    };
+    const pull = (tl: gsap.core.Timeline, i: number, t: number, d = 0.5) => {
+      const [a, b] = ends(i);
+      tl.to(hands[2], { ...at(a[0], a[1]), autoAlpha: 1, duration: 0.2, ease: "power2.inOut" }, t - 0.2)
+        .fromTo(ties[i], { p: 0 }, { p: 1, duration: d, ease: "sine.inOut", onUpdate: pulled(i) }, t).to(hands[2], { ...at(b[0], b[1]), duration: d, ease: "sine.inOut" }, t);
+    };
+    /** worked out in front of you, ticking up to the answer */
+    const count = (tl: gsap.core.Timeline, i: number, t: number, d = 0.7) => {
+      const goal = FACTS[i][0], [x, y, w] = plan.facts[i], o = { v: 0 }; let was = 0;
+      tl.to(hands[3], { ...at(x + w * 0.62, y + w * 0.42), autoAlpha: 1, duration: 0.22, ease: "power2.inOut" }, t - 0.2)
+        .fromTo(o, { v: 0 }, { v: goal, duration: d, ease: "power2.out", onUpdate: () => { const v = Math.round(o.v); if (v === was) return; if (v > was) say(sfx.key); was = v; sums[i].textContent = String(v); } }, t);
+    };
+    const sign = (tl: gsap.core.Timeline, t: number, d: number) => {
+      let last = 0;
+      tl.fromTo(".cw-sign", { clipPath: "inset(-30% 100% -30% -5%)" }, { clipPath: "inset(-30% -6% -30% -5%)", duration: d, ease: "power1.inOut", onUpdate(this: gsap.core.Tween) { if (this.ratio - last > 0.12) say(sfx.pen); last = this.ratio; } }, t);
+    };
+
+    const ctx = gsap.context(() => {
+      gsap.set(hands, { autoAlpha: 0 }); ties.forEach((t) => t.draw());
+      const role = one(".cw-role"), forge = one(".cw-forge"), photo = one(".cw-photo");
+
+      if (narrow) {
+        // on a phone nothing is tied to the scroll: each group goes up by itself when you get to it, and stays
+        const group = (y: number, make: (tl: gsap.core.Timeline) => void) => { const tl = gsap.timeline({ scrollTrigger: { trigger: board, start: () => `top+=${Math.round(y * P())} 72%`, once: true } }); make(tl); };
+        const off = (tl: gsap.core.Timeline, who: number, t: number) => tl.to(hands[who], { autoAlpha: 0, duration: 0.25 }, t);
+        group(plan.role[1], (tl) => { carry(tl, 0, role, plan.role, [-300, 60], 0, 0.7); pin(tl, 0, 0, 0.95); sign(tl, 1.3, 0.8); off(tl, 0, 2.2); });
+        group(plan.forge[1] + 30, (tl) => { carry(tl, 1, forge, plan.forge, [280, 60], 0, 0.6, 0.4); pin(tl, 1, 1, 0.8); off(tl, 1, 1.2); pull(tl, 0, 1.1, 0.6); });
+        group(plan.facts[0][1] + 30, (tl) => {
+          [1, 0].forEach((i, k) => { carry(tl, 1, facts[i], plan.facts[i], [i ? 220 : -220, 30], k * 0.45, 0.5); pin(tl, 1, 3 + i, k * 0.45 + 0.66); count(tl, i, 0.9 + k * 0.7, 0.65); });
+          pin(tl, 2, 5, 1.0); off(tl, 1, 1.4); off(tl, 3, 2.5); pull(tl, 1, 1.2, 0.5); pull(tl, 2, 1.95, 0.4); off(tl, 2, 2.6);
+        });
+        return;
+      }
+
+      /** where the camera looks, and how far it stands back */
+      const look = (x: number, y: number, z: number) => ({ x: () => (plan.w / 2 - x) * P() * z, y: () => (plan.h / 2 - y) * P() * z, scale: z });
+      const tl = gsap.timeline({ defaults: { ease: "power2.out" }, scrollTrigger: { trigger: el, start: "top 45%", end: "bottom bottom", scrub: 0.45, invalidateOnRefresh: true } });
+      tl.fromTo(cam, look(640, 440, 0.76), { ...look(800, 500, 0.625), duration: 3, ease: "sine.inOut" }, 0.4);
+      carry(tl, 0, role, plan.role, [-140, 520], 0.1, 0.75, 0.5); pin(tl, 0, 0, 1);
+      carry(tl, 1, forge, plan.forge, [460, 200], 1.05, 0.7, 0.5); pin(tl, 1, 1, 1.9); pull(tl, 0, 2.1, 0.5);
+      carry(tl, 1, photo, plan.photo, [320, -120], 2.15, 0.5, 0.7); pin(tl, 1, 2, 2.85); pull(tl, 1, 2.95, 0.4);
+      carry(tl, 1, facts[0], plan.facts[0], [-60, 460], 3.05, 0.5, 0.3); pin(tl, 1, 3, 3.7); count(tl, 0, 3.4);
+      carry(tl, 1, facts[1], plan.facts[1], [260, 400], 3.85, 0.5, 0.3); pin(tl, 1, 4, 4.5); count(tl, 1, 4.2); pin(tl, 2, 5, 3.72); pull(tl, 2, 3.95, 0.5); pull(tl, 3, 4.7, 0.4);
+      const [sx, sy] = [plan.role[0] + 330, plan.role[1] + 470];
+      tl.to(hands[0], { ...at(sx, sy), duration: 0.45, ease: "power2.inOut" }, 3.9).to(hands[0], { ...at(sx + 250, sy - 24), duration: 0.65, ease: "power1.inOut" }, 4.4); sign(tl, 4.4, 0.65); cue(tl, () => sfx.bell(3), 5.15);
+      tl.to(hands, { autoAlpha: 0, duration: 0.3 }, 5.9)
+        // into the pin that holds it together: a ring of its red, and ink behind that
+        .to(cam, { ...look(...plan.knots[plan.hub], 1.4), duration: 0.9, ease: "power2.in" }, 6)
+        .fromTo(".cw-ink", { scale: 0 }, { scale: 1, duration: 0.75, ease: "power2.in" }, 6.15);
+      cue(tl, sfx.whoosh, 6.25); tl.to({}, { duration: 0.1 });
+    }, el);
+
+    // with a mouse: the thread rings when you brush it, and paper swings from its pin
+    const undo: (() => void)[] = [], hear = (n: Element, f: (e: PointerEvent) => void) => { const g = f as EventListener; n.addEventListener("pointerenter", g); undo.push(() => n.removeEventListener("pointerenter", g)); };
+    if (!narrow) {
+      all(".cw-hit").forEach((h, i) => hear(h, () => { if (tight[i]) ring(i, 0.07 * (Math.random() > 0.5 ? 1 : -1)); }));
+      all(".cw-in").forEach((c) => hear(c, (e) => { const r = c.getBoundingClientRect(), s = e.clientX < r.left + r.width / 2 ? 1 : -1; gsap.fromTo(c, { rotation: 2 * s }, { rotation: 0, duration: 1.5, ease: "elastic.out(1, .28)", overwrite: true }); say(sfx.hover); }));
+    }
+    return () => { undo.forEach((f) => f()); ctx.revert(); ties.forEach((t) => gsap.killTweensOf(t)); };
+  }, [narrow, plan]);
 
   return (
-    <section ref={root} className="about dk" id="about" data-land="0.14">
-      <div className="dk-stage">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="dk-room" src="/shop/darkroom.webp" alt="" loading="lazy" decoding="async" />
-        <i className="dk-glow" aria-hidden />
-        <h2 className="dk-h display">Where I&apos;ve <span className="serif">worked</span></h2>
-        <p className="dk-say">{act === 0 ? <span aria-hidden>Evidence received.</span> : MOTTO.slice(0, act).map((w) => <span key={w}>{w} </span>)}</p>
-        <div className="dk-sheet">
-          <canvas className="dk-paper" aria-hidden />
-          <span className="dk-sign" aria-hidden>Ashish Ranjan</span>
-          <div className="sr-only">
-            <h3>{ROLE}</h3><p>{ORG}, {WHEN}</p><p>{TASK} {WHERE}</p>
-            <h3>F.O.R.G.E.</h3><p>{TITLE}</p><p>{BUILT}</p>
-            <ul>{FACTS.map(([a, b]) => <li key={a}>{a} {b}</li>)}</ul>
+    <section ref={root} className="about cw" id="about" data-land="0.5">
+      <div className="cw-stage">
+        <div className="cw-cam">
+          <i className="cw-wall" aria-hidden />
+          <div className="cw-board" style={{ height: n(plan.h) }}>
+            <h2 className="cw-h display" style={{ left: n(plan.head[0]), top: n(plan.head[1]) }}>Where I&apos;ve <span className="serif">worked</span></h2>
+
+            <div aria-hidden>
+              <div className="cw-at" style={spot(plan.role)}><div className="cw-role"><div className="cw-in">
+                <p className="cw-org"><span>{ORG}</span><span>{WHEN}</span></p>
+                <h3>{ROLE}</h3>
+                <p>{TASK}</p>
+                <span className="cw-sign">Ashish Ranjan</span>
+              </div></div></div>
+              <div className="cw-at" style={spot(plan.forge)}><div className="cw-forge"><div className="cw-in">
+                <h3>F.O.R.G.E.</h3><p className="cw-title">{TITLE}</p><p>{BUILT}</p>
+              </div></div></div>
+              <div className="cw-at" style={spot(plan.photo)}><div className="cw-photo"><div className="cw-in">
+                <svg viewBox="0 18 120 104"><circle cx="89" cy="58" r="35" fill="url(#cw-heat)" stroke="none" /><Eye x={31} /><Eye x={89} square /><path d="M55 64c-1 11-3 17-6 23M50 88c-4 3-3 9 1 9M70 88c4 3 3 9-1 9M54 97c2-3 4-2 6 0 2-2 4-3 6 0" opacity=".7" /><path d="M42 114c7-4 12-5 18-3 6-2 11-1 18 3" opacity=".7" /><radialGradient id="cw-heat"><stop offset="0" stopColor="#c2202b" stopOpacity=".72" /><stop offset="1" stopColor="#c2202b" stopOpacity="0" /></radialGradient></svg>
+              </div></div></div>
+              {FACTS.map(([v, unit, what], i) => <div className="cw-at" key={what} style={spot(plan.facts[i])}><div className="cw-fact"><div className="cw-in"><b><span className="cw-sum">{v}</span>{unit}</b><p>{what}</p></div></div></div>)}
+
+              <svg className="cw-ties" viewBox={`0 0 ${plan.w} ${plan.h}`}>
+                {plan.ties.map((_, i) => <g className="cw-tie" key={i}><path className="shade" /><path className="yarn" /><path className="twist" /><path className="cw-hit" /></g>)}
+              </svg>
+              {plan.knots.map(([x, y], i) => <span className="cw-at" key={i} style={{ left: n(x), top: n(y), display: x ? undefined : "none" }}><i className="cw-pin" /></span>)}
+              {HANDS.map(([name, col]) => (
+                <div className="cw-hand" key={name}>
+                  <svg viewBox="0 0 22 22"><path d="M2 2 19 9l-8 2-3 8Z" fill={col} stroke="#fff8ea" strokeWidth="1.5" strokeLinejoin="round" /></svg><span style={{ background: col }}>{name}</span>
+                </div>
+              ))}
+            </div>
+
+            <div className="sr-only">
+              <h3>{ROLE}</h3><p>{ORG}, {WHEN}</p><p>{TASK}</p>
+              <h3>F.O.R.G.E.</h3><p>{TITLE}</p><p>{BUILT}</p>
+              <ul>{FACTS.map(([v, unit, what]) => <li key={what}>{v}{unit} {what}</li>)}</ul>
+            </div>
           </div>
         </div>
-        <ul className="dk-line" aria-label="The evidence F.O.R.G.E. examines" onPointerLeave={() => setLit(-1)}>
-          {KINDS.map((k, i) => (
-            <li className={`dk-kind${lit === i ? " lit" : ""}${(seen >> i) & 1 ? " seen" : ""}`} key={k.name} onPointerEnter={() => { setLit(i); sfx.hover(); }}>
-              <i className="dk-peg" aria-hidden />
-              <svg viewBox="0 0 120 120" aria-hidden><g className="why">{k.why}</g>{k.art}</svg>
-              <em className="dk-stamp" aria-hidden>Generated</em>
-              <b>{k.name}<small aria-hidden>Exhibit {"ABCD"[i]}</small></b><span className="dk-cap"><span>{k.by}</span><em>{k.tell}</em></span>
-            </li>
-          ))}
-        </ul>
-        {HANDS.map(([name, col]) => (
-          <div className="dk-hand" key={name} aria-hidden>
-            <svg width="22" height="22" viewBox="0 0 22 22"><path d="M2 2 19 9l-8 2-3 8Z" fill={col} stroke="#ffe9d2" strokeWidth="1.5" strokeLinejoin="round" /></svg><span style={{ background: col }}>{name}</span>
-          </div>
-        ))}
-        <svg width="0" height="0" aria-hidden><radialGradient id="dk-heat"><stop offset="0" stopColor="#ffe27a" /><stop offset=".3" stopColor="#ff9a2e" stopOpacity=".95" /><stop offset=".62" stopColor="#e0281e" stopOpacity=".7" /><stop offset="1" stopColor="#8e1d24" stopOpacity="0" /></radialGradient></svg>
-        <i className="dk-dark" aria-hidden /><i className="dk-out" aria-hidden />
+        <i className="cw-ink" aria-hidden />
       </div>
     </section>
   );

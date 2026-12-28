@@ -6,8 +6,8 @@ import { sfx } from "@/lib/audio";
 import { useSound } from "@/lib/useSound";
 
 const PLACES: [string, string][] = [
-  ["Home", ".sec-hero"], ["Introduction", ".statement"], ["Experience", ".about"], ["Selected work", ".work-intro"],
-  ["Tools", ".sec-stack"], ["Beyond the code", ".beyond"], ["Get in touch", ".lb"], ["Leave a message", ".ft-dusk"],
+  ["Home", ".sec-hero"], ["Introduction", ".statement"], ["Experience", ".about"], ["Selected work", ".sec-work"],
+  ["Tools", ".sec-stack"], ["Get in touch", ".ft"], ["Leave a message", ".ft-dusk"],
 ];
 const LINKS: [string, string][] = [
   ["Email", `mailto:${CONTACT.email}`], ["LinkedIn", CONTACT.linkedin], ["GitHub", CONTACT.github], ["Resume", CONTACT.resume],

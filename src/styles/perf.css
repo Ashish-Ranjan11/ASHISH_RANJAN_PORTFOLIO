@@ -19,6 +19,5 @@
 
   /* large soft shadows on things that move every frame */
   .by-card { box-shadow: 0 12px 28px rgba(0,0,20,.3); }
-  .bp-poster { box-shadow: 0 14px 34px rgba(0,0,0,.45); }
   .cf-shot, .cf-walkcard { box-shadow: 0 14px 36px rgba(0,0,0,.4); }
 }

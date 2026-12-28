@@ -1,7 +1,7 @@
 # lay the newly rendered patch into the pictures the site already has, with a soft edge
 from PIL import Image, ImageFilter, ImageDraw
 import numpy as np
-O='/home/claude/assets/out/'; P='/home/claude/site/public/shop/'
+O='out/'; P=__file__.rsplit('/',3)[0]+'/public/shop/'
 W=(.08,.74,.5,.935); T=(0,.765,.62,.885)
 def lay(old,new,b,pic,q,data=False):
     a=Image.open(O+old if not old.startswith('/') else old).convert('RGB'); n=Image.open(O+new).convert('RGB')

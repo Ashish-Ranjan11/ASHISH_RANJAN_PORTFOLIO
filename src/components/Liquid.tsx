@@ -2,7 +2,7 @@
 import { useEffect, useRef } from "react";
 
 /** Everything the liquid can get hold of: the big type and pictures from the shop to the footer. */
-const WET = ".st-p, .dk-h, .wi-sub, .sp-title, .sp-tag, .stack-title, .bp-title, .bp-poster, .wl-h, .wl-card, .ftx-say, .ct-shell, .ft-a, .cf-title, .cf-shotimg";
+const WET = ".st-p, .cw-h, .stack-title, .pt-say, .ct-shell, .ft-a, .cf-title, .cf-shotimg";
 
 /**
  * The same liquid that sits over the shop front, for the rest of the page. One displacement
@@ -35,7 +35,7 @@ export default function Liquid() {
     };
     const swell = (target: HTMLElement | null, force: number) => {
       if (!target || target.getAnimations({ subtree: true }).some((a) => a.id === "swell")) return;
-      const set = target.querySelectorAll<HTMLElement>(".kc, .wl-c"), bits = set.length ? Array.from(set) : [target], k = force / 20;
+      const set = target.querySelectorAll<HTMLElement>(".kc"), bits = set.length ? Array.from(set) : [target], k = force / 20;
       bits.forEach((b, i) => {
         const up = `0 ${(-0.13 * k).toFixed(3)}em`, down = `0 ${(0.07 * k).toFixed(3)}em`;
         b.animate([{ translate: "0 0", scale: "1 1" }, { translate: up, scale: `${1 - 0.05 * k} ${1 + 0.1 * k}`, offset: 0.25 }, { translate: down, scale: `${1 + 0.05 * k} ${1 - 0.07 * k}`, offset: 0.55 }, { translate: `0 ${(-0.02 * k).toFixed(3)}em`, scale: "1 1.01", offset: 0.8 }, { translate: "0 0", scale: "1 1" }], { duration: 950, delay: i * 26, easing: "ease-in-out", id: "swell" });
@@ -53,7 +53,7 @@ export default function Liquid() {
     let top = scrollY, when = 0, fast = 0, rest: ReturnType<typeof setTimeout>;
     const near = () => {
       let best: HTMLElement | null = null, gap = innerHeight * 0.42;
-      document.querySelectorAll<HTMLElement>(WET).forEach((n) => { if (n.matches(".bp-poster, .wl-card, .ct-shell, .ft-a, .cf-title, .cf-shotimg")) return; const r = n.getBoundingClientRect(), d = Math.abs(r.top + r.height / 2 - innerHeight * 0.45); if (r.height && d < gap) { gap = d; best = n; } });
+      document.querySelectorAll<HTMLElement>(WET).forEach((n) => { if (n.matches(".ct-shell, .ft-a, .cf-title, .cf-shotimg")) return; const r = n.getBoundingClientRect(), d = Math.abs(r.top + r.height / 2 - innerHeight * 0.45); if (r.height && d < gap) { gap = d; best = n; } });
       return best;
     };
     const slosh = () => { const f = fast; fast = 0; if (f > 0.9) swell(near(), Math.min(20, 9 + f * 4)); };

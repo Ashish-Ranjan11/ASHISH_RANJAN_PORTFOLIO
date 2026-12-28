@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import gsap from "gsap";
 import { labouring, onPace } from "@/lib/pace";
 
-const BTN = "button.lg, .hero-horn, .sp-open, .sp-sound, .sp-link, .cf-linkrow .btn, .cf-close, .cf-next";
+const BTN = "button.lg, .hero-horn, .cf-linkrow .btn, .cf-close, .cf-next";
 
 /**
  * How the glass buttons feel. A light follows the finger across the pane, a press squashes it

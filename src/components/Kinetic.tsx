@@ -12,11 +12,11 @@ gsap.registerPlugin(ScrollTrigger, SplitText);
  * page and springs upright when it stops. Each heading gets its own way of arriving.
  */
 const SET: [string, gsap.TweenVars, ScrollTrigger.Vars?][] = [
-  [".dk-h", { yPercent: 118, rotation: (i: number) => (i % 2 ? 26 : -22), transformOrigin: "50% 100%" }],
+  [".cw-h", { yPercent: 118, rotation: (i: number) => (i % 2 ? 26 : -22), transformOrigin: "50% 100%" }],
   [".stack-title", { rotationX: -95, yPercent: 60, transformOrigin: "50% 50% -40px" }, { start: "top 96%", end: "top 52%" }],
-  [".ftx-say", { yPercent: 130, scaleX: 0.3, rotation: (i: number) => ((i * 37) % 50) - 25, transformOrigin: "0% 100%" }],
+  [".pt-say label", { yPercent: 130, scaleX: 0.3, rotation: (i: number) => ((i * 37) % 50) - 25, transformOrigin: "0% 100%" }],
 ];
-const LEAN = ".st-p, .dk-h, .stack-title, .wl-h, .ftx-say";
+const LEAN = ".st-p, .stack-title, .pt-say";
 
 export default function Kinetic() {
   useEffect(() => {

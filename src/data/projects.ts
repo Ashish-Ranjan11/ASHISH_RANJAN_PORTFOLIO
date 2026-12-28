@@ -15,7 +15,7 @@ export type Project = {
   title: string;
   kicker: string;
   tagline: string;
-  /** the line under the title in the spiral, and two sentences on what it is */
+  /** the line under the title on its sheet, and two sentences on what it is */
   hook: string;
   blurb: string;
   color: string;

@@ -11,12 +11,11 @@ import Liquid from "@/components/Liquid";
 import Loader from "@/components/Loader";
 import { Cursor, HUD } from "@/components/Chrome";
 import Statement from "@/components/Statement";
-import { WorkIntro } from "@/components/Sections";
 import Finale from "@/components/Finale";
 import About from "@/components/About";
-import Beyond from "@/components/Beyond";
 import CaseFile from "@/components/CaseFile";
-import Spiral from "@/components/Spiral";
+import { feel } from "@/lib/touch";
+import Work from "@/components/Work";
 import { setIntensity, sfx } from "@/lib/audio";
 import { startWatching } from "@/lib/pace";
 import { PROJECTS, type Project } from "@/data/projects";
@@ -53,7 +52,7 @@ function PageHUD() {
 }
 
 /** The heavy stages. On a phone each lets go of its pictures and canvases while it's out of sight. */
-const STAGES = ".hero-stage, .st-page, .dk-stage, .wi-stage, .sp-stage, .sec-stack > .sticky, .bk-stage, .wl-stage, .ftx-top, .ftx-mid, .ft-silk, .ft-night";
+const STAGES = ".hero-stage, .st-page, .cw-cam, .pr-stage, .sec-stack > .sticky, .ftx-top, .ftx-mid, .ft-wash, .ft-night";
 function useQuietStages() {
   useEffect(() => {
     if (!matchMedia("(pointer: coarse)").matches) return;
@@ -71,6 +70,7 @@ export default function Home() {
   const lenis = useRef<Lenis | null>(null);
   const heroNear = useNear(".sec-hero");
   useQuietStages();
+  useEffect(() => (entered ? feel() : undefined), [entered]);
 
   useEffect(() => {
     // Phones/tablets keep native scrolling (smooth-scroll libraries fight iOS momentum and skip sections).
@@ -119,7 +119,7 @@ export default function Home() {
       if (l) l.scrollTo(landing(el), { duration: 2.4 }); else glide(el);
     };
     window.addEventListener("go-to", goTo);
-    // a plain scroll position, for jumps inside a section (the project spiral)
+    // a plain scroll position, for jumps inside a section (the project sheets)
     const goToY = (e: Event) => {
       const y = (e as CustomEvent<number>).detail;
       if (l) l.scrollTo(y, { duration: 1.2 }); else window.scrollTo({ top: y, behavior: "smooth" });
@@ -129,9 +129,17 @@ export default function Home() {
     // the hello ticker and the contact panel belong to the opening screen only
     const past = ScrollTrigger.create({ trigger: ".sec-hero", start: "bottom 60%", end: "+=9999999", toggleClass: { targets: document.documentElement, className: "past-hero" } });
     // how busy the music gets in each section
-    const zones: [string, number][] = [[".sec-hero", 0.1], [".statement", 0.3], [".about", 0.55], [".beyond", 0.45], [".work-intro", 0.7], [".sec-work", 0.7], [".sec-stack", 0.6], [".lb", 0.3], [".ft", 0.2]];
+    const zones: [string, number][] = [[".sec-hero", 0.1], [".statement", 0.3], [".about", 0.55], [".sec-work", 0.7], [".sec-stack", 0.6], [".ft", 0.2]];
     // the name in the corner turns to ink over the light sections
-    const light = [".statement"].map((sel) => ScrollTrigger.create({ trigger: sel, start: "top 40px", end: "bottom 40px", toggleClass: { targets: document.documentElement, className: "on-light" } }));
+    // and on the wall and the press, where papers pass under that corner, it steps aside altogether
+    const hand = matchMedia("(max-width: 760px)").matches, press: [string, string, string] = [".sec-work", hand ? "top 40px" : "top 2px", "bottom 40px"];
+    const mark = (className: string, over: [string, string, string][]) => {
+      // two sections can hand the class to each other in the same scroll, so ask them all rather than trust the last one
+      const all: ScrollTrigger[] = [], set = () => document.documentElement.classList.toggle(className, all.some((s) => s.isActive));
+      for (const [trigger, start, end] of over) all.push(ScrollTrigger.create({ trigger, start, end, onToggle: set }));
+      set(); return all;
+    };
+    const light = [...mark("on-light", [[".statement", "top 40px", "bottom 40px"], [".about", "top 40px", hand ? "bottom 40px" : "bottom bottom"], press, [".ft-inner", "top 40px", "bottom 40px"]]), ...mark("on-wall", [[".about", hand ? "top -4%" : "top -30%", hand ? "bottom 40px" : "bottom bottom"], press])];
     const zs = zones.map(([sel, v]) => ScrollTrigger.create({ trigger: sel, start: "top 50%", end: "bottom 50%", onToggle: (s) => { if (s.isActive) { setIntensity(v); sfx.whoosh(); } } }));
     return () => {
       [past, ...zs, ...light].forEach((s) => s.kill()); gsap.ticker.remove(tick);
@@ -198,9 +206,7 @@ export default function Home() {
 
       <Statement />
       <About />
-      <WorkIntro />
-
-      <Spiral onOpen={show} />
+      <Work onOpen={show} />
 
       <section className="sec-stack">
         <div className="sticky">
@@ -212,7 +218,6 @@ export default function Home() {
         </div>
       </section>
 
-      <Beyond />
       <Finale />
       <CaseFile key={open?.id ?? "none"} p={open} onClose={close} onClosing={onClosing} onNav={show} />
     </main>

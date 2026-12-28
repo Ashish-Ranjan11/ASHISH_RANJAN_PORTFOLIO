@@ -1,5 +1,5 @@
 import sys
-src=open("/home/claude/assets/shop.py").read()
+src=open(__file__.rsplit("/",1)[0]+"/shop.py").read()
 def cut(a,b): return src[src.index(a):src.index(b)]
 exec(src.split("# ---------- building")[0])
 exec(cut("GOLD,t,b,_=mat","CARVE="))

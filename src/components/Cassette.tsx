@@ -1,112 +1,155 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { level, sfx } from "@/lib/audio";
 import { useSound } from "@/lib/useSound";
+import { gate } from "@/lib/pace";
+import { FIRST, weeksOf, type Year } from "@/lib/tape";
+import saved from "@/data/tape.json";
 
-const HUB = [[196, 178], [404, 178]] as const;
-/** How far through the side it starts, and how long the side runs. */
-const START = 0.24, SIDE = 45 * 60;
-const pack = (left: number) => Math.sqrt(52 * 52 + left * (112 * 112 - 52 * 52));
-
-/** One reel: a ring with holes round it, and the six teeth the deck's spindle turns. */
-function Reel({ x, y }: { x: number; y: number }) {
-  return (
-    <g transform={`translate(${x} ${y})`}>
-      <g className="ct-reel">
-        <path className="ct-ring" fillRule="evenodd" d={`M-52 0a52 52 0 1 0 104 0a52 52 0 1 0 -104 0ZM-27 0a27 27 0 1 0 54 0a27 27 0 1 0 -54 0Z${Array.from({ length: 18 }, (_, i) => { const a = (i / 18) * Math.PI * 2; return `M${(Math.cos(a) * 43 - 3.6).toFixed(2)} ${(Math.sin(a) * 43).toFixed(2)}a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0 -7.2 0Z`; }).join("")}`} />
-        <circle className="ct-lip" r={29} />
-        {Array.from({ length: 6 }, (_, i) => <rect key={i} className="ct-tooth" x={-3.6} y={-28} width={7.2} height={10} rx={1.4} transform={`rotate(${i * 60})`} />)}
-        <rect className="ct-clip" x={-7} y={-55} width={14} height={9} rx={2} />
-      </g>
-    </g>
-  );
-}
+/* Everything on the shell sits on one grid, 44 squares by 29, the way a contribution graph does. */
+const COLS = 44, ROWS = 29, C = 600 / COLS, H = ROWS * C;
+const HUB = [[11, 20], [33, 20]] as const, GRAPH = 4.95;
+/** Paper, then what GitHub shows in green, in the shop's colours. */
+const HEAT = ["rgba(255,236,206,.1)", "#ffdc9c", "#ffad4d", "#f8693a", "#e2321f"];
+/** One week per beat of the music (83 a minute), and a second to wind back. */
+const WEEK = 60 / 83, REWIND = 1.1;
+const pack = (left: number) => Math.sqrt(3.5 * 3.5 + left * (5 * 5 - 3.5 * 3.5));
+/** A tape that hasn't been recorded yet, or hasn't arrived. */
+const blank = (y: number): Year => ({ upto: `${y}-12-31`, total: 0, days: {} });
+const never = () => () => {};
+const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
 
 /**
- * A mixtape with a favourite written on the label. What it plays is the site's own music (83 BPM, C minor). Press it to play; drag either reel and
- * both wind, because they share the tape. The left pack shrinks as the right one grows.
+ * A year of my GitHub, recorded on a tape, with a new tape every January. The whole cassette is built from
+ * the squares of the graph on it, and says what it has to say on its own label. Press play and it winds
+ * back and runs the year: a week to a beat, a note for every week with work in it, and the counter
+ * adding up. Drag along the graph to read a day, or turn a reel to wind.
  */
 export default function Cassette() {
   const { on, toggle } = useSound();
-  const box = useRef<HTMLDivElement>(null), bars = useRef<HTMLDivElement>(null);
-  const tape = useRef({ at: START, a: 0, b: 40, v: 0, held: false, last: 0, moved: 0, hub: 0 });
+  const now = useSyncExternalStore(never, () => new Date().getFullYear(), () => FIRST), [picked, setYear] = useState<number | null>(null), year = picked ?? now;
+  const box = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null);
+  const tape = useRef({ years: { [FIRST]: saved } as Record<number, Year>, asked: new Set<number>(), at: 1, turn: 0, back: 0, rest: 0, held: "" as "" | "graph" | "reel", last: 0, moved: 0, pick: null as [number, number] | null, pop: new Float32Array(54) });
 
   useEffect(() => {
-    const el = box.current!, s = tape.current, reels = [...el.querySelectorAll<SVGGElement>(".ct-reel")], packs = [...el.querySelectorAll<SVGCircleElement>(".ct-pack")];
-    let raf = 0, was = 0, seen = false;
-    const lay = () => {
-      const r = [pack(1 - s.at), pack(s.at)];
-      reels[0].style.transform = `rotate(${s.a.toFixed(2)}deg)`; reels[1].style.transform = `rotate(${s.b.toFixed(2)}deg)`;
-      packs.forEach((p, i) => p.setAttribute("r", r[i].toFixed(1)));
+    const el = box.current!, cv = canvas.current!, g = cv.getContext("2d")!, s = tape.current, due = gate(30, 6);
+    let weeks = weeksOf(s.years[year] ?? blank(year)), left = 0, z = 1, raf = 0, was = 0, seen = false, dead = false, still: HTMLCanvasElement | null = null, k = 1, week = -1;
+    const sums = () => { let n = 0; return weeks.map((w) => (n += w.reduce((a, d) => a + (d?.n ?? 0), 0))); };
+    let sum = sums();
+    const load = () => { weeks = weeksOf(s.years[year] ?? blank(year)); sum = sums(); z = Math.min(1.27, (COLS - 3.6) / Math.max(weeks.length, 32)); left = (COLS - Math.max(weeks.length, 32) * z) / 2; still = null; };
+    load();
+
+    const cell = (to: CanvasRenderingContext2D, x: number, y: number, grow = 0, size = 1) => { const w = C * size - 2.6 + grow * 2; to.beginPath(); to.roundRect(x * C + 1.3 - grow, y * C + 1.3 - grow, w, w, 2.8); to.fill(); };
+    const foot = (x: number, y: number) => y >= 25 && Math.abs(x + 0.5 - COLS / 2) < 13 + (y - 25) * 0.5;
+    /** The parts that never move, drawn once: shell, foot, paper, screws. */
+    const base = () => {
+      const c = document.createElement("canvas"); c.width = cv.width; c.height = cv.height; const b = c.getContext("2d")!; b.scale(k, k);
+      for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+        if ((x === 0 || x === COLS - 1) && (y === 0 || y === ROWS - 1)) continue;
+        if (y >= 1 && y < 15 && x >= 1 && x < COLS - 1) continue;
+        const n = Math.abs(Math.sin(x * 127.1 + y * 311.7) * 43758.5) % 1, rim = x === 0 || y === 0 || x === COLS - 1 || y === ROWS - 1;
+        const hole = y >= 26 && y < 28 && ([12, 13, 30, 31].includes(x) || x === 21 || x === 22) || (y === 26 && (x === 17 || x === 26));
+        b.fillStyle = hole ? "rgba(18,7,3,.82)" : foot(x, y) ? `rgba(58,26,14,${0.62 + n * 0.16})` : `rgba(255,240,216,${(rim ? 0.6 : 0.17) + n * 0.11})`;
+        cell(b, x, y);
+      }
+      b.fillStyle = "#150c09"; b.beginPath(); b.roundRect(C * 1.1, C * 4.4, C * (COLS - 2.2), C * 10.4, 6); b.fill();
+      b.fillStyle = "#efe5ce"; b.beginPath(); b.roundRect(C * 1.1, C * 1.1, C * (COLS - 2.2), C * 3.1, 6); b.fill();
+      b.fillStyle = "#dc3a22"; b.beginPath(); b.roundRect(C * 1.1, C * 1.1, C * 3.6, C * 3.1, 6); b.fill(); if (now === FIRST) { b.fillStyle = "#17130f"; b.beginPath(); b.roundRect(C * (COLS - 4.7), C * 1.1, C * 3.6, C * 3.1, 6); b.fill(); }
+      b.textAlign = "center"; b.textBaseline = "middle"; b.font = '900 32px "Archivo", sans-serif'; b.fillStyle = "#fff2dc"; b.fillText("A", C * 2.9, C * 2.78); b.font = '900 25px "Archivo", sans-serif'; if (now === FIRST) b.fillText("90", C * (COLS - 2.9), C * 2.78);
+      [[2, 27], [COLS - 3, 27], [2, 16], [COLS - 3, 16]].forEach(([x, y]) => { b.fillStyle = "#d8d4cb"; cell(b, x, y); b.fillStyle = "rgba(40,20,10,.7)"; b.fillRect(x * C + 4, (y + 0.5) * C - 0.9, C - 8, 1.8); });
+      return c;
     };
-    // v is tape speed: the fuller a reel is, the slower it has to turn
-    const wind = (d: number) => { const l = pack(1 - s.at), r = pack(s.at); s.a -= (d * 60) / l; s.b -= (d * 60) / r; s.at = Math.min(0.94, Math.max(0.06, s.at + d / 60000)); };
+    const draw = (t: number) => {
+      const wide = cv.clientWidth; if (!wide) return;
+      const px = Math.round(wide * Math.min(2, devicePixelRatio || 1)); if (cv.width !== px) { cv.width = px; cv.height = Math.round((px * H) / 600); still = null; } k = px / 600;
+      still ??= base();
+      g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(still, 0, 0); g.setTransform(k, 0, 0, k, 0, 0);
+      const n = weeks.length, head = s.at * n, playing = s.at < 1;
+      // the two reels, square by square
+      HUB.forEach(([hx, hy], i) => {
+        const r = pack(i ? s.at : 1 - s.at), a = s.turn * (i ? 1.1 : 1);
+        for (let y = hy - 6; y < hy + 5; y++) for (let x = hx - 6; x < hx + 6; x++) {
+          const dx = x + 0.5 - hx, dy = y + 0.5 - hy, d = Math.hypot(dx, dy); if (d > r + 0.2) continue;
+          const th = Math.atan2(dy, dx) - a, clip = Math.cos(th) > 0.93;
+          g.clearRect(x * C, y * C, C, C);
+          g.fillStyle = d < 1 ? "rgba(18,7,3,.85)" : d < 1.9 ? (Math.cos(th * 3) > 0.1 ? "#fff8ea" : "rgba(18,7,3,.75)") : d < 3.3 ? (clip ? "#e2321f" : Math.cos(th * 6) > 0.55 ? "#cdbfa6" : "#f6ecd8") : `rgba(${46 + 26 * Math.max(0, Math.cos(th * 2))},24,16,.94)`;
+          cell(g, x, y);
+        }
+      });
+      // the counter in the window: everything up to the playhead
+      g.clearRect(C * 18, C * 18, C * 8, C * 4); g.fillStyle = "#140b08"; g.beginPath(); g.roundRect(C * 18 + 1, C * 18 + 1, C * 8 - 2, C * 4 - 2, 5); g.fill();
+      const count = playing ? (sum[Math.min(n - 1, Math.floor(head))] ?? 0) : sum[n - 1];
+      g.font = '700 38px "JetBrains Mono", monospace'; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "rgba(255,190,96,.12)"; g.fillText("888", C * 22, C * 20.1); g.fillStyle = "#ffc46a"; g.fillText(String(count).padStart(3, "0"), C * 22, C * 20.1);
+      // the graph
+      weeks.forEach((w, i) => {
+        const past = i < head, pop = s.pop[i]; s.pop[i] *= 0.9;
+        w.forEach((d, j) => { if (!d) return; g.globalAlpha = past ? 1 : 0.24; g.fillStyle = HEAT[d.level]; cell(g, left + i * z, GRAPH + (9.3 - 7 * z) / 2 + j * z, d.level ? pop * 2.8 : 0, z); });
+      });
+      // and the tape still to be recorded
+      g.globalAlpha = 0.5; g.fillStyle = HEAT[0]; for (let i = weeks.length; left + (i + 1) * z < COLS - 1.4; i++) for (let j = 0; j < 7; j++) cell(g, left + i * z, GRAPH + (9.3 - 7 * z) / 2 + j * z, 0, z);
+      g.globalAlpha = 1;
+      if (playing) { const x = (left + head * z) * C, l = g.createLinearGradient(x - C * 3, 0, x, 0); l.addColorStop(0, "rgba(255,220,150,0)"); l.addColorStop(1, "rgba(255,220,150,.3)"); g.fillStyle = l; g.fillRect(x - C * 3, C * 4.5, C * 3, C * 10.2); g.fillStyle = "#fff4dc"; g.fillRect(x - 1, C * 4.4, 2, C * 10.4); }
+      if (s.pick) { const [x, y] = s.pick; g.strokeStyle = "#fff8ea"; g.lineWidth = 2; g.beginPath(); g.roundRect((left + x * z) * C, (GRAPH + (9.3 - 7 * z) / 2 + y * z) * C, C * z, C * z, 3.6); g.stroke(); }
+      // the thick end doubles as the level meter, lit from the middle out
+      if (on) { const l = Math.min(1, level() * 9); for (let y = 25; y < ROWS - 1; y++) for (let x = 8; x < 36; x++) { const d = Math.abs(x + 0.5 - COLS / 2); if (d < 4 || !foot(x, y)) continue; const lit = l * 15 * (0.6 + 0.4 * Math.sin(t / 130 + y * 1.9)) - (d - 4); if (lit > 0) { g.globalAlpha = Math.min(1, lit) * 0.9; g.fillStyle = d > 11 ? "#f8693a" : "#ffc46a"; cell(g, x, y); } } g.globalAlpha = 1; }
+      const [a, b] = words(); g.textAlign = "left"; g.font = '400 31px "Pen", cursive'; g.fillStyle = "#1d2a5c"; g.fillText(a, C * 5.6, C * 2.72); const w = g.measureText(a + " ").width; g.fillStyle = "#b52a1a"; g.fillText(b, C * 5.6 + w + 4, C * 2.72);
+    };
+    /** What the label says: the year, or whichever day or week is being read. Blue ink, then red. */
+    const words = (): [string, string] => {
+      const d = s.pick && weeks[s.pick[0]]?.[s.pick[1]]; if (d) return [`${d.n || "None"} on`, day.format(d.date)];
+      if (s.at < 1) { const w = weeks[Math.min(weeks.length - 1, Math.floor(s.at * weeks.length))]; return [`${w.reduce((q, e) => q + (e?.n ?? 0), 0) || "None"}, week of`, day.format(w.find((q) => q)!.date)]; }
+      return ["Contributions in", String(year)];
+    };
+    const reach = (ring: boolean) => { const i = Math.min(weeks.length - 1, Math.floor(s.at * weeks.length)); if (i !== week) { week = i; const n = weeks[i].reduce((q, d) => q + (d?.n ?? 0), 0); if (n && s.at < 1) { s.pop[i] = 1; if (ring) sfx.week(n); } } };
     const tick = (t: number) => {
-      const dt = Math.min(0.05, (t - was) / 1000 || 0.016); was = t;
-      if (!s.held) { s.v += ((on ? 118 : 0) - s.v) * (1 - Math.exp(-dt * 3)); wind(s.v * dt); if (on) s.at = Math.min(0.94, s.at + dt / SIDE); }
-      lay();
-      if (on) { const l = level(); [...bars.current!.children].forEach((b, i) => { (b as HTMLElement).style.transform = `scaleY(${(0.12 + Math.min(0.88, l * 9 * (0.55 + 0.45 * Math.sin(t / 130 + i * 1.7)))).toFixed(3)})`; }); }
-      raf = seen && (on || s.held || Math.abs(s.v) > 0.5) ? requestAnimationFrame(tick) : 0;
+      raf = 0; const dt = Math.min(0.05, (t - was) / 1000 || 0.016), go = due(t); if (go) {
+        was = t;
+        if (!s.held && on) {
+          if (s.back > 0) { s.back -= dt; const e = Math.max(0, s.back / REWIND); s.at = Math.min(0.999, e * e * (3 - 2 * e)); s.turn += dt * 26 * (0.3 + e); if (s.back <= 0) { s.at = 0; week = -1; } }
+          else if (s.at >= 1) { s.rest -= dt; if (s.rest <= 0) { s.back = REWIND; s.pick = null; } }
+          else { s.at += dt / (WEEK * weeks.length); s.turn -= dt * 2.4; if (s.at >= 1) { s.at = 1; s.rest = 5; } }
+          if (s.back <= 0) reach(true);
+        }
+        draw(t);
+      }
+      if (!go || (seen && (on || s.held || s.pop.some((p) => p > 0.02)))) raf = requestAnimationFrame(tick);
     };
     const wake = () => { if (!raf) { was = performance.now(); raf = requestAnimationFrame(tick); } };
-    const io = new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) wake(); }); io.observe(el);
-    const spot = (e: PointerEvent) => { const r = el.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * 600, ((e.clientY - r.top) / r.height) * 380]; };
-    const angle = (e: PointerEvent) => { const [x, y] = spot(e), h = HUB[s.hub]; return (Math.atan2(y - h[1], x - h[0]) * 180) / Math.PI; };
-    const down = (e: PointerEvent) => { const [x] = spot(e); s.hub = x < 300 ? 0 : 1; s.held = true; s.last = angle(e); s.moved = 0; el.setPointerCapture(e.pointerId); wake(); };
+    const io = new IntersectionObserver(([e]) => {
+      seen = e.isIntersecting; if (!seen) return; wake();
+      if (!s.asked.has(year)) { s.asked.add(year); fetch(`/api/tape/${year}`).then((r) => (r.ok ? r.json() : null)).then((y: Year | null) => { if (!y) return; s.years[year] = y; if (dead) return; if (!y.total && picked === null && year > FIRST) setYear(year - 1); load(); wake(); }).catch(() => { /* the copy that shipped with the page will do */ }); }
+    }, { rootMargin: "30% 0px" });
+    io.observe(el); document.fonts.ready.then(() => { still = null; wake(); });
+
+    const spot = (e: PointerEvent) => { const r = el.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * COLS, ((e.clientY - r.top) / r.height) * ROWS]; };
+    const over = (x: number, y: number) => y >= 4.4 && y < 14.8;
+    const read = (x: number, y: number) => { const i = Math.floor((x - left) / z), j = Math.floor((y - GRAPH - (9.3 - 7 * z) / 2) / z); s.pick = i >= 0 && i < weeks.length && j >= 0 && j < 7 && weeks[i][j] ? [i, j] : null; };
+    const angle = (x: number, y: number) => { const h = HUB[x < COLS / 2 ? 0 : 1]; return Math.atan2(y - h[1], x - h[0]); };
+    const down = (e: PointerEvent) => { const [x, y] = spot(e); s.moved = 0; s.held = over(x, y) ? "graph" : "reel"; s.last = angle(x, y); if (s.held === "graph") read(x, y); else s.pick = null; el.setPointerCapture(e.pointerId); wake(); };
     const move = (e: PointerEvent) => {
-      if (!s.held) return; const a = angle(e), d = ((a - s.last + 540) % 360) - 180; s.last = a; s.moved += Math.abs(d);
-      const run = (-d * pack(s.hub ? s.at : 1 - s.at)) / 60; wind(run); s.v = run * 30;
+      const [x, y] = spot(e);
+      if (!s.held) { if (e.pointerType === "mouse" && !on) { if (over(x, y)) read(x, y); else s.pick = null; wake(); } return; }
+      if (s.held === "graph") { s.moved += 9; read(x, y); return; }
+      const a = angle(x, y), d = ((a - s.last + Math.PI * 3) % (Math.PI * 2)) - Math.PI; s.last = a; s.moved += Math.abs(d) * 57; s.back = 0;
+      s.turn += d; s.at = Math.max(0, Math.min(1, s.at - d / (Math.PI * 7))); if (s.at >= 1) s.rest = 5; reach(true);
     };
-    const up = () => { s.held = false; };
+    const free = () => { s.held = ""; wake(); };
+    const out = () => { if (!s.held && s.pick && !on) { s.pick = null; wake(); } };
     // from the click that follows, which every phone counts as a real tap
-    const tap = () => { if (s.moved < 4) { sfx.click(); toggle(); } };
-    const off = () => { s.held = false; };
-    el.addEventListener("pointerdown", down); el.addEventListener("pointermove", move); el.addEventListener("pointerup", up); el.addEventListener("pointercancel", off); el.addEventListener("click", tap);
-    lay();
-    return () => { cancelAnimationFrame(raf); io.disconnect(); el.removeEventListener("pointerdown", down); el.removeEventListener("pointermove", move); el.removeEventListener("pointerup", up); el.removeEventListener("pointercancel", off); el.removeEventListener("click", tap); };
-  }, [on, toggle]);
+    const tap = (e: MouseEvent) => { const r = el.getBoundingClientRect(); if (s.moved < 4 && !over(0, ((e.clientY - r.top) / r.height) * ROWS)) { sfx.click(); toggle(); } };
+    el.addEventListener("pointerdown", down); el.addEventListener("pointermove", move); el.addEventListener("pointerup", free); el.addEventListener("pointercancel", free); el.addEventListener("pointerleave", out); el.addEventListener("click", tap);
+    const ro = new ResizeObserver(() => { still = null; wake(); }); ro.observe(el);
+    return () => { dead = true; cancelAnimationFrame(raf); io.disconnect(); ro.disconnect(); el.removeEventListener("pointerdown", down); el.removeEventListener("pointermove", move); el.removeEventListener("pointerup", free); el.removeEventListener("pointercancel", free); el.removeEventListener("pointerleave", out); el.removeEventListener("click", tap); };
+  }, [on, toggle, year, now, picked]);
+
+  const pick = (y: number) => { if (y === year) return; const s = tape.current; s.at = 1; s.rest = 0.6; s.back = 0; s.pick = null; sfx.click(); setYear(y); };
 
   return (
     <div className={`ct${on ? " on" : ""}`}>
-      <div className="ct-shell" ref={box}>
-        <svg viewBox="0 0 600 380" aria-hidden>
-          <defs>
-            <radialGradient id="ct-tape"><stop offset=".45" stopColor="#3a2318" /><stop offset=".8" stopColor="#1c100b" /><stop offset="1" stopColor="#2d1a12" /></radialGradient>
-            <linearGradient id="ct-ring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fffaf0" /><stop offset=".5" stopColor="#cfc6b6" /><stop offset="1" stopColor="#f3ecdf" /></linearGradient>
-            <linearGradient id="ct-steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#f4f5f6" /><stop offset=".5" stopColor="#7d8188" /><stop offset="1" stopColor="#d7dade" /></linearGradient>
-            <linearGradient id="ct-glare" x1="0" y1="0" x2="1" y2=".7"><stop offset=".1" stopColor="#fff" stopOpacity=".34" /><stop offset=".26" stopColor="#fff" stopOpacity=".05" /><stop offset=".4" stopColor="#fff" stopOpacity="0" /><stop offset=".62" stopColor="#fff" stopOpacity=".13" /><stop offset=".7" stopColor="#fff" stopOpacity="0" /></linearGradient>
-            <pattern id="ct-knurl" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M0 0h5M0 0v5" stroke="#fff6e6" strokeOpacity=".22" strokeWidth="1" /></pattern>
-            <clipPath id="ct-in"><rect x="14" y="14" width="572" height="352" rx="14" /></clipPath>
-          </defs>
-          {/* inside: the tape on its way round, then the two packs */}
-          <g clipPath="url(#ct-in)">
-            <path d="M92 150L44 318L128 352H472L556 318L508 150" fill="none" stroke="#24140d" strokeWidth="4" />
-            {HUB.map(([x, y], i) => <g key={x}><circle className="ct-pack" cx={x} cy={y} r={pack(i ? START : 1 - START)} fill="url(#ct-tape)" /></g>)}
-            {[[44, 318], [556, 318]].map(([x, y]) => <g key={x}><circle cx={x} cy={y} r="19" fill="#f1eadc" fillOpacity=".9" /><circle cx={x} cy={y} r="7" fill="url(#ct-steel)" /></g>)}
-          </g>
-          <Reel x={HUB[0][0]} y={HUB[0][1]} /><Reel x={HUB[1][0]} y={HUB[1][1]} />
-          {/* the window between them, with a scale to read the tape by */}
-          <g className="ct-line"><rect x="262" y="150" width="76" height="56" rx="5" />{Array.from({ length: 7 }, (_, i) => <path key={i} d={`M${272 + i * 9.4} 206v${i % 3 ? -7 : -13}`} />)}</g>
-          {/* the label */}
-          <rect x="40" y="26" width="520" height="54" rx="6" fill="#ece2cb" /><rect x="40" y="26" width="56" height="54" rx="6" fill="#dc3a22" /><rect x="504" y="26" width="56" height="54" rx="6" fill="#17130f" />
-          <text className="ct-big" x="68" y="67" textAnchor="middle" fill="#fff2dc">A</text><text className="ct-big" x="532" y="66" textAnchor="middle" fill="#ece2cb" fontSize="33">90</text>
-          <path d="M112 53H488M112 71H488" stroke="#17130f" strokeOpacity=".28" strokeWidth="1" />
-          <text className="ct-hand" x="114" y="52" textLength="368" lengthAdjust="spacingAndGlyphs">What Makes You Beautiful</text><text className="ct-hand is-by" x="482" y="72" textAnchor="end">One Direction</text>
-          {/* printed on the shell */}
-          <text className="ct-print" x="300" y="138" textAnchor="middle">RANJAN</text>
-          <text className="ct-mono" x="300" y="230" textAnchor="middle">TYPE I</text><text className="ct-mono" x="300" y="246" textAnchor="middle">2 x 45 MIN</text>
-          {/* the thick end, where the heads go in */}
-          <path className="ct-foot" d="M118 366L134 290H466L482 366Z" /><path d="M118 366L134 290H466L482 366Z" fill="url(#ct-knurl)" />
-          {[[172, 336, 11], [428, 336, 11], [236, 342, 8], [364, 342, 8]].map(([x, y, r]) => <circle key={x} className="ct-hole" cx={x} cy={y} r={r} />)}<rect className="ct-hole" x="282" y="330" width="36" height="22" rx="3" />
-          <g className="ct-line"><rect x="3" y="3" width="594" height="374" rx="20" /><rect x="14" y="14" width="572" height="352" rx="13" opacity=".5" /><path d="M14 268H128M472 268H586M100 92V262M500 92V262" opacity=".4" /></g>
-          {[[26, 26], [574, 26], [26, 354], [574, 354], [300, 306]].map(([x, y], i) => <g key={i} transform={`translate(${x} ${y})`}><circle r="8.5" fill="url(#ct-steel)" /><path d="M-4.6 0H4.6M0-4.6V4.6" stroke="#33363b" strokeWidth="1.8" transform={`rotate(${20 + i * 31})`} /></g>)}
-          <rect x="3" y="3" width="594" height="374" rx="20" fill="url(#ct-glare)" />
-        </svg>
-      </div>
-      <div className="ct-info">
-        <p className="ct-title">Slow evening</p>
-        <div className="ct-bars" ref={bars} aria-hidden>{Array.from({ length: 9 }, (_, i) => <i key={i} />)}</div>
-        <button type="button" className="ct-play lg" onClick={() => { sfx.click(); toggle(); }} aria-pressed={on}>{on ? "Pause" : "Play"}</button>
+      <div className="ct-shell">
+        <div ref={box}><canvas ref={canvas} role="img" aria-label={`My GitHub contributions in ${year}, drawn as a cassette`} /></div>
+        {now > FIRST && <div className="ct-years" role="group" aria-label="Year">{[now, now - 1].map((y) => <button key={y} type="button" aria-pressed={y === year} onClick={() => pick(y)}>{y}</button>)}</div>}
+        <button type="button" className="ct-play" onClick={() => { sfx.click(); toggle(); }} aria-pressed={on} aria-label={on ? "Pause the tape" : "Play the tape"}><svg viewBox="0 0 24 24" aria-hidden><path d={on ? "M7 5h3.6v14H7zM13.4 5H17v14h-3.6z" : "M8 5l11 7-11 7z"} /></svg></button>
       </div>
     </div>
   );

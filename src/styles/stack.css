@@ -1,4 +1,4 @@
-/* stack: dark in both themes, so it sits with the chrome landing and the spiral */
+/* stack: dark in both themes, so it sits with the chrome landing */
 .sec-stack, html[data-theme="dark"] .sec-stack { background: #0c0b10; color: #f4f2ee; }
 .sec-stack .stack-hint { color: rgba(244, 242, 238, .45); }
 .stack-k { font-size: 11px; color: rgba(244, 242, 238, .5); }

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Hello from "./Hello";
+import { useSound } from "@/lib/useSound";
 
 /** Custom cursor: a dot that follows exactly, and a ring that lags and morphs per target. */
 export function Cursor() {
@@ -35,11 +36,18 @@ export function Cursor() {
   );
 }
 
+/** Sound on or off, in the same corner all the way down the page. The bars dance while it plays. */
+function Sound() {
+  const { on, toggle } = useSound();
+  return <button type="button" className={`snd${on ? " on" : ""}`} onClick={toggle} aria-pressed={on} aria-label={on ? "Turn the sound off" : "Turn the sound on"}><i /><i /><i /><i /></button>;
+}
+
 /** Name in the corner, and a hairline along the bottom for how far down the page you are. */
 export function HUD({ bar }: { bar: React.RefObject<HTMLDivElement | null> }) {
   return (
     <div className="hud">
       <div className="hud-tl"><span className="hud-hello"><Hello /></span><span className="hud-name">Ashish Ranjan</span></div>
+      <Sound />
       <div className="hud-bl"><div className="bar"><div ref={bar} style={{ transform: "scaleX(0)" }} /></div></div>
     </div>
   );

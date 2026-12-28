@@ -9,10 +9,10 @@ import Onward from "./Onward";
 import Pitch from "./Pitch";
 import AppIcon, { type App } from "./AppIcon";
 import NightShop from "./NightShop";
+import Drift from "./Drift";
 import Cassette from "./Cassette";
-import SunsetSilk from "./SunsetSilk";
+import InkField from "./InkField";
 import Visitors from "./Visitors";
-import Wallet from "./Wallet";
 import { sfx } from "@/lib/audio";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -32,10 +32,9 @@ const go = (sel: string) => { sfx.click(); window.dispatchEvent(new CustomEvent(
 
 /**
  * Closing sequence.
- * 1 · Get in touch: contact cards sliding out of a leather wallet.
- * 2 · The footer, on silk that goes from afternoon to dusk: the ID badge, the index, a tape
- *     of the site's own music.
- * 3 · The shop again. The sun sets on it as you scroll, the lamps go out, the name falls.
+ * 1 · The footer, on apricot paper, coming up over the metro map:
+ *     the last word, the ID badge, the index, a year of commits on a cassette.
+ * 2 · The shop again. The sun sets on it as you scroll, the lamps go out, the name falls.
  */
 export default function Finale() {
   const root = useRef<HTMLElement>(null);
@@ -43,6 +42,7 @@ export default function Finale() {
     const ctx = gsap.context(() => {
       const html = document.documentElement;
       ScrollTrigger.create({ trigger: ".ft-bar", start: "top bottom", onEnter: () => html.classList.add("at-end"), onLeaveBack: () => html.classList.remove("at-end") });
+      gsap.fromTo(".ft-lip", { scaleY: 1 }, { scaleY: 0, ease: "none", scrollTrigger: { trigger: ".ft", start: "top bottom", end: "top 4%", scrub: true } });
       // and the top-left name would print over the footer's own type
       ScrollTrigger.create({ trigger: ".ft", start: "top 70px", onEnter: () => html.classList.add("in-ft"), onLeaveBack: () => html.classList.remove("in-ft") });
     }, root);
@@ -51,11 +51,10 @@ export default function Finale() {
 
   return (
     <section ref={root} id="contact" className="finale">
-      <Wallet />
-
       <footer className="ft">
+        <i className="ft-lip" aria-hidden />
         <div className="ft-inner">
-          <SunsetSilk />
+          <div className="ft-wash" aria-hidden><InkField paper="#fbd7a0" inks={["#ffb65e", "#f79a78", "#ffecc4"]} strength={0.95} /></div>
           <div className="ftx-top">
             <Pitch />
           </div>
@@ -68,7 +67,7 @@ export default function Finale() {
             <div className="ftx-side"><div className="ftx-index">
               <div className="ft-cols ftx-cols">
                 <div><div className="mono ft-h">Index</div>
-                  {[["Work", ".work-intro"], ["Experience", ".about"], ["Stack", ".sec-stack"], ["Beyond the code", ".beyond"], ["Contact", ".lb"], ["Leave a message", ".ft-dusk"]].map(([l, s]) => (
+                  {[["Work", ".sec-work"], ["Experience", ".about"], ["Stack", ".sec-stack"], ["Leave a message", ".ft-dusk"]].map(([l, s]) => (
                     <button key={l} className="ft-a gb" onClick={() => go(s)} onMouseEnter={() => sfx.hover()}>{l}</button>
                   ))}
                 </div>
@@ -96,6 +95,7 @@ export default function Finale() {
             <span>Rangpo, Sikkim, India</span>
           </div>
         </div>
+        <Drift on=".ft-inner" />
         <NightShop />
         <Onward />
       </footer>

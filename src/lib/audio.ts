@@ -7,7 +7,7 @@ type ToneT = typeof ToneNS;
 
 let Tone: ToneT | null = null;
 let started = false;
-let muted = true; // sound starts off; the visitor turns it on
+let muted = true; // nothing can play until somebody taps; the way in turns it on (see Loader)
 const listeners = new Set<(m: boolean) => void>();
 
 let sfxBus: ToneNS.Volume;
@@ -30,7 +30,7 @@ let sweepN: ToneNS.NoiseSynth;
  * Sixteen bars, 83 BPM, C minor, rendered to two files by tools/score. Playing them costs the page
  * nothing, so a busy frame can't make it stutter. The bed is always there; the top line comes in
  * with setIntensity. Each file has half a second spare at both ends, outside the loop points. */
-const LOOP = 16 * 4 * 60 / 83, EDGE = 0.5, LOUD = 0.8;
+const LOOP = 16 * 4 * 60 / 83, EDGE = 0.5, LOUD = 0.52;
 let room: AudioContext | null = null, out: GainNode, tone: BiquadFilterNode, top: GainNode, ear: AnalyserNode, heard: Uint8Array<ArrayBuffer>, asleep = 0;
 
 /**
@@ -86,25 +86,25 @@ async function voices() {
   const T = await import("tone");
   void T.start();
   T.getContext().lookAhead = 0.03;
-  const master = new T.Volume(-8).connect(new T.Limiter(-3).toDestination());
+  const master = new T.Volume(-3).connect(new T.Limiter(-6).toDestination());
 
   // ---------- SFX: every interaction has its own voice ----------
-  sfxBus = new T.Volume(-6).connect(master);
+  sfxBus = new T.Volume(1).connect(master);
   const sfxVerb = new T.Reverb({ decay: 2.2, wet: 0.25 }).connect(sfxBus);
-  tick = new T.Synth({ oscillator: { type: "sine" }, envelope: { attack: 0.001, decay: 0.06, sustain: 0, release: 0.05 }, volume: -16 }).connect(sfxVerb);
-  knock = new T.MembraneSynth({ pitchDecay: 0.02, octaves: 3, envelope: { attack: 0.001, decay: 0.25, sustain: 0 }, volume: -10 }).connect(sfxBus);
+  tick = new T.Synth({ oscillator: { type: "sine" }, envelope: { attack: 0.001, decay: 0.06, sustain: 0, release: 0.05 }, volume: -9 }).connect(sfxVerb);
+  knock = new T.MembraneSynth({ pitchDecay: 0.02, octaves: 3, envelope: { attack: 0.001, decay: 0.25, sustain: 0 }, volume: -14 }).connect(sfxBus);
   whooshF = new T.Filter(700, "lowpass").connect(sfxBus);
-  whooshN = new T.NoiseSynth({ noise: { type: "brown" }, envelope: { attack: 0.25, decay: 0.6, sustain: 0 }, volume: -20 }).connect(whooshF);
+  whooshN = new T.NoiseSynth({ noise: { type: "brown" }, envelope: { attack: 0.25, decay: 0.6, sustain: 0 }, volume: -13 }).connect(whooshF);
   bell = new T.FMSynth({ harmonicity: 3.01, modulationIndex: 12, envelope: { attack: 0.002, decay: 1.2, sustain: 0, release: 1 }, volume: -16 }).connect(sfxVerb);
   riserF = new T.Filter(200, "bandpass", -12).connect(sfxBus);
   riserN = new T.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 1.4, decay: 0.1, sustain: 0 }, volume: -25 }).connect(riserF);
   pluck = new T.Synth({ oscillator: { type: "triangle" }, envelope: { attack: 0.002, decay: 0.35, sustain: 0, release: 0.2 }, volume: -14 }).connect(sfxVerb);
-  keyN = new T.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.018, sustain: 0 }, volume: -20 }).connect(new T.Filter(3200, "highpass").connect(sfxBus));
-  wood = new T.MembraneSynth({ pitchDecay: 0.008, octaves: 2, envelope: { attack: 0.001, decay: 0.07, sustain: 0 }, volume: -12 }).connect(sfxBus);
+  keyN = new T.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.018, sustain: 0 }, volume: -15 }).connect(new T.Filter(3200, "highpass").connect(sfxBus));
+  wood = new T.MembraneSynth({ pitchDecay: 0.008, octaves: 2, envelope: { attack: 0.001, decay: 0.07, sustain: 0 }, volume: -14 }).connect(sfxBus);
   boom = new T.MembraneSynth({ pitchDecay: 0.3, octaves: 8, envelope: { attack: 0.001, decay: 1.6, sustain: 0 }, volume: -2 }).connect(sfxVerb);
   drip = new T.Synth({ oscillator: { type: "sine" }, envelope: { attack: 0.002, decay: 0.12, sustain: 0, release: 0.05 }, volume: -18 }).connect(sfxVerb);
   sweepF = new T.Filter(400, "lowpass", -24).connect(sfxBus);
-  sweepN = new T.NoiseSynth({ noise: { type: "pink" }, envelope: { attack: 0.05, decay: 0.5, sustain: 0 }, volume: -22 }).connect(sweepF);
+  sweepN = new T.NoiseSynth({ noise: { type: "pink" }, envelope: { attack: 0.05, decay: 0.5, sustain: 0 }, volume: -5 }).connect(sweepF);
   Tone = T;
   if (muted) void (T.getContext().rawContext as AudioContext).suspend();
 }
@@ -127,13 +127,20 @@ const safe = (f: () => void) => {
   if (!Tone || !started || muted) return;
   try { f(); } catch { /* overlapping triggers are fine to drop */ }
 };
+let brushed = 0;
 const PENTA = [1046.5, 1174.7, 1396.9, 1568, 1760, 2093];
 export const sfx = {
   /** hover over anything interactive */
-  hover: () => safe(() => tick.triggerAttackRelease(PENTA[Math.floor(Math.random() * PENTA.length)], "64n", at(tick), 0.6)),
+  hover: () => safe(() => { const n = performance.now(); if (n - brushed < 90) return; brushed = n; tick.triggerAttackRelease(PENTA[Math.floor(Math.random() * PENTA.length)], "64n", at(tick), 0.4); }),
+  /** a finger going down on something that will answer */
+  tap: () => safe(() => { wood.triggerAttackRelease("B4", "64n", at(wood), 0.45); tick.triggerAttackRelease(3100, "64n", at(tick), 0.12); }),
+  /** one tooth of the ratchet as the page is pulled */
+  notch: () => safe(() => tick.triggerAttackRelease(1250 + Math.random() * 160, "64n", at(tick), 0.14)),
   tick: () => safe(() => tick.triggerAttackRelease(1800 + Math.random() * 400, "64n", at(tick), 0.35)),
   /** button / link press */
   click: () => safe(() => pluck.triggerAttackRelease(["C4", "Eb4", "G4", "Bb4"][Math.floor(Math.random() * 4)], "8n", at(pluck))),
+  /** one week of the tape going by: the busier it was, the higher it rings */
+  week: (n: number) => safe(() => pluck.triggerAttackRelease(["C4", "Eb4", "G4", "Bb4", "C5", "Eb5", "G5"][Math.min(6, Math.floor(Math.sqrt(n) * 1.3))], "8n", at(pluck), 0.4 + Math.min(0.6, n / 30))),
   knock: (strength = 0.5, hue = 0) => safe(() => knock.triggerAttackRelease(["C2", "Eb2", "G2", "Bb2", "C3", "D3"][hue % 6], "16n", at(knock), 0.3 + strength * 0.7)),
   whoosh: () => safe(() => whooshN.triggerAttackRelease("2n", at(whooshN))),
   bell: (i = 0) => safe(() => bell.triggerAttackRelease(["C5", "Eb5", "G5", "Bb5", "D6"][i % 5], "8n", at(bell))),
@@ -152,6 +159,12 @@ export const sfx = {
   key: () => safe(() => keyN.triggerAttackRelease("64n", at(keyN), 0.4 + Math.random() * 0.6)),
   /** an agent cursor clicking */
   cursor: (i = 0) => safe(() => wood.triggerAttackRelease(["G4", "C5", "E5", "A4"][i % 4], "32n", at(wood))),
+  /* the wall: paper arriving, a pin going in, thread pulled tight, a rubber stamp, a pen */
+  paper: () => safe(() => { const n = Tone!.now(); sweepF.frequency.cancelScheduledValues(n); sweepF.frequency.setValueAtTime(3400, n); sweepF.frequency.exponentialRampToValueAtTime(700, n + 0.2); sweepN.triggerAttackRelease(0.1, at(sweepN), 1); }),
+  pin: () => safe(() => { wood.triggerAttackRelease("E3", "32n", at(wood), 0.65); tick.triggerAttackRelease(2600, "64n", at(tick), 0.12); }),
+  string: (i = 0) => safe(() => { const t = at(pluck), f = [196, 233.1, 261.6, 311.1, 392, 349.2][i % 6]; pluck.triggerAttackRelease(f * 1.03, "8n", t, 0.8); pluck.frequency.exponentialRampToValueAtTime(f, t + 0.07); }),
+  stamp: () => safe(() => knock.triggerAttackRelease("G1", "16n", at(knock), 0.85)),
+  pen: () => safe(() => { const n = Tone!.now(); sweepF.frequency.cancelScheduledValues(n); sweepF.frequency.setValueAtTime(2200 + Math.random() * 1800, n); sweepN.triggerAttackRelease(0.04, at(sweepN), 0.5); }),
   /** big reveal hit */
   boom: () => safe(() => boom.triggerAttackRelease("C1", "2n", at(boom))),
   /** liquid drip for the hero melt */
@@ -184,6 +197,8 @@ export function toggleMute() {
   listeners.forEach((l) => l(muted));
   return muted;
 }
+/** The site is meant to be heard: this is what the way in calls. Muting it afterwards is one tap. */
+export function soundOn() { startAudio(); if (muted) toggleMute(); }
 export const isMuted = () => muted;
 export function onMute(f: (m: boolean) => void) { listeners.add(f); return () => { listeners.delete(f); }; }
 
