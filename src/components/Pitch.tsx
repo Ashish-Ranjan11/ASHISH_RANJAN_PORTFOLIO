@@ -56,7 +56,7 @@ export default function Pitch() {
       </div>
       <div className="pt-foot">
         {state && state !== "sent" && <input className="pt-back lg" ref={back} value={reply} maxLength={160} autoComplete="email" enterKeyHint="send" placeholder="Where do I write back?" aria-label="Your email, or any handle I can reach you on" onChange={(e) => setReply(e.target.value)} />}
-        {state !== "sent" && <button type="submit" className="pt-go lg" disabled={state === "sending" || (!!state && reply.trim().length < 3)} onMouseEnter={() => sfx.hover()}>{state === "sending" ? "Sending" : state ? "Send" : "Tell me more"}</button>}
+        {state !== "sent" && <button type="submit" className="pt-go lg gem" disabled={state === "sending" || (!!state && reply.trim().length < 3)} onMouseEnter={() => sfx.hover()}>{state === "sending" ? "Sending" : state ? "Send" : "Tell me more"}</button>}
         {(state === "sent" || state === "failed") && <p aria-live="polite">{state === "sent" ? "That's with me now. I'll write back soon." : `That didn't go through. ${CONTACT.email} always works.`}</p>}
       </div>
     </form>

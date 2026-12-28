@@ -327,7 +327,7 @@ function Eye({ view }: { view: React.RefObject<PressView> }) {
 }
 
 /**
- * Where the red thread off the wall ends: in a screenful of printer's ink. Once the press has the screen
+ * The F.O.R.G.E. card grows to fill the screen, and what it fills it with is printer's ink. Once the press has the screen
  * the ink pulls in from the edges and runs away to a last drop, and leaves cyan, magenta and yellow at its rim.
  */
 const INK = {
@@ -353,11 +353,11 @@ const INK = {
 };
 function Ink({ view, phone }: { view: React.RefObject<PressView>; phone: boolean }) {
   const mesh = useRef<THREE.Mesh>(null), gone = useRef(0), { size } = useThree();
-  const { geo, mat } = useMemo(() => ({ geo: new THREE.PlaneGeometry(2, 2), mat: new THREE.ShaderMaterial({ vertexShader: INK.vertex, fragmentShader: INK.fragment, transparent: true, depthTest: false, depthWrite: false, uniforms: { uGone: { value: 0 }, uTime: { value: 0 }, uTop: { value: 0 }, uAspect: { value: 1 }, uInk: { value: new THREE.Color("#17110f") } } }) }), []);
+  const { geo, mat } = useMemo(() => ({ geo: new THREE.PlaneGeometry(2, 2), mat: new THREE.ShaderMaterial({ vertexShader: INK.vertex, fragmentShader: INK.fragment, transparent: true, depthTest: false, depthWrite: false, uniforms: { uGone: { value: 0 }, uTime: { value: 0 }, uTop: { value: 0 }, uAspect: { value: 1 }, uInk: { value: new THREE.Color("#0c0b10") } } }) }), []);
   useFrame((s, dt) => {
     const v = view.current!, d = Math.min(dt, 0.05); gone.current = v.up ? Math.min(1, gone.current + d / 1.7) : 0;
     const k = gone.current, u = (mesh.current!.material as THREE.ShaderMaterial).uniforms; mesh.current!.visible = k < 1;
-    u.uGone.value = 1 - Math.pow(1 - k, 1.9); u.uTime.value = s.clock.elapsedTime; u.uAspect.value = size.width / size.height; u.uTop.value = phone ? 1 : 0;
+    u.uGone.value = 1 - Math.pow(1 - k, 1.9); u.uTime.value = s.clock.elapsedTime; u.uAspect.value = size.width / size.height; u.uTop.value = 0;
     const m = Math.max(0, 1 - Math.max(0, k - 0.12) / 0.88); v.mis = m * m;
   });
   return <mesh ref={mesh} geometry={geo} material={mat} frustumCulled={false} renderOrder={20} />;

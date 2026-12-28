@@ -2,7 +2,7 @@
 import { useEffect, useRef } from "react";
 
 /** Everything the liquid can get hold of: the big type and pictures from the shop to the footer. */
-const WET = ".st-p, .cw-h, .stack-title, .pt-say, .ct-shell, .ft-a, .cf-title, .cf-shotimg";
+const WET = ".st-p, .ab-h, .stack-title, .pt-say, .ct-shell, .ft-a, .cf-title, .cf-shotimg";
 
 /**
  * The same liquid that sits over the shop front, for the rest of the page. One displacement

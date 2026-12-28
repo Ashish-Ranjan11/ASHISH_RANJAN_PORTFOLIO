@@ -79,7 +79,7 @@ export default function Sikkim() {
         return;
       }
       ready();
-      if (still) { p = 1; to(1); el.classList.add("is-sewn"); } else if (e.intersectionRatio > 0.3) wait = setTimeout(start, 1500); // in case the badge never comes
+      if (still) { p = 1; to(1); el.classList.add("is-sewn"); } else if (e.intersectionRatio > 0.3) wait = setTimeout(start, 700); // in case the badge never comes
     }, { threshold: [0, 0.3] });
     addEventListener("badge-drop", start);
     const ro = new ResizeObserver(size);

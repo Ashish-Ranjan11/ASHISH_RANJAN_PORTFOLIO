@@ -105,7 +105,7 @@ function step(sim: Sim, camera: THREE.Camera, still: boolean) {
   sim.time += DT;
 
   if (sim.dropping) {
-    sim.anchorVel += GRAVITY * 1.7 * DT;
+    sim.anchorVel += GRAVITY * 3 * DT;
     anchor.y -= sim.anchorVel * DT;
     anchor.x *= 0.9;
     if (anchor.y <= ANCHOR_Y) {
@@ -532,9 +532,9 @@ export default function BadgeScene() {
     const el = wrap.current!;
     const io = new IntersectionObserver(([e]) => {
       setVisible(e.isIntersecting);
-      // let go as soon as there is enough on screen to see it land
-      if (e.intersectionRatio > 0.3) setLive(true); else if (!e.isIntersecting) setLive(false);
-    }, { threshold: [0, 0.3] });
+      // let go as it comes over the edge, so it lands while you are getting there
+      setLive(e.isIntersecting);
+    }, { rootMargin: "0px 0px 14% 0px" });
     io.observe(el);
     return () => io.disconnect();
   }, []);

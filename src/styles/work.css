@@ -1,3 +1,4 @@
+@font-face { font-family: "Instrument Sans"; src: url("/fonts/instrument-sans.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
 /* selected work: sheets coming off a press */
 .sec-work.pr { position: relative; z-index: 1; margin-top: -100vh; height: 340vh; background: var(--sign); color: var(--soot); }
 .pr-stage { position: sticky; top: 0; height: 100vh; overflow: hidden; touch-action: pan-y; }
@@ -21,6 +22,7 @@
   .pr-head { align-items: flex-start; justify-content: flex-start; gap: 12px; padding: 15px 0 0 20px; } .pr-head h2 { font-size: min(13.4vw, 60px); }
   .pr-pills { max-width: 100%; margin-left: -6px; padding: 5px 20px 5px 5px; gap: 4px; overflow-x: auto; scrollbar-width: none; border-radius: 999px 0 0 999px; touch-action: pan-x; } .pr-pills::-webkit-scrollbar { display: none; } .pr-pills button { padding: 9px 14px 10px; font-size: 15px; }
 }
+@media (max-width: 760px) { .sec-work.pr::before { content: ""; position: absolute; left: -8vw; right: -8vw; top: -5svh; height: 10svh; border-radius: 50%; background: #0c0b10; transition: background-color .5s .65s; } .sec-work.pr:not(.is-up) .pr-stage { background: #0c0b10; } .sec-work.pr.is-up::before { background: var(--sign); } }
 @media (pointer: coarse) { .pr-c { filter: none; } .pr-pills { box-shadow: 0 0 0 1px rgba(90, 54, 20, .14); } }
 @media (prefers-reduced-motion: reduce) { .pr-c, .pr-pills { opacity: 1; filter: none; transform: none; transition: none; } }
 /* the paper runs out over the dark of the map, on a curve */

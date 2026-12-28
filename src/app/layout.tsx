@@ -3,7 +3,7 @@ import "./globals.css";
 import "../styles/hero.css";
 import "../styles/work.css";
 import "../styles/stack.css";
-import "../styles/wall.css";
+import "../styles/experience.css";
 import "../styles/perf.css";
 import "../styles/badge.css";
 import "../styles/footer.css";

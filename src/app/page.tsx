@@ -52,7 +52,7 @@ function PageHUD() {
 }
 
 /** The heavy stages. On a phone each lets go of its pictures and canvases while it's out of sight. */
-const STAGES = ".hero-stage, .st-page, .cw-cam, .pr-stage, .sec-stack > .sticky, .ftx-top, .ftx-mid, .ft-wash, .ft-night";
+const STAGES = ".hero-stage, .st-page, .ab-stage, .pr-stage, .sec-stack > .sticky, .ftx-top, .ftx-mid, .ft-wash, .ft-night";
 function useQuietStages() {
   useEffect(() => {
     if (!matchMedia("(pointer: coarse)").matches) return;
@@ -139,7 +139,7 @@ export default function Home() {
       for (const [trigger, start, end] of over) all.push(ScrollTrigger.create({ trigger, start, end, onToggle: set }));
       set(); return all;
     };
-    const light = [...mark("on-light", [[".statement", "top 40px", "bottom 40px"], [".about", "top 40px", hand ? "bottom 40px" : "bottom bottom"], press, [".ft-inner", "top 40px", "bottom 40px"]]), ...mark("on-wall", [[".about", hand ? "top -4%" : "top -30%", hand ? "bottom 40px" : "bottom bottom"], press])];
+    const light = [...mark("on-light", [[".statement", "top 40px", "bottom 40px"], [".about", "top 40px", hand ? "bottom 40px" : "bottom bottom"], press, [".ft-inner", "top 40px", "bottom 40px"]]), ...mark("on-wall", [[".about", "top 60px", hand ? "bottom 40px" : "bottom bottom"], press])];
     const zs = zones.map(([sel, v]) => ScrollTrigger.create({ trigger: sel, start: "top 50%", end: "bottom 50%", onToggle: (s) => { if (s.isActive) { setIntensity(v); sfx.whoosh(); } } }));
     return () => {
       [past, ...zs, ...light].forEach((s) => s.kill()); gsap.ticker.remove(tick);

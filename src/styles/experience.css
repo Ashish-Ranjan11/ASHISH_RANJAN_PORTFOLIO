@@ -1,0 +1,44 @@
+/* ---------- where I've worked: a pin board, put up live by four cursors ---------- */
+.ab { --lime: #d4ff3a; --blue: #2f3cff; --pink: #ff3d9a; --tang: #ff5b1f; --night: #0c0b10; --cream: #f1ece1; position: relative; z-index: 1; height: 330vh; background: #f3ecdf; color: var(--night); }
+.ab-stage { position: sticky; top: 0; height: 100vh; overflow: hidden; } .ab-scene { position: absolute; inset: 0; background: #f3ecdf url("/shop/wall.webp") center / cover; }
+/* the introduction's paper runs on into the wall */
+.ab::before { content: ""; position: absolute; z-index: 1; left: 0; right: 0; top: 0; height: 26vh; pointer-events: none; background: linear-gradient(180deg, var(--sign), rgba(246, 234, 210, 0)); }
+.ab .display { font-family: "Archivo", sans-serif; font-weight: 900; font-stretch: 125%; letter-spacing: -.03em; text-transform: uppercase; }
+.ab .mono { font: 400 13px/1.35 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .02em; text-transform: none; }
+.ab-head { position: absolute; z-index: 2; left: 5vw; top: 5vh; } .ab-head .mono { color: rgba(12, 11, 16, .72); }
+.ab-h { margin: 8px 0 0; font-size: clamp(42px, min(5.7vw, 10vh), 106px); line-height: .86; white-space: nowrap; }
+.ab-it, .ab-full { font-family: "Instrument Serif", Georgia, serif; font-style: italic; font-weight: 400; font-stretch: 100%; text-transform: none; letter-spacing: -.02em; } .ab-it { font-size: 1.16em; line-height: .7; color: var(--blue); } .ab-thin { font-stretch: 66%; font-weight: 800; letter-spacing: -.02em; }
+.ab-bar { position: absolute; z-index: 2; right: 7.4vw; top: 6.6vh; display: flex; align-items: center; gap: 8px; height: 52px; padding: 0 8px 0 18px; border-radius: 999px; background: var(--night); color: rgba(241, 236, 225, .7); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 18px 30px -16px rgba(40, 26, 12, .7); } .ab-bar i { width: 10px; height: 10px; border-radius: 50%; background: var(--tang); } .ab-bar i:nth-child(2) { background: var(--pink); } .ab-bar i:nth-child(3) { background: var(--lime); } .ab-bar span:first-of-type { margin: 0 14px 0 8px; } .ab-live { margin-right: 6px; color: var(--lime); }
+.ab .ab-publish { padding: 9px 18px 10px; border-radius: 999px; font-weight: 700; color: var(--night); background: linear-gradient(180deg, #e8ff8e, var(--lime) 46%, #b9e41c); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), inset 0 -2px 3px rgba(70, 96, 0, .3); }
+
+.ab-board { position: absolute; left: 5vw; right: 5vw; top: calc(7vh + clamp(74px, 15.5vh, 150px)); bottom: 4.4vh; display: grid; gap: min(3vh, 28px) min(3.6vw, 60px); grid: "role role card" 1fr "acc set chips" auto / 1fr 1fr 2.16fr; }
+.ab-board > * { position: relative; } .ab-board p { margin: 0; } .ab-board h3 { margin: 0; line-height: .88; }
+.ab-role, .ab-card { padding: min(4.2vh, 40px) min(2.2vw, 36px) min(3vh, 28px); border-radius: 4px; }
+.ab-role { grid-area: role; rotate: -1.1deg; background: linear-gradient(165deg, #fffefb, #f8f3ea); box-shadow: inset 0 0 0 1px #fff, 0 1px 2px rgba(58, 40, 24, .24), 10px 24px 40px -12px rgba(58, 40, 24, .42); }
+.ab-role h3 { font-size: clamp(28px, min(3.15vw, 5.8vh), 58px); } .ab-label { margin-bottom: min(1.5vh, 13px); } .ab-role .ab-label { color: var(--blue); } .ab-card .ab-label { color: var(--lime); }
+.ab-full { margin: min(1.2vh, 11px) 0 min(1.9vh, 18px); font-size: clamp(20px, min(1.85vw, 3.35vh), 33px); line-height: 1.05; text-wrap: balance; } .ab-role .ab-full { color: #d81f78; } .ab-card .ab-full { color: #ff6db3; }
+.ab-board p { font: 400 clamp(15.5px, min(1.4vw, 2.62vh), 24px)/1.42 "Archivo", sans-serif; letter-spacing: -.005em; }
+.ab-card { grid-area: card; rotate: .8deg; color: var(--cream); background: linear-gradient(160deg, #211f28, var(--night) 60%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), 0 1px 2px rgba(30, 20, 12, .4), 12px 28px 46px -12px rgba(40, 26, 14, .62); } .ab-card h3 { font-size: clamp(38px, min(5vw, 9.2vh), 94px); } .ab-card p { color: rgba(241, 236, 225, .93); }
+.ab-note { padding: min(2.7vh, 25px) min(1.5vw, 24px) min(1.9vh, 18px); border-radius: 3px; box-shadow: 0 1px 2px rgba(58, 40, 24, .24), 8px 18px 28px -10px rgba(58, 40, 24, .45); } .ab-acc { grid-area: acc; rotate: -2deg; background: linear-gradient(170deg, #e2ff70, var(--lime) 60%); } .ab-set { grid-area: set; rotate: 1.6deg; color: #fff8ee; background: linear-gradient(170deg, #ff7d4b, var(--tang) 60%); }
+.ab-note b { display: block; font-size: clamp(30px, min(3.3vw, 6.2vh), 60px); line-height: .9; font-variant-numeric: tabular-nums; } .ab-note span { display: block; margin-top: 7px; font: 500 clamp(15px, 1.15vw, 19px)/1.2 "Archivo", sans-serif; }
+.ab-chips { grid-area: chips; align-self: center; display: flex; flex-wrap: wrap; gap: 9px; } .ab .ab-chip { padding: 9px 15px 10px; border-radius: 999px; background: #fffdf8; box-shadow: inset 0 0 0 1.4px rgba(12, 11, 16, .85), 0 8px 14px -8px rgba(58, 40, 24, .5); }
+.ab-pin { position: absolute; z-index: 2; left: 91%; top: -20px; width: 46px; height: 46px; margin-left: -23px; background: url("/shop/pin.webp") center / contain no-repeat; pointer-events: none; }
+.ab-card .ab-pin { left: 6%; } .ab-card .ab-low { top: auto; bottom: -12px; left: 4%; } .ab-role .ab-low { display: none; } .ab-note .ab-pin { left: 72%; } .ab-acc .ab-pin { left: 30%; }
+.ab-grip { position: absolute; inset: -2px; border: 1.5px solid var(--blue); pointer-events: none; background: linear-gradient(#fff, #fff) 0 0 / 9px 9px, linear-gradient(#fff, #fff) 100% 0 / 9px 9px, linear-gradient(#fff, #fff) 0 100% / 9px 9px, linear-gradient(#fff, #fff) 100% 100% / 9px 9px; background-repeat: no-repeat; }
+/* red thread: its shadow, the yarn, and the twist in it */
+.ab-ties { position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; fill: none; stroke-linecap: round; } .ab-tie path { stroke-dasharray: var(--long, 0); stroke-dashoffset: var(--off, 0); } .ab-tie .shade { stroke: rgba(70, 36, 12, .26); stroke-width: 4; transform: translate(4px, 9px); } .ab-tie .yarn { stroke: #c01626; stroke-width: 3.6; } .ab-tie .twist { stroke: #ff8d84; stroke-width: 1; transform: translateY(-.8px); }
+.ab-rest { visibility: hidden; } .ab-t > i { display: none; width: .1em; height: .98em; margin-right: -.1em; vertical-align: -.13em; background: var(--by); } .ab-t.is-on > i { display: inline-block; }
+.ab-cur { position: absolute; z-index: 4; left: 0; top: 0; display: flex; pointer-events: none; visibility: hidden; will-change: transform; } .ab-cur svg { flex: none; } .ab-cur span { align-self: flex-start; margin: 20px 0 0 -4px; padding: 5px 12px 6px; border-radius: 4px 999px 999px 999px; font-weight: 700; white-space: nowrap; box-shadow: 0 8px 16px -6px rgba(0, 0, 0, .5); }
+.ab-flood { position: absolute; z-index: 3; inset: 0; visibility: hidden; background: var(--night); }
+.is-still .ab-rest { visibility: visible; } .is-still .ab-grip { display: none; }
+html.on-wall .hud-tl { opacity: 0; } html.on-wall .snd { background: rgba(250, 240, 220, .88); border-radius: 50%; }
+
+@media (max-width: 760px) {
+  .ab { height: auto; padding-bottom: 13svh; background: #f3ecdf url("/shop/wall-tall.webp") top center / 100% auto repeat-y; } .ab-stage { position: relative; height: auto; padding: 74px 18px 0; overflow: clip; } .ab-scene { position: relative; inset: auto; background: none; }
+  .ab-head { position: relative; left: auto; top: auto; } .ab-head .mono { font-size: 11.5px; } .ab-h { font-size: 8.9vw; }
+  .ab-bar { position: relative; right: auto; top: auto; justify-content: flex-start; margin-top: 20px; height: 46px; padding: 0 6px 0 15px; } .ab-bar span:first-of-type { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 0 0 0 4px; } .ab-live { margin: 0; white-space: nowrap; } .ab .ab-publish { padding: 7px 15px 8px; }
+  .ab-board { position: relative; inset: auto; margin-top: 46px; gap: 50px 20px; grid: "role role" auto "card card" auto "acc set" auto "chips chips" auto / 1fr 1fr; } .ab-chips { margin-top: -14px; }
+  .ab-role, .ab-card { padding: 34px 20px 24px; } .ab-role .ab-low { display: block; top: auto; bottom: -16px; left: 90%; } .ab-role h3 { font-size: 8.4vw; } .ab-card h3 { font-size: 11.4vw; } .ab-full { font-size: 23px; margin: 10px 0 15px; } .ab-board p { font-size: 16.5px; } .ab-note { padding: 30px 16px 18px; } .ab-note b { font-size: 9.2vw; }
+  .ab-cur svg { width: 22px; } .ab .ab-cur span { font-size: 11.5px; padding: 4px 9px 5px; }
+}
+@media (pointer: coarse) { .ab-role, .ab-note { box-shadow: 0 0 0 1px rgba(58, 40, 24, .1), 3px 6px 0 rgba(58, 40, 24, .16); } .ab-card { box-shadow: 3px 6px 0 rgba(58, 40, 24, .24); } .ab-cur span, .ab .ab-chip { box-shadow: inset 0 0 0 1.4px rgba(12, 11, 16, .85); } .ab-cur span { box-shadow: none; } }
