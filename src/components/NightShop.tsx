@@ -56,9 +56,10 @@ export default function NightShop() {
 
   return (
     <div className="ft-dusk"><div className={`ft-night${ready ? " is-ready" : ""}`} ref={root}>
+      {near && <div className="ft-still" style={{ backgroundImage: `url(${shut && !on ? frame.dark : frame.day})` }} aria-hidden />}
       {near && <ShopScene key={frame.src} live={live} frame={frame} progress={still} onReady={onReady} lamp={lamp} sun={sun} orbs={orbs} />}
       <FallingName go={shut} />
-      <Lights here={here} dark={shut && !on} orbs={orbs} />
+      <Lights here={here} dark={shut && !on} orbs={orbs} dim={() => { if (on) light(false); setShut(true); }} />
       <div className="ft-switches">
         <button type="button" className="ft-again lg" onClick={flip} aria-pressed={on}><i className={`bulb${on ? " on" : ""}`} aria-hidden />{on ? "Lamps off" : "Lamps on"}</button>
         <button type="button" className="ft-again lg" onClick={() => { sfx.riser(); dispatchEvent(new Event("go-top")); }} onMouseEnter={() => sfx.hover()}>Back to the top</button>

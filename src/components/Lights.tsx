@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import gsap from "gsap";
 import { ago, landName, leaveLight, leaveMessage, refresh, useSite } from "@/lib/site";
 import { sfx } from "@/lib/audio";
 
@@ -25,10 +26,10 @@ const mine = (): Orb | null => { try { const l = JSON.parse(localStorage.getItem
  * does that part), and whoever comes next sees it. The line comes to me and is never shown here.
  * `orbs` hands the positions to the shader: x, y, strength, reach.
  */
-export default function Lights({ here, dark, orbs }: { /** the shop front has arrived */ here: boolean; dark: boolean; orbs: React.RefObject<Float32Array> }) {
+export default function Lights({ here, dark, orbs, dim }: { /** the shop front has arrived */ here: boolean; dark: boolean; orbs: React.RefObject<Float32Array>; /** put the lamps out, so a new light can be seen */ dim: () => void }) {
   const box = useRef<HTMLDivElement>(null), site = useSite();
-  const [own, setOwn] = useState<Orb | null>(null), [step, setStep] = useState<"idle" | "write" | "done">("write"), [asked, setAsked] = useState(false);
-  const [note, setNote] = useState(""), [said, setSaid] = useState(""), [busy, setBusy] = useState(false);
+  const [own, setOwn] = useState<Orb | null>(null), [step, setStep] = useState<"idle" | "write" | "done">("idle"), [asked, setAsked] = useState(false);
+  const [note, setNote] = useState(""), [reply, setReply] = useState(""), [said, setSaid] = useState(""), [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (!here) return;
@@ -67,14 +68,23 @@ export default function Lights({ here, dark, orbs }: { /** the shop front has ar
     if (busy || !text) return;
     setBusy(true);
     const light = own ?? gap(all);
-    const sent = await leaveMessage({ message: text, from: "light" });
+    const sent = await leaveMessage({ message: text, reply: reply.trim() || undefined, from: "light" });
     setBusy(false);
     if (!sent) { setSaid("That didn't go through. Try once more?"); return; }
     if (!own) void leaveLight(light.x, light.y).then(refresh);
     try { localStorage.setItem(KEY, JSON.stringify(light)); } catch { /* private window */ }
-    setOwn(light); setNote(""); setSaid("Got it. That new light up there is yours."); setStep("done"); sfx.bell(2);
+    dim(); carry(light, () => { setOwn(light); sfx.bell(2); });
+    setNote(""); setReply(""); setSaid("Got it. That new light up there is yours."); setStep("done");
   };
-  const open = () => { setAsked(true); sfx.click(); setSaid(""); setStep("write"); };
+  /** The light goes from the button to the gap it has found in the shop, on a curve, by hand as it were. */
+  const carry = (to: Orb, then: () => void) => {
+    const from = box.current!.querySelector(".li-go"), a = from?.getBoundingClientRect(), b = box.current!.getBoundingClientRect();
+    if (!a || matchMedia("(prefers-reduced-motion: reduce)").matches) { then(); return; }
+    const orb = document.createElement("i"); orb.className = "li-fly"; box.current!.append(orb);
+    const x = a.left - b.left + a.width / 2, y = a.top - b.top + a.height / 2, X = to.x * b.width, Y = to.y * b.height;
+    gsap.timeline({ onComplete: () => { orb.remove(); then(); } }).set(orb, { x, y, scale: 0.3 }).to(orb, { scale: 1.7, duration: 0.35, ease: "back.out(3)" }).to(orb, { x: X, duration: 1.5, ease: "power1.inOut" }, 0.25).to(orb, { y: Math.min(y, Y) - 90, duration: 0.75, ease: "power2.out" }, 0.25).to(orb, { y: Y, duration: 0.75, ease: "power2.in" }, 1).to(orb, { scale: 1, duration: 0.4 }, 1.4);
+  };
+  const open = () => { setAsked(true); setSaid(""); sfx.bell(1); sfx.dust(); setStep("write"); };
 
   return (
     <div className={`li${here ? " is-here" : ""}${dark ? " is-dark" : ""} is-${step}`} ref={box}>
@@ -91,15 +101,17 @@ export default function Lights({ here, dark, orbs }: { /** the shop front has ar
           <form className="li-write" onSubmit={send}>
             <label htmlFor="li-note">Leave me a message</label>
             <p className="li-sub">It goes up in the shop as a light.</p>
-            <textarea id="li-note" autoFocus={asked} value={note} maxLength={1000} rows={4} placeholder="Say anything. Only I read these." onChange={(e) => { setNote(e.target.value); setSaid(""); }}
+            <textarea id="li-note" autoFocus={asked && matchMedia("(pointer: fine)").matches} value={note} maxLength={1000} rows={4} placeholder="Say anything. Only I read these." onChange={(e) => { setNote(e.target.value); setSaid(""); }}
               onKeyDown={(e) => { if (e.key === "Escape") setStep(own ? "done" : "idle"); if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) e.currentTarget.form!.requestSubmit(); }} />
+            <input className="li-back" value={reply} maxLength={160} autoComplete="email" placeholder="Where do I write back? (optional)" aria-label="Your email, or any handle I can reach you on" onChange={(e) => setReply(e.target.value)} />
             {said && <p className="li-err" role="alert">{said}</p>}
             <div className="li-end"><button type="submit" className="li-go" disabled={busy || !note.trim()}><i aria-hidden />{busy ? "Sending" : "Send"}</button><button type="button" className="li-no" onClick={() => setStep(own ? "done" : "idle")}>Close</button></div>
           </form>
         ) : (
           <>
-            {step === "idle" ? <p>I&apos;m closing up. <br />Leave a light on for whoever comes next.</p> : <p>{said || "Yours is still on."}</p>}
-            <button type="button" className={step === "idle" ? "li-go" : "li-no"} onClick={open}>{step === "idle" && <i aria-hidden />}{step === "idle" ? "Leave a light" : "Write again"}</button>
+            {step === "idle" ? (
+              <button type="button" className="li-lamp" onClick={open} onMouseEnter={() => sfx.hover()}><i aria-hidden /><b>Leave a light</b></button>
+            ) : <><p>{said || "Yours is still on."}</p><button type="button" className="li-no" onClick={open}>Write again</button></>}
             {site && <small>{site.visitors.toLocaleString("en-IN")} {site.visitors === 1 ? "person has" : "people have"} been here, {site.lights} left a light.</small>}
           </>
         )}

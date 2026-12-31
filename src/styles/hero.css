@@ -4,7 +4,8 @@
 .hero-still, .hero-still img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .hero-still img { object-fit: cover; object-position: 50% 88%; transform: scale(1.047); }
 .shop-gl { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .9s ease; }
-.hero.is-ready .shop-gl { opacity: 1; }
+/* only once it has drawn something: until then the still picture behind it shows */
+.shop-gl.on { opacity: 1; }
 
 .hero-words { position: absolute; inset: auto 0 0; padding: 150px clamp(20px, 3.2vw, 52px) clamp(24px, 4vh, 40px); display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; pointer-events: none;
   background: linear-gradient(180deg, transparent, rgba(18, 8, 4, .78)); }

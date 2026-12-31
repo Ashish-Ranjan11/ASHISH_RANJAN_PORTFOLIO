@@ -17,6 +17,8 @@ const watch = (cb: () => void) => { const mq = matchMedia(PHONE); mq.addEventLis
 const cursor = (kind?: string) => { if (kind) document.body.setAttribute("data-cursor", kind); else document.body.removeAttribute("data-cursor"); };
 /** in screens: how long the paper rests on the last row */
 const TAIL = 0.22;
+/** in milliseconds: the longest the paper waits for the ink to clear */
+const INK = 2600;
 const SHELVES: [string, string[]][] = [["All", PROJECTS.map((p) => p.id)], ...AREAS];
 const dealt = (ids: string[]) => { let n = 0; return PROJECTS.map((p) => (ids.includes(p.id) ? n++ : -1)); };
 
@@ -38,7 +40,7 @@ export default function Work({ onOpen }: { onOpen: (p: Project) => void }) {
   useEffect(() => {
     const sec = section.current!, st = stage.current!, v = view.current, still = matchMedia("(prefers-reduced-motion: reduce)").matches, small = matchMedia(PHONE).matches;
     const LEAD = small ? 0.1 : 0.34, FROM = small ? -0.5 : 0;
-    let top = 0, h = 1, m = press(1, 1), rows = 1, raf = 0, row = -1;
+    let top = 0, h = 1, m = press(1, 1), rows = 1, raf = 0, row = -1, dry = 0, from = -1;
     const measure = () => {
       h = st.clientHeight; m = press(st.clientWidth, h); rows = Math.ceil(v.slots.filter((s) => s >= 0).length / m.cols);
       st.style.setProperty("--head", `${m.head}px`);
@@ -46,20 +48,28 @@ export default function Work({ onOpen }: { onOpen: (p: Project) => void }) {
     };
     measure();
     const place = () => { top = sec.getBoundingClientRect().top + scrollY; };
-    const pulled = () => { const y = scrollY - top, into = Math.max(0, Math.min(1, (y / h - FROM) / 0.32)); return Math.max(0, Math.min((rows - 1) * m.pitch, (y - LEAD * h) * m.rate)) - (still ? 0 : Math.pow(1 - into, 3) * h * 0.9); };
+    // Nobody can see the first row until the ink has run off, so however fast the page is going the paper waits
+    // for that. From wherever the scroll has got to by then, what is left of it covers all the rows.
+    const pulled = () => {
+      const y = scrollY - top, into = Math.max(0, Math.min(1, (y / h - FROM) / 0.32)), all = (rows - 1) * m.pitch, span = all / m.rate;
+      if (from < 0 && (still || (dry && (v.mis < 0.2 || performance.now() > dry)))) from = Math.max(LEAD * h, Math.min(LEAD * h + span * 0.7, y));
+      if (from >= 0 && y >= LEAD * h + span) from = LEAD * h; // past the last row it makes no difference, and the way back up is even again
+      const at = from < 0 ? 0 : (y - from) / Math.max(1, LEAD * h + span - from);
+      return Math.max(0, Math.min(1, at)) * all - (still ? 0 : Math.pow(1 - into, 3) * h * 0.9);
+    };
     // the paper follows the page directly, read once a frame, so it never trails behind a thumb
     const follow = () => { raf = requestAnimationFrame(follow); v.run = pulled(); const now = Math.round(v.run / m.pitch); if (now !== row) { if (row >= 0 && now >= 0) sfx.paper(); row = now; } };
     const run = ScrollTrigger.create({ trigger: sec, start: small ? "top 80%" : "top 30%", end: "bottom 30%", onToggle: (s) => { setLive(s.isActive); cancelAnimationFrame(raf); if (s.isActive) { place(); follow(); } }, onRefresh: place });
     // on a big screen it lies under the end of the wall, out of sight until that has turned to clean paper
     const show = ScrollTrigger.create({ trigger: sec, start: small ? "top bottom" : "top 2px", end: "+=9999999", toggleClass: { targets: sec, className: "is-in" } });
-    const rise = ScrollTrigger.create({ trigger: sec, start: small ? "top 45%" : "top 1px", end: "+=9999999", toggleClass: { targets: sec, className: "is-up" }, onToggle: (s) => { v.up = still || s.isActive; if (s.isActive && !still) { sfx.drip(); setTimeout(sfx.paper, 420); setTimeout(sfx.drip, 1000); setTimeout(sfx.stamp, 1500); } } });
+    const rise = ScrollTrigger.create({ trigger: sec, start: small ? "top 72%" : "top 1px", end: "+=9999999", toggleClass: { targets: sec, className: "is-up" }, onToggle: (s) => { v.up = still || s.isActive; v.mis = s.isActive ? 1 : v.mis; dry = s.isActive ? performance.now() + INK : 0; if (!s.isActive) from = -1; if (s.isActive && !still) { sfx.drip(); setTimeout(sfx.paper, 420); setTimeout(sfx.drip, 1000); setTimeout(sfx.stamp, 1500); } } });
     const soon = still ? null : ScrollTrigger.create({ trigger: ".about", start: "top 90%", once: true, onEnter: () => { void warmFilms([0, 1, 2, 3]); } });
     const room = small ? new IntersectionObserver(([e]) => setKept(e.isIntersecting || e.boundingClientRect.top > 0), { rootMargin: "200% 0px 200% 0px" }) : null; room?.observe(sec);
     let was = st.clientWidth, tall = st.clientHeight; const ro = new ResizeObserver(() => { const w = st.clientWidth, now = st.clientHeight; if (Math.abs(w - was) < 2 && (small || Math.abs(now - tall) < 2)) return; was = w; tall = now; measure(); ScrollTrigger.refresh(); }); ro.observe(st);
     act.current = {
-      jump: (i) => dispatchEvent(new CustomEvent("go-to-y", { detail: sec.getBoundingClientRect().top + scrollY + LEAD * h + (Math.floor(Math.max(0, v.slots[i]) / m.cols) * m.pitch) / m.rate })),
+      jump: (i) => dispatchEvent(new CustomEvent("go-to-y", { detail: sec.getBoundingClientRect().top + scrollY + Math.max(from, LEAD * h) + (Math.floor(Math.max(0, v.slots[i]) / m.cols) / Math.max(1, rows - 1)) * (LEAD * h + ((rows - 1) * m.pitch) / m.rate - Math.max(from, LEAD * h)) })),
       // back to the first row, with the paper sliding there rather than jumping
-      deal: () => { const old = v.run + v.lag; place(); if (scrollY > top + LEAD * h) window.scrollTo({ top: Math.round(top + LEAD * h), behavior: "instant" }); measure(); ScrollTrigger.refresh(); place(); v.run = pulled(); v.lag = old - v.run; row = -1; },
+      deal: () => { const old = v.run + v.lag; place(); if (scrollY > top + LEAD * h) window.scrollTo({ top: Math.round(top + LEAD * h), behavior: "instant" }); from = LEAD * h; measure(); ScrollTrigger.refresh(); place(); v.run = pulled(); v.lag = old - v.run; row = -1; },
     };
     ScrollTrigger.refresh();
     return () => { cancelAnimationFrame(raf); [run, show, rise, soon].forEach((t) => t?.kill()); room?.disconnect(); ro.disconnect(); };

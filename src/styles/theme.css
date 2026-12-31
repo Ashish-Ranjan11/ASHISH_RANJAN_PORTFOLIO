@@ -152,7 +152,7 @@ html.on-light .hud-tl { color: var(--soot); }
 /* closing time */
 .ft-inner { padding-bottom: 0; } .ft .ft-bar { padding-bottom: 28px; border-bottom: 0; }
 .ft-night { position: relative; height: 100vh; overflow: hidden; background: #070b16; }
-.ft-night .shop-gl { opacity: 0; } .ft-night.is-ready .shop-gl { opacity: 1; }
+.ft-still { position: absolute; inset: 0; background: 50% 88% / cover no-repeat; }
 .ft-night .fn { position: absolute; inset: 0; height: auto; margin: 0; }
 .ft-night .fn-l, .ft-night .fn-l.t3 { color: #f6ead2; font-size: clamp(60px, 8vw, 150px); text-shadow: 0 6px 22px rgba(0, 0, 0, .55); } .ft-night .fn-l.t1 { color: var(--lamp); }
 .ft-switches { position: absolute; left: 50%; top: 6%; transform: translateX(-50%); display: flex; gap: 12px; z-index: 3; }
@@ -423,7 +423,7 @@ button.lg:hover::after, .hero-horn:hover span::after, .btn:hover::after, .gl-on:
 
 /* ---------- phones: what isn't on screen costs nothing, and what is costs little ---------- */
 @media (pointer: coarse) {
-  .far :is(canvas, img, svg, video, figure, i) { visibility: hidden !important; }
+  .far :is(canvas, img:not(.hero-still img), svg, video, figure, i) { visibility: hidden !important; }
   .far, .far *, .far *::before, .far *::after { animation-play-state: paused !important; }
   /* the pressed look of the type, cut with hard edges instead of three soft shadows */
   .statement .st-say, .st-note h3 { text-shadow: 0 -.01em 0 rgba(255, 253, 244, .9), 0 .016em 0 rgba(128, 92, 50, .5); }

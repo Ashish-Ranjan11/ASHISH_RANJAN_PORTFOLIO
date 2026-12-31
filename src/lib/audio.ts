@@ -51,18 +51,30 @@ function claim(on: boolean) {
   if (on) void hush.play().catch(() => { /* the music still plays with the ringer on */ }); else hush.pause();
 }
 
+const FILES = SOUNDTRACK ? [SOUNDTRACK] : ["/audio/bed.mp3", "/audio/top.mp3"];
+let score: Promise<AudioBuffer[]> | null = null;
+/**
+ * Fetch and unpack the music, and the code for the small sounds, before anybody has touched the page.
+ * Unpacking a minute of sound takes a phone the best part of a second, which is a long time to
+ * wait after a tap. An offline context may do it without a tap; only playing needs one.
+ */
+export function readyAudio() {
+  score ??= Promise.all(FILES.map((n) => fetch(n).then((r) => r.arrayBuffer()).then((b) => new OfflineAudioContext(2, 1, 44100).decodeAudioData(b))));
+  score.catch(() => { score = null; });
+  void import("tone").catch(() => { /* asked for again later */ });
+}
+
 function music() {
-  room = new AudioContext({ latencyHint: "playback" });
+  room = new AudioContext();
   void room.resume();
   out = room.createGain(); out.gain.value = 0;
   ear = room.createAnalyser(); ear.fftSize = 256; heard = new Uint8Array(256);
   tone = room.createBiquadFilter(); tone.type = "lowpass"; tone.frequency.value = 2200; tone.Q.value = 0.3;
   top = room.createGain(); top.gain.value = 0.35;
   tone.connect(out); top.connect(out); out.connect(ear); out.connect(room.destination);
-  const get = (n: string) => fetch(n).then((r) => r.arrayBuffer()).then((b) => room!.decodeAudioData(b));
-  const files = SOUNDTRACK ? [get(SOUNDTRACK)] : [get("/audio/bed.mp3"), get("/audio/top.mp3")];
-  Promise.all(files).then((parts) => {
-    const at = room!.currentTime + 0.1;
+  readyAudio();
+  void score!.then((parts) => {
+    const at = room!.currentTime + 0.02;
     parts.forEach((buffer, k) => {
       const s = new AudioBufferSourceNode(room!, { buffer, loop: true });
       if (!SOUNDTRACK) { s.loopStart = EDGE; s.loopEnd = EDGE + LOOP; }
@@ -76,7 +88,11 @@ function music() {
  * allow it any later; the small sounds are a bigger download and turn up when they turn up.
  */
 export function startAudio() {
-  if (started) return;
+  if (started) {
+    // the phone turned the last touch down as a reason to make noise; ask again with this one
+    if (!muted) { if (room?.state === "suspended") void room.resume(); if (Tone && Tone.getContext().state !== "running") void Tone.start(); }
+    return;
+  }
   started = true;
   music();
   void voices().catch(() => { /* the music doesn't need them */ });
@@ -188,7 +204,7 @@ export function toggleMute() {
     clearTimeout(asleep);
     if (!muted) void room.resume();
     out.gain.cancelScheduledValues(room.currentTime);
-    out.gain.setTargetAtTime(muted ? 0 : LOUD, room.currentTime, muted ? 0.12 : 0.7);
+    out.gain.setTargetAtTime(muted ? 0 : LOUD, room.currentTime, muted ? 0.12 : 0.16);
     // once it has faded, stop the audio thread as well
     if (muted) asleep = window.setTimeout(() => { void room!.suspend(); }, 900);
   }
@@ -199,6 +215,8 @@ export function toggleMute() {
 }
 /** The site is meant to be heard: this is what the way in calls. Muting it afterwards is one tap. */
 export function soundOn() { startAudio(); if (muted) toggleMute(); }
+/** Whether the browser is letting us be heard yet. */
+export const audible = () => room?.state === "running";
 export const isMuted = () => muted;
 export function onMute(f: (m: boolean) => void) { listeners.add(f); return () => { listeners.delete(f); }; }
 

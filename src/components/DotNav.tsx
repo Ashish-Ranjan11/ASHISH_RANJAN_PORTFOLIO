@@ -7,7 +7,7 @@ import { useSound } from "@/lib/useSound";
 
 const PLACES: [string, string][] = [
   ["Home", ".sec-hero"], ["Introduction", ".statement"], ["Experience", ".about"], ["Selected work", ".sec-work"],
-  ["Tools", ".sec-stack"], ["Get in touch", ".ft"], ["Leave a message", ".ft-dusk"],
+  ["Tools", ".sec-stack"], ["Get in touch", ".ft"], ["Leave a light", ".ft-dusk"],
 ];
 const LINKS: [string, string][] = [
   ["Email", `mailto:${CONTACT.email}`], ["LinkedIn", CONTACT.linkedin], ["GitHub", CONTACT.github], ["Resume", CONTACT.resume],

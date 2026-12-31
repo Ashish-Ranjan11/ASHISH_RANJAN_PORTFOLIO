@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
-import { sfx, soundOn } from "@/lib/audio";
+import { audible, readyAudio, sfx, soundOn } from "@/lib/audio";
 
 /**
  * Entrance. While things load (about 2 s), four words flash on four colours, and then the shop opens
@@ -33,13 +33,19 @@ export default function Loader({ onEnter }: { onEnter: () => void }) {
       .to(root.current, { clipPath: "inset(0 0 100% 0)", duration: 0.9, ease: "expo.inOut" }, 0.15);
   });
 
-  // sound: at once if the browser is willing, else at the first tap or key. The switch in the corner looks after itself
+  // Sound: at once if the browser is willing, else with the first touch. Which part of a touch counts differs
+  // from one phone to the next, and a swipe counts on some of them, so each one is tried until it is heard.
   useEffect(() => {
+    readyAudio();
     const ask = new AudioContext(), id = setTimeout(() => { if (ask.state === "running") { off(); soundOn(); } void ask.close(); }, 250);
-    for (const f of ["bed", "top"]) void fetch(`/audio/${f}.mp3`).catch(() => {});
-    const join = (e: Event) => { off(); if (!(e.target as Element).closest?.(".snd, .dn-sound, .hero-horn, .ct-play")) soundOn(); };
-    const off = () => { clearTimeout(id); document.removeEventListener("click", join, true); document.removeEventListener("keydown", join, true); };
-    document.addEventListener("click", join, true); document.addEventListener("keydown", join, true);
+    const EVENTS = ["pointerdown", "pointerup", "touchend", "click", "keydown"] as const;
+    const join = (e: Event) => {
+      if ((e.target as Element).closest?.(".snd, .dn-sound, .hero-horn, .ct-play")) { off(); return; }
+      if (!navigator.userActivation?.isActive && e.type !== "click" && e.type !== "touchend") return;
+      soundOn(); setTimeout(() => { if (audible()) off(); }, 60);
+    };
+    const off = () => { clearTimeout(id); EVENTS.forEach((n) => document.removeEventListener(n, join, true)); };
+    EVENTS.forEach((n) => document.addEventListener(n, join, { capture: true, passive: true }));
     return off;
   }, []);
 

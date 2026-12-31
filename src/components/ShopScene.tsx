@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Fluid, LIQUID_GLSL } from "@/lib/fluid";
 import { makeAirborne } from "@/lib/airborne";
 import { gate, lull, onPace, sharpness } from "@/lib/pace";
@@ -94,7 +94,7 @@ const plain = (src: string) => new Promise<HTMLImageElement>((ok, no) => {
 type Props = { live: boolean; frame: Frame; progress: React.RefObject<number>; onReady: () => void; /** 1 with the lamps on, 0 with them off */ lamp?: React.RefObject<number>; /** 1 in the afternoon, 0 once the sun is down */ sun?: React.RefObject<number>; /** lights left by visitors: x, y, strength, reach */ orbs?: React.RefObject<Float32Array> };
 
 export default function ShopScene({ live, frame, progress, onReady, lamp, sun, orbs }: Props) {
-  const canvas = useRef<HTMLCanvasElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null), [life, setLife] = useState(0);
   const run = useRef<{ start: () => void; stop: () => void } | null>(null);
   const liveRef = useRef(live);
 
@@ -103,8 +103,11 @@ export default function ShopScene({ live, frame, progress, onReady, lamp, sun, o
   useEffect(() => {
     const cv = canvas.current!;
     const gl = cv.getContext("webgl2", { antialias: false, alpha: false, powerPreference: "high-performance" });
-    if (!gl) { cv.style.background = `url(${frame.src}) center / cover`; onReady?.(); return; } // the still picture
+    if (!gl) { cv.classList.add("on"); cv.style.background = `url(${frame.src}) center / cover`; onReady?.(); return; } // the still picture
     let dead = false, raf = 0;
+    // A phone that runs short of memory takes the picture back without asking. Show the still one behind, and start over on a clean canvas.
+    const lost = (e: Event) => { e.preventDefault(); if (dead) return; cv.style.display = "none"; cancelAnimationFrame(raf); raf = 0; dead = true; setTimeout(() => setLife((n) => n + 1), 500); };
+    cv.addEventListener("webglcontextlost", lost);
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const touch = matchMedia("(pointer: coarse)").matches;
 
@@ -155,7 +158,7 @@ export default function ShopScene({ live, frame, progress, onReady, lamp, sun, o
     addEventListener("pointermove", move, { passive: true }); addEventListener("pointerdown", move, { passive: true });
     addEventListener("pointerup", (ev) => { if (ev.pointerType !== "mouse") leave(); }, { passive: true }); document.addEventListener("pointerleave", leave);
 
-    let tex: WebGLTexture[] = [], e = 0, wave = 0, t0 = 0, before = 0;
+    let shown = false, tex: WebGLTexture[] = [], e = 0, wave = 0, t0 = 0, before = 0;
     const paint = (now: number) => {
       raf = 0;
       if (dead || !tex.length) return;
@@ -183,6 +186,7 @@ export default function ShopScene({ live, frame, progress, onReady, lamp, sun, o
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       air(t, dt, W / H, look, Math.min(1, Math.abs(vx)) * (vx < 0 ? 0.25 : -0.12), (1 - Math.min(1, e * 2.2)) * (frame.dark ? 0.5 : 1));
       gl.bindBuffer(gl.ARRAY_BUFFER, tri);
+      if (!shown) { shown = true; cv.classList.add("on"); }
       if (!still && liveRef.current) raf = requestAnimationFrame(paint);
     };
     run.current = {
@@ -199,11 +203,11 @@ export default function ShopScene({ live, frame, progress, onReady, lamp, sun, o
     }).catch(() => { /* the plain picture underneath stays */ });
 
     return () => {
-      dead = true; cancelAnimationFrame(raf); ro.disconnect(); unpace();
+      cv.removeEventListener("webglcontextlost", lost); dead = true; cancelAnimationFrame(raf); ro.disconnect(); unpace();
       removeEventListener("pointermove", move); removeEventListener("pointerdown", move); document.removeEventListener("pointerleave", leave);
       gl.getExtension("WEBGL_lose_context")?.loseContext();
     };
-  }, [frame, progress, onReady, lamp, sun, orbs]);
+  }, [frame, progress, onReady, lamp, sun, orbs, life]);
 
-  return <canvas ref={canvas} className="shop-gl" />;
+  return <canvas key={life} ref={canvas} className="shop-gl" />;
 }

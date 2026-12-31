@@ -67,7 +67,7 @@ export default function Finale() {
             <div className="ftx-side"><div className="ftx-index">
               <div className="ft-cols ftx-cols">
                 <div><div className="mono ft-h">Index</div>
-                  {[["Work", ".sec-work"], ["Experience", ".about"], ["Stack", ".sec-stack"], ["Leave a message", ".ft-dusk"]].map(([l, s]) => (
+                  {[["Work", ".sec-work"], ["Experience", ".about"], ["Stack", ".sec-stack"], ["Leave a light", ".ft-dusk"]].map(([l, s]) => (
                     <button key={l} className="ft-a gb" onClick={() => go(s)} onMouseEnter={() => sfx.hover()}>{l}</button>
                   ))}
                 </div>
